@@ -25,7 +25,7 @@ description = "Build the release binary"
 run = "swift build -c release"
 
 [tasks.build-release]
-description = "Build release binary and rename for distribution (used by CI)"
+description = "Build the release binary and its resource bundles into .build/dist (used by CI)"
 usage = '''
 flag "--arch <arch>" help="Target architecture, e.g. arm64 or x86_64 (empty = host)." default=""
 '''
@@ -46,9 +46,15 @@ if [ "$(uname -s)" = "Linux" ]; then
 fi
 swift build -c release --disable-sandbox --product executor $STATIC ${usage_arch:+--arch "$usage_arch"}
 BIN_DIR=$(swift build -c release --show-bin-path --disable-sandbox ${usage_arch:+--arch "$usage_arch"})
-mkdir -p .build/release
-# .build/release is a symlink to the host-arch build dir, so source and destination can be the same file
-[ "$BIN_DIR/executor" -ef ".build/release/$BIN_NAME" ] || cp "$BIN_DIR/executor" ".build/release/$BIN_NAME"
+# The binary loads its templates from executor_XcodeBuild.bundle (macOS) / .resources (Linux) through
+# Bundle.module, so the release archive must ship the bundles next to it (test bundles excluded).
+DIST_DIR=".build/dist"
+rm -rf "$DIST_DIR"
+mkdir -p "$DIST_DIR"
+cp "$BIN_DIR/executor" "$DIST_DIR/$BIN_NAME"
+find "$BIN_DIR" -maxdepth 1 \( -name 'executor_*.bundle' -o -name 'executor_*.resources' \) \
+    ! -name '*Tests.*' -exec cp -R {} "$DIST_DIR/" \;
+ls "$DIST_DIR"
 '''
 
 [tasks.release]
@@ -163,18 +169,7 @@ executor xcodebuild docc\
     --platform "${usage_platform?}"\
     --derived-data ".build"\
     --hosting-base-path "${usage_hosting_base_path?}"\
-    --filter-scheme "ArchiveKit"\
-    --filter-scheme "CodeCoverage"\
-    --filter-scheme "DeployKit"\
-    --filter-scheme "DestinationDevices"\
     --filter-scheme "executor"\
-    --filter-scheme "ExecutorCore"\
-    --filter-scheme "SecurityKit"\
-    --filter-scheme "SemanticVersionKit"\
-    --filter-scheme "SwiftPackage"\
-    --filter-scheme "SwiftPackageDescription"\
-    --filter-scheme "TestReport"\
-    --filter-scheme "XcodeBuild"\
     --output-path "public"\
     --verbose
 if [[ "${usage_serve:-}" == "true" ]]; then
@@ -201,7 +196,8 @@ DIR="${usage_bin_path:-${INSTALL_DIR:-$HOME/.local/bin}}"
 mkdir -p "$DIR"
 BIN_DIR="$(swift build -c release --show-bin-path)"
 install -m 0755 "$BIN_DIR/executor" "$DIR/$BIN_NAME"
-find "$BIN_DIR" -maxdepth 1 -name "executor_*.resources" -exec cp -R {} "$DIR/" \;
+find "$BIN_DIR" -maxdepth 1 \( -name 'executor_*.bundle' -o -name 'executor_*.resources' \) \
+    ! -name '*Tests.*' -exec cp -R {} "$DIR/" \;
 echo "Installed $BIN_NAME -> $DIR/$BIN_NAME"
 '''
 
@@ -214,7 +210,7 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 DIR="${usage_bin_path:-${INSTALL_DIR:-$HOME/.local/bin}}"
-rm -rf "$DIR/$BIN_NAME" "$DIR"/executor_*.resources
+rm -rf "$DIR/$BIN_NAME" "$DIR"/executor_*.resources "$DIR"/executor_*.bundle
 echo "Removed $DIR/$BIN_NAME"
 '''
 
@@ -326,3 +322,19 @@ fi
 [tasks.worktree_prune]
 description = "Prune stale worktree metadata"
 run = "git worktree prune --verbose"
+
+[tasks.generate_cli_reference]
+description = "Regenerate the DocC command line reference from the CLI definitions"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+swift package --allow-writing-to-package-directory generate-docc-reference
+generated="Sources/executor/executor.docc/executor.md"
+target="Sources/executor/Documentation.docc/Article/cli-reference.md"
+{
+    printf '# Command Line Reference\n\nEvery `executor` command, sub-command, argument and option.\n'
+    tail -n +2 "$generated"
+} > "$target"
+rm -rf Sources/executor/executor.docc
+echo "Generated $target"
+'''

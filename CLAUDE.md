@@ -334,7 +334,7 @@ mise tasks                    # List every task
 ### Docker Build
 
 **Dockerfile** provides:
-- Multi-stage build (`swift:6.3` builder, `ubuntu:24.04` runtime)
+- Multi-stage build (`swift:6.4.2-noble` builder, `ubuntu:24.04` runtime)
 - Statically linked Swift stdlib, SwiftPM caches kept in build cache mounts
 - Published multi-arch to `ghcr.io/executor-cli/executor` by the release workflow
 
@@ -446,7 +446,8 @@ the mise tasks above (keep the task names stable: `test`, `test-coverage`, `lint
 1. **`ci.yml`** — on push / pull request to `main`: tests on macOS and Linux, `lint` on pull requests.
 2. **`release-binaries.yml`** — manual (`workflow_dispatch`, dry run by default): runs `mise run release`
    (semantic-release from conventional commits, driven by `releaserc.yml` + `bumpversion.sh`), attaches
-   `executor-<target>.tar.gz` for darwin-amd64/arm64 and linux-x86_64/arm64, then publishes the
+   `executor-<target>.tar.gz` (binary + `executor_XcodeBuild` bundle) for darwin-amd64/arm64 and
+   linux-x86_64/arm64 from its own matrix, then publishes the
    multi-arch image `ghcr.io/executor-cli/executor:<version>` (+ `<major>.<minor>`, `<major>`, `latest`).
 3. **`pages.yaml`** — on push to `main`: builds DocC and publishes to GitHub Pages.
 

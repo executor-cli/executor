@@ -2,7 +2,7 @@
 # ================================
 # Build image
 # ================================
-ARG BUILDER_IMAGE=swift:6.3
+ARG BUILDER_IMAGE=swift:6.4.2-noble
 # executor links the Swift stdlib statically, so a plain Ubuntu matching the builder's base is enough.
 ARG RUNTIME_IMAGE=ubuntu:24.04
 

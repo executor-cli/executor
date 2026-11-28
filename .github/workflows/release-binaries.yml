@@ -9,6 +9,8 @@ on:
         default: true
 
 jobs:
+  # ci-shared cuts the release (tag, CHANGELOG.md, GitHub release). Its own build step is disabled:
+  # it archives only the binary, while executor also needs executor_XcodeBuild.bundle / .resources.
   release-binaries:
     permissions:
       contents: write
@@ -19,8 +21,49 @@ jobs:
       binary-name: executor
       release-runner: ubuntu-24.04
       release-args: ${{ inputs.dry_run && '--dry-run --write-change-log' || '--write-change-log' }}
-      targets: '[{"runner":"macos-26","target":"darwin-amd64","args":"--arch x86_64"},{"runner":"macos-26","target":"darwin-arm64"},{"runner":"ubuntu-24.04","target":"linux-x86_64"},{"runner":"ubuntu-24.04-arm","target":"linux-arm64"}]'
+      enable-linux: false
+      enable-macos: false
     secrets: inherit
+
+  binaries:
+    name: Build ${{ matrix.target }}
+    needs: release-binaries
+    if: ${{ !inputs.dry_run }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: darwin-arm64, runner: macos-26, args: "--arch arm64" }
+          - { target: darwin-amd64, runner: macos-26, args: "--arch x86_64" }
+          - { target: linux-x86_64, runner: ubuntu-24.04, args: "" }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm, args: "" }
+    permissions:
+      contents: write
+    steps:
+      - id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+
+      - uses: amine2233/ci-shared/actions/mise-run@main
+        with:
+          tasks: build-release ${{ matrix.args }}
+
+      - name: Package and upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag }}
+          ASSET: executor-${{ matrix.target }}.tar.gz
+        run: |
+          set -euo pipefail
+          tar -czf "$ASSET" -C .build/dist .
+          tar -tzf "$ASSET"
+          gh release upload "$TAG" "$ASSET" --clobber
 
   # Native runner per architecture: the Swift build is far too slow under QEMU.
   image:
