@@ -7,6 +7,8 @@
 # Swift toolchain — provisioned by mise so CI works on Linux (where ubuntu
 # runners ship no Swift) as well as macOS.
 swift = "6.4.3"
+# Formatter and linters (format, check_code, check_documentation, lint).
+"github:executor-cli/assay-cli" = "1.1.3"
 
 [env]
 # Per-user install prefix (no sudo). Override with INSTALL_DIR=...
@@ -91,7 +93,6 @@ run = "swift test"
 
 [tasks.format]
 description = "Format the code (assay)"
-tools = { "github:executor-cli/assay-cli" = "1.1.3" }
 run = "assay format ."
 
 [tasks.check_format]
@@ -101,12 +102,10 @@ run = "git diff --exit-code"
 
 [tasks.check_code]
 description = "Lint source code (assay)"
-tools = { "github:executor-cli/assay-cli" = "1.1.3" }
 run = "assay linter code ./Sources --reporter console"
 
 [tasks.check_documentation]
 description = "Lint code documentation (assay)"
-tools = { "github:executor-cli/assay-cli" = "1.1.3" }
 run = "assay linter documentation ./Sources --reporter console"
 
 [tasks.check_merge_request_title]
@@ -122,7 +121,6 @@ executor check-ci merge-request-title --post-comment --comment-token "${GITHUB_T
 
 [tasks.lint]
 description = "Run all static checks (format + code + documentation) — used by CI's lint job"
-tools = { "github:executor-cli/assay-cli" = "1.1.3" }
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail

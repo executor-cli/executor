@@ -340,9 +340,10 @@ mise tasks                    # List every task
 
 ### Tool Version Management
 
-**Mise** (`mise.toml`) pins the Swift toolchain (`swift = "6.4.3"`) and, per task:
-- `github:executor-cli/assay-cli` 1.1.3 for format / lint
-- `github:executor-cli/executor` 0.28.5 (the last released binary) for release, coverage and docs
+**Mise** (`mise.toml`) pins in `[tools]` the Swift toolchain (`swift = "6.4.3"`) and
+`github:executor-cli/assay-cli` 1.1.3 (format, check_code, check_documentation, lint). The release,
+coverage and docs tasks use `github:executor-cli/executor` 0.28.5 (the last released binary) as a
+per-task tool.
 
 ### Code Style & Linting
 
