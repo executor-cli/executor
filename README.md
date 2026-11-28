@@ -1,22 +1,44 @@
 # Executor
 
+Command-Line utilities for "Intech Consulting project": tests, coverage, documentation, security
+(keychain, match) and deployment workflows for Apple projects.
+
 ## Installation
+
+### Binary
+
+Download `executor-<target>.tar.gz` (darwin-arm64, darwin-amd64, linux-x86_64, linux-arm64) from the
+[GitHub releases](https://github.com/executor-cli/executor/releases), or install it with mise:
+
+```bash
+mise use github:executor-cli/executor
+```
+
+### Docker
+
+```bash
+docker pull ghcr.io/executor-cli/executor:latest
+docker run --rm -it ghcr.io/executor-cli/executor:latest executor --help
+```
+
+Images are multi-arch (amd64, arm64) and tagged `<version>`, `<major>.<minor>`, `<major>` and `latest`.
+
+### Swift package
 
 Add this package to your Package.swift as dependency and to your target.
 
 ```swift
 dependencies: [
     .package(
-        url: "https://gitlab.com/intech-consulting-app/shared/exector.git",
+        url: "https://github.com/executor-cli/executor.git",
         from: "0.28.5"
     )
 ],
 targets: [
     .target(name: "App", dependencies: [
-        .product(name: "ExecutorCore", package: "exector"),
+        .product(name: "ExecutorCore", package: "executor"),
     ])
 ]
-
 ```
 
 Import in your code
@@ -27,28 +49,16 @@ import ExecutorCore
 
 ## Links & Documentation
 
-This section contains links to the documentation and other resources related to the project.
-
-Command-Line utilities for "Intech Consulting project"
-
 - [Manual Parsing and Testing | Documentation](https://apple.github.io/swift-argument-parser/documentation/argumentparser/manualparsing/)
 
 ## Prerequisites
 
-### Tool Version Management (Mise)
-
-[Mise](https://mise.jdx.dev/) is used to manage tool versions. Install it first, then bootstrap the project tools:
-
-```bash
-make mise_install
-```
-
-### Mint (Swift Package Installer)
-
-[Mint](https://github.com/yonaskolb/Mint) is used to install and run Swift CLI packages. Bootstrap it with:
+[Mise](https://mise.jdx.dev/) provisions the Swift toolchain and runs every project task (there is no
+Makefile):
 
 ```bash
-make mint_bootstrap
+mise install
+mise tasks      # list every task
 ```
 
 ### Environment Variables
@@ -61,9 +71,6 @@ cp .envrc.dist .envrc
 
 | Variable | Description |
 |---|---|
-| `TAG` | Version tag for releases |
-| `GITLAB_API_TOKEN` | GitLab API access token |
-| `GITLAB_GIT_CLONE_TOKEN_READ` | GitLab personal access token with `read_registry` permissions |
 | `AWS_ACCESS_KEY_ID` | AWS access key for S3 operations |
 | `AWS_SECRET_ACCESS_KEY` | AWS secret key for S3 operations |
 | `AWS_S3_ENDPOINT` | Custom S3 endpoint URL |
@@ -73,23 +80,10 @@ cp .envrc.dist .envrc
 
 ## Build
 
-### Build locally (debug)
-
 ```bash
-swift build
-# or
-make build
-```
-
-### Build release
-
-```bash
-make build_release
-```
-
-### Run the CLI
-
-```bash
+swift build                  # debug
+mise run build               # release
+mise run install             # release build installed into ~/.local/bin
 swift run executor --help
 ```
 
@@ -101,8 +95,8 @@ ArgumentParser-generated completion script (`zsh`, `bash`, or `fish`).
 One-shot install for your current shell:
 
 ```bash
-make install_completion                # auto-detect from $SHELL
-make install_completion SHELL_NAME=zsh # explicit (or SHELL_NAME=bash)
+mise run install_completion       # auto-detect from $SHELL
+mise run install_completion zsh   # explicit (or bash)
 ```
 
 Or generate the script manually and redirect it wherever you want:
@@ -120,184 +114,59 @@ fpath=("${ZDOTDIR:-$HOME}/.zsh/completions" $fpath)
 autoload -Uz compinit && compinit
 ```
 
-Completion needs the `executor` binary on `PATH` to resolve dynamic file/dir
-hints — pick whichever distribution mechanism you prefer (`mise`, `mint`,
-Homebrew, or a copy of `.build/release/executor` into `~/.local/bin`).
-
-## Docker
-
-### Fetch executor images
+## Docker image (local)
 
 ```bash
-docker login registry.gitlab.com -u amine2233 -p $GITLAB_GIT_CLONE_TOKEN_READ
-# GITLAB_GIT_CLONE_TOKEN_READ needs to be set as an environment variable before running the script.
-# GITLAB_GIT_CLONE_TOKEN_READ is the GitLab personal access token with read_registry permissions.
-
-docker pull registry.gitlab.com/intech-consulting-app/shared/executor:0.17.2
-
-# to enter into the container
-docker run -it registry.gitlab.com/intech-consulting-app/shared/executor:0.17.2 bash
-```
-
-### Build executor images locally
-
-```bash
-make build_docker_development_image
-```
-
-This builds a Docker image tagged `executor:develop` using the multi-stage `Dockerfile` (Swift 6.1 builder + slim runtime).
-
-### Test a remote executor image
-
-```bash
-make build_docker_remote_image
-```
-
-### Build inside a Docker container (without creating an image)
-
-```bash
-make build_inside_docker
-```
-
-This mounts the current directory into a Swift Docker container and runs `swift build`. Useful for testing Linux builds on macOS.
-
-You can override the Swift version:
-
-```bash
-make build_inside_docker DOCKER_SWIFT_VERSION=swift:6.0
+mise run docker_build   # builds executor:develop from the multi-stage Dockerfile
+mise run docker_test    # builds, then runs `executor --help` in the image
 ```
 
 ## Testing
 
-### Run tests locally
-
 ```bash
-make test-local
-```
-
-This runs tests with code coverage enabled and generates a test report.
-
-### Run full test suite (with coverage report)
-
-```bash
-make test
-```
-
-This runs:
-1. Swift tests with code coverage
-2. Test report generation
-3. Swift coverage analysis
-
-### Run tests inside Docker
-
-```bash
-make test_docker_local
-```
-
-### Run tests directly with SPM
-
-```bash
-swift test
-swift test --enable-code-coverage
+mise run test            # swift test
+mise run test-coverage   # tests + report + coverage (macOS)
 ```
 
 ## Code Formatting & Linting
 
-The `format` and `linting` / `linter` commands (and the `Format` / `LinterKit` modules) have been removed from executor and moved to [assay](https://github.com/executor-cli/assay-cli). assay is pinned in `mise.toml` and run through mise tasks:
+Formatting and linting are done by [assay](https://github.com/executor-cli/assay-cli), pinned in `mise.toml`:
 
 ```bash
-make format               # mise run format               -> assay format .
-make check_format         # mise run check_format         -> format, then git diff --exit-code
-make check_documentation  # mise run check_code_documentation -> assay linter documentation ./Sources
-make check_code           # mise run check_code           -> assay linter code ./Sources
+mise run format               # assay format .
+mise run lint                 # format check + code lint + documentation lint (CI lint job)
+mise run check_code           # assay linter code ./Sources
+mise run check_documentation  # assay linter documentation ./Sources
 ```
 
 ## CI Checks & Release
 
-The `check-ci` and `release` commands live in [ci-release](https://github.com/executor-cli/ci-release-cli), with the same names and options: `executor check-ci …` becomes `ci-release check-ci …`, and `executor release package …` becomes `ci-release release package …`.
+The `check-ci` and `release` commands live in [ci-release](https://github.com/executor-cli/semantic-release-cli), with the same names and options.
+
+Releases follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:` → minor, `fix:` / `perf:` →
+patch, `!` → major), configured by `releaserc.yml` and `bumpversion.sh`:
+
+```bash
+mise run release --dry-run --write-change-log   # preview the next version and changelog
+```
 
 ## Documentation Generation (DocC)
 
-### Build documentation
-
 ```bash
-make build_documentations
+mise run build_documentations             # into ./public
+mise run start_documentation_server       # http://localhost:8000
+mise run start_documentation_server --port 9000
 ```
-
-This generates DocC documentation for all library targets (ExecutorCore, XcodeBuild, CodeCoverage, DeployKit, SecurityKit, etc.).
-
-### Build documentation (beta multi-platform)
-
-```bash
-make build_documentations_beta
-```
-
-### Serve documentation locally
-
-```bash
-make start_documentation_server
-```
-
-Documentation will be available at `http://localhost:8000`. Override the port:
-
-```bash
-make start_documentation_server SERVER_PORT=9000
-```
-
-## Build Executable Binary
-
-```bash
-make build_executable
-```
-
-This exports a signed executable binary using the executor's `swift export executable` command.
-
-## GitLab Labels
-
-### Create or update labels
-
-```bash
-make labels_create
-```
-
-Requires `GITLAB_API_TOKEN` and creates/updates project labels on GitLab.
 
 ## CI/CD Pipeline
 
-The GitLab CI pipeline (`.gitlab-ci.yml`) includes the following stages:
+GitHub Actions workflows (`.github/workflows/`) reuse [ci-shared](https://github.com/amine2233/ci-shared):
 
-| Job | Description |
-|---|---|
-| `swiftcli-test-linux` | Runs Swift tests on Linux |
-| `swiftcli-test` | Runs Swift tests on macOS |
-| `swiftcli-semantic-release` | Automated semantic versioning and changelog |
-| `pages` | Builds and publishes DocC documentation to GitLab Pages |
-| `swiftcli-deploy-binaries-macos` | Builds and deploys macOS binaries |
-| `swiftcli-deploy-binaries-linux` | Builds and deploys Linux binaries |
-
-The pipeline uses reusable CI components from `intech-consulting-app/dev-tools/swift-cli/`.
-
-## Makefile Variables
-
-Key variables that can be overridden:
-
-| Variable | Default | Description |
+| Workflow | Trigger | Description |
 |---|---|---|
-| `DOCKER_SWIFT_VERSION` | `swift:6.1` | Swift Docker image for builds |
-| `DOCKER_EXECUTABLE_VERSION` | `registry.gitlab.com/.../executor:0.17.1` | Executor Docker image |
-| `HOSTING_BASE_PATH` | `""` | Base path for hosted documentation |
-| `OUTPUT_PATH` | `""` | Output path for documentation |
-| `DERIVED_DATA_PATH` | `DerivedData` | Xcode derived data path |
-| `SERVER_PORT` | `8000` | Local documentation server port |
-| `GITLAB_PROJECT_ID` | `59401085` | GitLab project ID |
-| `GITLAB_API_URL` | `https://gitlab.com` | GitLab API base URL |
-
-Override example:
-
-```bash
-make build_inside_docker DOCKER_SWIFT_VERSION=swift:6.0
-make start_documentation_server SERVER_PORT=9000
-```
+| `ci.yml` | push / pull request on `main` | Tests on macOS and Linux, lint on pull requests |
+| `release-binaries.yml` | manual (dry run by default) | Semantic release, binaries for macOS and Linux, multi-arch image on ghcr.io |
+| `pages.yaml` | push on `main` | Builds and publishes DocC documentation to GitHub Pages |
 
 ## Package Dependencies
 ```mermaid

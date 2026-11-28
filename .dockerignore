@@ -1,39 +1,9 @@
-# Build artifacts
-.build/
-*.xcodeproj
-*.xcworkspace
-DerivedData/
-.swiftpm/
-
-# IDE files
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# Documentation
-public/
-docs/
-
-# Git
-.git/
-.gitignore
-
-# CI/CD
-.gitlab-ci.yml
-
-# Environment
+.build
+.git
+.github
+.swiftpm
+.DS_Store
+DerivedData
+public
+mise.local.toml
 .envrc
-.envrc.dist
-
-# Docker
-.dockerignore
-Dockerfile
-
-# Misc
-*.md
-.editorconfig
-.mise.toml
-Mintfile
-Makefile

@@ -1,78 +1,332 @@
-[tools]
-mint = "0.17.5"
-"github:executor-cli/executor" = "0.28.5"
+# mise tasks for building, testing, releasing and installing executor.
+#   mise run build        # release build
+#   mise run install      # build + install to ~/.local/bin (per-user, no sudo)
+#   mise tasks            # list everything
 
-[tool_alias]
-mint = "asdf:https://github.com/amine2233/asdf-mint.git"
+[tools]
+# Swift toolchain — provisioned by mise so CI works on Linux (where ubuntu
+# runners ship no Swift) as well as macOS.
+swift = "6.4.3"
 
 [env]
-DERIVED_DATA_PATH = "DerivedData"
-GITLAB_PROJECT_ID = "59401085"
-GITLAB_API_URL = "https://gitlab.com"
-GITLAB_API_URL_V4 = "https://gitlab.com/api/v4"
-GITLAB_PROJECT_URL = "https://gitlab.com/intech-consulting-app/shared/executor"
+# Per-user install prefix (no sudo). Override with INSTALL_DIR=...
+INSTALL_DIR = "{{ env.HOME }}/.local/bin"
+BIN_NAME = "executor"
+_.path = ["{{ env.HOME }}/.local/bin"]
+# Ubuntu 26.04 runners lack libxml2.so.2, needed by the 24.04 Swift toolchain and executor.
+_.source = "Scripts/linux-compat-libs.sh"
 
-[tasks.bootstapp]
-description = "Mint bootstrap to install latest mint tools"
-run = "mint bootstrap"
+[tasks.build]
+description = "Build the release binary"
+run = "swift build -c release"
+
+[tasks.build-release]
+description = "Build release binary and rename for distribution (used by CI)"
+usage = '''
+flag "--arch <arch>" help="Target architecture, e.g. arm64 or x86_64 (empty = host)." default=""
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+# Linux has no ABI-stable system Swift runtime; link it in so the tarball runs anywhere.
+# FoundationNetworking's static library needs libcurl at link time.
+STATIC=""
+if [ "$(uname -s)" = "Linux" ]; then
+    # -lcurl needs libcurl.so, which only the dev package provides (the runtime package has libcurl.so.4 only).
+    if ! ldconfig -p | grep -q 'libcurl\.so '; then
+        SUDO=$(command -v sudo || true)
+        $SUDO apt-get update -qq
+        $SUDO apt-get install -y -qq libcurl4-openssl-dev
+    fi
+    STATIC="--static-swift-stdlib -Xlinker -lcurl"
+fi
+swift build -c release --disable-sandbox --product executor $STATIC ${usage_arch:+--arch "$usage_arch"}
+BIN_DIR=$(swift build -c release --show-bin-path --disable-sandbox ${usage_arch:+--arch "$usage_arch"})
+mkdir -p .build/release
+# .build/release is a symlink to the host-arch build dir, so source and destination can be the same file
+[ "$BIN_DIR/executor" -ef ".build/release/$BIN_NAME" ] || cp "$BIN_DIR/executor" ".build/release/$BIN_NAME"
+'''
+
+[tasks.release]
+description = "Run semantic-release. Use --dry-run to preview without publishing."
+tools = { "github:executor-cli/executor" = "0.28.5" }
+usage = '''
+flag "-d --dry-run" help="Preview the release without publishing (no tag, no commit, no GitHub Release)"
+flag "--write-change-log" help="Enable writing a changelog"
+flag "--skip-ci/--no-skip-ci" help="Skip CI (default: --skip-ci)" default="true"
+flag "--verbose" help="Enable verbose mode"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+dry_run_opt=""
+if [[ "${usage_dry_run:-}" == "true" ]]; then
+    dry_run_opt="--dry-run"
+fi
+
+enable_changelog_opt=""
+if [[ "${usage_write_change_log:-}" == "true" ]]; then
+    enable_changelog_opt="--write-change-log"
+fi
+
+enable_verbose_opt=""
+if [[ "${usage_verbose:-}" == "true" ]]; then
+    enable_verbose_opt="--verbose"
+fi
+
+skip_ci_opt="--skip-ci"
+if [[ "${usage_skip_ci:-}" == "false" ]]; then
+    skip_ci_opt="--no-skip-ci"
+fi
+
+executor release package $dry_run_opt $enable_changelog_opt $enable_verbose_opt $skip_ci_opt --current-directory .
+'''
+
+[tasks.test]
+description = "Run the test suite (cross-platform)"
+run = "swift test"
+
+# --- Tasks consumed by amine2233/ci-shared (keep these names stable) ---
 
 [tasks.format]
-description = "Format all Swift files"
-run = "executor format ."
+description = "Format the code (assay)"
+tools = { "github:executor-cli/assay-cli" = "1.1.3" }
+run = "assay format ."
 
 [tasks.check_format]
-description = "Format all Swift files and fail if anything changed"
+description = "Format the code and fail if anything changed"
 depends = ["format"]
 run = "git diff --exit-code"
 
-[tasks.check_code_documentation]
-description = "Check lint code documentation using executor"
-run = "executor linter documentation ./Sources --reporter console"
-
 [tasks.check_code]
-description = "Check lint code using executor"
-run = "executor linter code ./Sources --reporter console"
+description = "Lint source code (assay)"
+tools = { "github:executor-cli/assay-cli" = "1.1.3" }
+run = "assay linter code ./Sources --reporter console"
 
-[tasks.build_documentations]
-description = "Build documentation"
-env = { HOSTING_BASE_PATH = "$HOSTING_BASE_PATH", OUTPUT_PATH = "$OUTPUT_PATH" }
+[tasks.check_documentation]
+description = "Lint code documentation (assay)"
+tools = { "github:executor-cli/assay-cli" = "1.1.3" }
+run = "assay linter documentation ./Sources --reporter console"
+
+[tasks.check_merge_request_title]
+description = "Lint the pull request title and post the result as a PR comment."
+tools = { "github:executor-cli/executor" = "0.28.5" }
 run = '''
 #!/usr/bin/env bash
-mint run executor xcodebuild docc\
-    --platform macOS\
+set -euo pipefail
+# executor expects CI_MERGE_REQUEST_TITLE (GitLab-style), simulate it from GitHub API
+export CI_MERGE_REQUEST_TITLE=$(gh pr view "${COMMENT_TARGET?}" --json title -q .title)
+executor check-ci merge-request-title --post-comment --comment-token "${GITHUB_TOKEN?}" --comment-target "${COMMENT_TARGET?}"
+'''
+
+[tasks.lint]
+description = "Run all static checks (format + code + documentation) — used by CI's lint job"
+tools = { "github:executor-cli/assay-cli" = "1.1.3" }
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+# assay format has no --lint flag, so format then compare the diff
+before=$(git diff)
+assay format .
+if [[ "$before" != "$(git diff)" ]]; then
+    git diff
+    echo "❌ formatting changed files — commit the result of 'mise run format'" >&2
+    exit 1
+fi
+assay linter code ./Sources --reporter console
+assay linter documentation ./Sources --reporter console
+'''
+
+[tasks.test-coverage]
+description = "Run tests with coverage (macOS only; used by CI when coverage is enabled)"
+tools = { "github:executor-cli/executor" = "0.28.5" }
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+executor swift test --enable-code-coverage
+executor test report --report-for-type swift ./
+executor coverage swift --verbose
+'''
+
+[tasks.build_documentations]
+description = "Build the documentation using docc"
+tools = { "github:executor-cli/executor" = "0.28.5" }
+usage = '''
+arg <platform> help="The default platform" default="macOS" {
+    choices "iOS" "macOS"
+}
+flag "--hosting-base-path <hosting-base-path>" help="Hosting base path" default="" env="HOSTING_BASE_PATH"
+flag "--main-library-name <main-library-name>" help="The main package library" default="executor-Package" env="MAIN_LIBRARY_NAME"
+flag "--serve" help="Start a Python HTTP server after building"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+executor xcodebuild docc\
+    --platform "${usage_platform?}"\
     --derived-data ".build"\
-    --hosting-base-path "$HOSTING_BASE_PATH"\
+    --hosting-base-path "${usage_hosting_base_path?}"\
     --filter-scheme "ArchiveKit"\
-    --filter-scheme "executor"\
     --filter-scheme "CodeCoverage"\
     --filter-scheme "DeployKit"\
     --filter-scheme "DestinationDevices"\
+    --filter-scheme "executor"\
     --filter-scheme "ExecutorCore"\
     --filter-scheme "SecurityKit"\
     --filter-scheme "SemanticVersionKit"\
     --filter-scheme "SwiftPackage"\
+    --filter-scheme "SwiftPackageDescription"\
     --filter-scheme "TestReport"\
     --filter-scheme "XcodeBuild"\
-    --output-path "$OUTPUT_PATH"\
+    --output-path "public"\
     --verbose
+if [[ "${usage_serve:-}" == "true" ]]; then
+    python3 -m http.server -d public
+fi
 '''
 
-[tasks.test]
-description = "Run tests"
+# --- Local development ---
+
+[tasks.run]
+description = "Run the CLI (pass args after --)"
+run = "swift run executor"
+
+[tasks.install]
+description = "Build (release) and install executor to a bin dir (default: ~/.local/bin)"
+depends = ["build"]
+usage = '''
+flag "--bin-path <dir>" help="Target directory (default: $INSTALL_DIR, i.e. ~/.local/bin)"
+'''
 run = '''
 #!/usr/bin/env bash
-mint run executor swift test --disable-swift-testing --enable-code-coverage
-mint run executor test report --report-for-type swift ./
-mint run executor coverage swift --verbose
+set -euo pipefail
+DIR="${usage_bin_path:-${INSTALL_DIR:-$HOME/.local/bin}}"
+mkdir -p "$DIR"
+BIN_DIR="$(swift build -c release --show-bin-path)"
+install -m 0755 "$BIN_DIR/executor" "$DIR/$BIN_NAME"
+find "$BIN_DIR" -maxdepth 1 -name "executor_*.resources" -exec cp -R {} "$DIR/" \;
+echo "Installed $BIN_NAME -> $DIR/$BIN_NAME"
 '''
 
-[tasks.gitlab_labels_create]
-description = "Create GitLab labels"
+[tasks.uninstall]
+description = "Remove executor from a bin dir (default: ~/.local/bin)"
+usage = '''
+flag "--bin-path <dir>" help="Directory to remove from (default: $INSTALL_DIR, i.e. ~/.local/bin)"
+'''
 run = '''
 #!/usr/bin/env bash
-mint run gitlab-cli labels create\
-    --project-id $GITLAB_PROJECT_ID\
-	--api-url $GITLAB_API_URL\
-	--access-token $GITLAB_API_TOKEN\
-	--force
+set -euo pipefail
+DIR="${usage_bin_path:-${INSTALL_DIR:-$HOME/.local/bin}}"
+rm -rf "$DIR/$BIN_NAME" "$DIR"/executor_*.resources
+echo "Removed $DIR/$BIN_NAME"
 '''
+
+[tasks.install_completion]
+description = "Install the shell completion script for zsh or bash (default: detected from $SHELL)"
+usage = '''
+arg "[shell]" help="Shell to install for" default="" {
+    choices "zsh" "bash" ""
+}
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+shell_name="${usage_shell:-$(basename "${SHELL:-zsh}")}"
+case "$shell_name" in
+    zsh)
+        target="${ZDOTDIR:-$HOME}/.zsh/completions/_executor"
+        ;;
+    bash)
+        target="${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions/executor"
+        ;;
+    *)
+        echo "Unsupported shell '$shell_name' (zsh or bash). For fish: executor completion fish > <file>" >&2
+        exit 1
+        ;;
+esac
+mkdir -p "$(dirname "$target")"
+swift run -c release executor completion "$shell_name" > "$target"
+echo "Installed $shell_name completion -> $target"
+if [ "$shell_name" = "zsh" ]; then
+    echo "Make sure your .zshrc contains:"
+    echo "  fpath=(${target%/*} \$fpath)"
+    echo "  autoload -Uz compinit && compinit"
+fi
+'''
+
+[tasks.start_documentation_server]
+description = "Serve the built documentation from ./public"
+usage = '''
+flag "--port <port>" help="HTTP port" default="8000"
+'''
+run = 'python3 -m http.server -d public "${usage_port?}"'
+
+[tasks.docker_build]
+description = "Build the Docker image locally (tag executor:develop)"
+run = "docker build -f Dockerfile -t executor:develop ."
+
+[tasks.docker_test]
+description = "Smoke-test the locally built Docker image"
+depends = ["docker_build"]
+run = "docker run --rm executor:develop executor --help"
+
+# --- Manual release verification (not wired into CI) ---
+
+[tasks.check_match_s3_fetch]
+description = "Verify `security match install remote-storage` end-to-end against a throwaway keychain"
+usage = '''
+flag "--bundle-id <bundle-id>" help="Remote bundle id" default="markpages" env="REMOTE_BUNDLE_ID"
+flag "--type <type>" help="Profile type" default="Development" env="TYPE"
+'''
+run = './Scripts/check_match_s3_fetch.sh --bundle-id "${usage_bundle_id?}" --type "${usage_type?}"'
+
+# --- Git worktrees (siblings under ../executor-worktrees/) ---
+
+[tasks.worktree_add]
+description = "Create a sibling git worktree for a branch"
+usage = '''
+arg "<branch>" help="Branch name (slashes become dashes in the directory name)"
+flag "--base <ref>" help="Base ref for a new branch" default="main"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+branch="${usage_branch?}"
+dir="../executor-worktrees/${branch//\//-}"
+if git show-ref --verify --quiet "refs/heads/$branch"; then
+    git worktree add "$dir" "$branch"
+elif git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+    git fetch origin "$branch"
+    git worktree add --track -b "$branch" "$dir" "origin/$branch"
+else
+    git worktree add -b "$branch" "$dir" "${usage_base?}"
+fi
+echo "Worktree ready: $dir"
+'''
+
+[tasks.worktree_list]
+description = "List git worktrees attached to this repo"
+run = "git worktree list"
+
+[tasks.worktree_remove]
+description = "Remove a sibling git worktree (refuses with uncommitted changes unless --force)"
+usage = '''
+arg "<branch>" help="Branch name of the worktree"
+flag "--force" help="Remove even with uncommitted changes"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+branch="${usage_branch?}"
+dir="../executor-worktrees/${branch//\//-}"
+if [[ "${usage_force:-}" == "true" ]]; then
+    git worktree remove --force "$dir"
+else
+    git worktree remove "$dir"
+fi
+'''
+
+[tasks.worktree_prune]
+description = "Prune stale worktree metadata"
+run = "git worktree prune --verbose"

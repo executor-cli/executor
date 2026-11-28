@@ -21,7 +21,7 @@ struct Completion: AsyncParsableCommand {
         discussion: """
         Prints the completion script for the chosen shell to stdout. Pipe the
         output to the appropriate location for your shell, or use
-        `make install_completion` for a one-shot install.
+        `mise run install_completion` for a one-shot install.
 
         Examples:
           executor completion zsh  > "${ZDOTDIR:-$HOME}/.zsh/completions/_executor"

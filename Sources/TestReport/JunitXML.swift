@@ -183,7 +183,7 @@ public struct JunitXML: XmlSerializable, @unchecked Sendable {
         } else {
             let combined = group.subtestGroups.reduce([XMLElement]()) {
                 rslt,
-                    subGroup in
+                subGroup in
                 rslt + createTestCases(
                     for: subGroup.nameString,
                     tests: subGroup.subtests,

@@ -152,11 +152,10 @@ executor/
 │
 ├── Configuration Files:
 ├── Package.swift                          # Swift Package Manager manifest
-├── Makefile                               # Build automation
 ├── Dockerfile                             # Docker container build
-├── .gitlab-ci.yml                         # GitLab CI/CD pipeline
-├── .mise.toml                             # Tool version management (mise)
-├── Mintfile                               # Mint dependency manifest
+├── .github/workflows/                     # GitHub Actions (ci, release-binaries, pages)
+├── releaserc.yml + bumpversion.sh         # Release configuration
+├── mise.toml                              # Toolchain + every task (build, test, lint, release)
 ├── Package.resolved                       # Locked dependency versions
 ├── .editorconfig                          # Editor configuration
 ├── .gitignore                             # Git ignore rules
@@ -321,37 +320,29 @@ resources: [
 
 ### Build Commands
 
-From `Makefile`:
+All build automation lives in `mise.toml` (there is no Makefile):
 
 ```bash
-make build                    # Debug build
-make build_release           # Release build with optimizations
-make build_inside_docker     # Build in Docker container
-make build_documentations    # Build DocC documentation
-swift build                  # Direct SPM build
-swift build -c release       # Release configuration
+mise run build                # Release build
+mise run build-release        # Distribution build (static stdlib on Linux), used by CI
+mise run install              # Build + install to ~/.local/bin
+mise run docker_build         # Build the Docker image (executor:develop)
+mise run build_documentations # Build DocC documentation into ./public
+mise tasks                    # List every task
 ```
 
 ### Docker Build
 
 **Dockerfile** provides:
-- Multi-stage build (builder + runtime)
-- Swift 6.0 base image
-- Static library linking and optimization flags
-- Lean runtime image with essential tools
+- Multi-stage build (`swift:6.3` builder, `ubuntu:24.04` runtime)
+- Statically linked Swift stdlib, SwiftPM caches kept in build cache mounts
+- Published multi-arch to `ghcr.io/executor-cli/executor` by the release workflow
 
 ### Tool Version Management
 
-**Mise** (`.mise.toml`):
-```toml
-[tools]
-mint = "0.17.5"
-"github:executor-cli/assay-cli" = "1.1.3"
-```
-
-**Mint** (Mintfile):
-- Executor 0.7.0 for self-hosted builds
-- GitLab CLI 1.1.0 for repository operations
+**Mise** (`mise.toml`) pins the Swift toolchain (`swift = "6.4.3"`) and, per task:
+- `github:executor-cli/assay-cli` 1.1.3 for format / lint
+- `github:executor-cli/executor` 0.28.5 (the last released binary) for release, coverage and docs
 
 ### Code Style & Linting
 
@@ -440,97 +431,52 @@ Tests/
 ### Running Tests
 
 ```bash
-make test                     # Run all tests with coverage
-make test-local              # Run tests via mint
-swift test                   # Direct test execution
-swift test --enable-code-coverage  # With coverage
-```
-
-### Test Pattern: Given-When-Then
-
-Tests follow Given-When-Then pattern:
-
-```swift
-func test_set_type() throws {
-    // GIVEN
-    let configurator = XcodeBuildRunnerConfigurator(...)
-
-    // WHEN
-    let result = try configurator.setType(.test).build()
-
-    // THEN
-    XCTAssertEqual(result, expected)
-}
+mise run test                 # swift test
+mise run test-coverage        # Tests + report + coverage (macOS)
 ```
 
 ## CI/CD Configuration
 
-### GitLab CI/CD Pipeline (`.gitlab-ci.yml`)
+### GitHub Actions (`.github/workflows/`)
 
-**Pipeline Structure**:
+All workflows call the reusable workflows of `amine2233/ci-shared`, which only set up runners and run
+the mise tasks above (keep the task names stable: `test`, `test-coverage`, `lint`, `build-release`,
+`release`, `build_documentations`, `check_merge_request_title`).
 
-1. **Reusable Component**:
-   - Includes `gitlab-ci-swiftcli@1.6.4` component
-   - Configures executor image version
-   - Enables merge request title checking
-
-2. **Linux Testing** (`swiftcli-test-linux`):
-   - Parallel matrix with Swift 6.0, 6.1
-   - Private GitLab dependency resolution
-   - Runs on Linux runners
-
-3. **Documentation Pages** (`pages` job):
-   - Builds DocC documentation
-   - Manual trigger on merge requests
-   - Automatic on default branch (main)
-   - Publishes to GitLab Pages
-
-4. **Docker Build** (`swiftcli-docker-build`):
-   - Builds Docker image
-   - Pushes to registry
-
-### Continuous Integration Features
-
-- **Executor Image**: registry.gitlab.com/intech-consulting-app/shared/executor:0.14.0
-- **Multi-platform**: Tests on Swift 6.0 and 6.1
-- **Documentation**: Automatic generation and publishing
-- **Container Registry**: Built and published Docker images
-- **Code Quality**: Formatting and linting via assay
+1. **`ci.yml`** — on push / pull request to `main`: tests on macOS and Linux, `lint` on pull requests.
+2. **`release-binaries.yml`** — manual (`workflow_dispatch`, dry run by default): runs `mise run release`
+   (semantic-release from conventional commits, driven by `releaserc.yml` + `bumpversion.sh`), attaches
+   `executor-<target>.tar.gz` for darwin-amd64/arm64 and linux-x86_64/arm64, then publishes the
+   multi-arch image `ghcr.io/executor-cli/executor:<version>` (+ `<major>.<minor>`, `<major>`, `latest`).
+3. **`pages.yaml`** — on push to `main`: builds DocC and publishes to GitHub Pages.
 
 ### Local CI Simulation
 
 ```bash
-make check_format            # Format via assay (mise), then git diff --exit-code
-make check_documentation    # Documentation linting (assay via mise)
-make check_code             # Code linting (assay via mise)
+mise run lint                # Format check + code lint + documentation lint (assay)
+mise run check_format        # Format via assay, then git diff --exit-code
+mise run check_code          # Code linting
+mise run check_documentation # Documentation linting
 ```
 
 ### Manual Release Verification (Smoke Scripts)
 
-These targets are NOT wired into CI — they exercise real macOS keychains / S3 / App Store Connect and are run by hand before tagging a release:
+Not wired into CI — they exercise real macOS keychains / S3 and are run by hand before a release:
 
 ```bash
-make check_keychain                                   # Full keychain lifecycle (create/unlock/import/find/list-certs/lock/delete) against a throwaway keychain
-make check_match_dry_run                              # `security match install --dry-run` against live sources (override SOURCE, TYPE, *_BUNDLE_ID)
-make check_match_install_p12                          # `security match install --p12-password` against remote-storage — happy path + missing-flag guard (override BUNDLE_ID, TYPE; requires AWS_* + ENCRYPTION_SECRET + P12_PASSWORD)
-make check_match_s3_fetch                             # `security match install remote-storage` end-to-end against a throwaway custom keychain — runs iOS, macOS, and iOS+macOS scenarios; verifies certs + profiles land + cleans them up (override REMOTE_BUNDLE_ID, TYPE; requires AWS_* + ENCRYPTION_SECRET + P12_PASSWORD)
-make check_keychain_list_certs NAME=login PASSWORD=…  # `security keychain list-certs` against a REAL existing keychain — cross-checks executor output against /usr/bin/security find-identity
-make check_deploy_apple_credentials                   # `deploy apple-token resolve` — flag-mode, env-mode, and legacy fastlane.json fallback for App Store Connect credentials
-make check_deploy_dry_run                             # `deploy dry-run` end-to-end: missing keychain, empty keychain, untrusted self-signed cert, bad password
-make check_completion                                 # `executor completion <shell>` generates non-empty scripts for zsh, bash, and fish
+mise run check_match_s3_fetch [--bundle-id …] [--type …]  # `security match install remote-storage` end-to-end against a throwaway keychain (requires AWS_* + ENCRYPTION_SECRET + P12_PASSWORD)
 ```
 
-The corresponding scripts live in `Scripts/check_*.sh`. Each script is idempotent and safe to re-run.
+The scripts live in `Scripts/check_*.sh`. Each script is idempotent and safe to re-run.
 
 ## Deployment and Release Process
 
 ### Release Workflow
 
-1. **Tag Creation**: Push version tag to trigger build
-2. **Docker Image**: Built and pushed to registry
-3. **Documentation**: Generated and published
-4. **Artifacts**: Executable available in `.build/release/executor`
-5. **Changelog**: Tracked in CHANGELOG.md
+1. Merge conventional commits into `main` (`feat:` → minor, `fix:`/`perf:` → patch, `!` → major).
+2. Run the **Release Binaries** workflow (first with `dry_run`, then without).
+3. It tags, updates `CHANGELOG.md` / `README.md` / `Version.swift`, creates the GitHub release with
+   binaries, and pushes the Docker image to ghcr.io.
 
 ### Deployment Operations
 
@@ -578,19 +524,11 @@ The corresponding scripts live in `Scripts/check_*.sh`. Each script is idempoten
 ### Local Setup
 
 ```bash
-# Install dependencies
-make mise_install
-make mint_bootstrap
-
-# Build locally
-make build_localy
+mise install                 # Toolchain
+mise run build
 swift run executor --help
-
-# Run tests
-make test-local
-
-# Check documentation
-make check_documentation
+mise run test
+mise run check_documentation
 ```
 
 ### Pre-commit Requirements
@@ -605,8 +543,8 @@ make check_documentation
 swift build                           # Debug build
 swift run executor <command> <args>   # Run command
 swift test                            # Run tests
-make format                           # Format code (assay via mise)
-make check_documentation              # Lint docs
+mise run format                       # Format code (assay)
+mise run check_documentation          # Lint docs
 ```
 
 ### Shell autocompletion
@@ -621,11 +559,11 @@ executor completion fish
 ```
 
 For a one-shot install of the script into the standard location for the current
-shell, use the Makefile target (zsh + bash only — fish users redirect manually):
+shell, use the mise task (zsh + bash only — fish users redirect manually):
 
 ```bash
-make install_completion                # detect shell from $SHELL
-make install_completion SHELL_NAME=zsh # explicit
+mise run install_completion       # detect shell from $SHELL
+mise run install_completion zsh   # explicit
 ```
 
 For zsh the script lands at `${ZDOTDIR:-$HOME}/.zsh/completions/_executor`; the
@@ -667,8 +605,8 @@ KEY_PASSWORD=""                       # Key management
   - Main article (executor.md)
   - Articles/ - Detailed guides
   - Resources/ - Images and assets
-- **Build**: `make build_documentations`
-- **Serve**: `make start_documentation_server`
+- **Build**: `mise run build_documentations`
+- **Serve**: `mise run start_documentation_server`
 
 ### Generated Documentation
 
@@ -685,8 +623,8 @@ KEY_PASSWORD=""                       # Key management
 1. `/Sources/executor/Executor.swift` - Main entry point
 2. `/Sources/ExecutorCore/Configurator/` - Builder patterns
 3. `/Package.swift` - All dependencies and targets
-4. `/Makefile` - All build commands
-5. `/.gitlab-ci.yml` - CI/CD pipeline
+4. `/mise.toml` - All build, test, lint and release tasks
+5. `/.github/workflows/` - CI/CD pipeline
 
 ### Key Modules to Know
 
@@ -733,20 +671,20 @@ shared/
     └── ai-experiment/
 ```
 
-### Make targets
+### Mise tasks
 
-- `make worktree_add BRANCH=<name> [BASE=<ref>]` — create a sibling worktree
+- `mise run worktree_add <branch> [--base <ref>]` — create a sibling worktree
   at `../executor-worktrees/<sanitized-branch>`. If `<name>` exists locally,
   it's checked out; if it exists on `origin`, it's tracked; otherwise it's
   created from `BASE` (default `main`).
-- `make worktree_list` — list worktrees attached to this repo.
-- `make worktree_remove BRANCH=<name> [FORCE=1]` — remove a sibling worktree.
-  Refuses if it has uncommitted changes unless `FORCE=1`.
-- `make worktree_prune` — clean stale worktree metadata after a manual
+- `mise run worktree_list` — list worktrees attached to this repo.
+- `mise run worktree_remove <branch> [--force]` — remove a sibling worktree.
+  Refuses if it has uncommitted changes unless `--force`.
+- `mise run worktree_prune` — clean stale worktree metadata after a manual
   `rm -rf` of a worktree directory.
 
-All targets delegate to `Scripts/worktree.sh`. Never call `git worktree add`
-directly — go through the Make targets so the location convention and safety
+Never call `git worktree add`
+directly — go through the mise tasks so the location convention and safety
 guards stay consistent.
 
 ### How Claude should use this
@@ -754,13 +692,13 @@ guards stay consistent.
 When the user asks you to "work on X in parallel", "spin up a worktree", or
 "delegate to another agent on branch Y":
 
-1. From the main checkout, run `make worktree_add BRANCH=<branch>`.
+1. From the main checkout, run `mise run worktree_add <branch>`.
 2. `cd ../executor-worktrees/<sanitized-branch>` (slashes in the branch name
    become dashes in the directory name; the branch name itself is unchanged).
-3. Run `make mint_bootstrap` once if you need the mise/mint toolchain in the
-   new worktree — bootstrap is **not** automatic.
+3. Run `mise install` once if you need the toolchain in the new worktree —
+   it is **not** automatic.
 4. When the branch is merged or abandoned, run
-   `make worktree_remove BRANCH=<branch>` from the main checkout.
+   `mise run worktree_remove <branch>` from the main checkout.
 
 Slash mapping example: `feature/foo-bar` → directory `feature-foo-bar`,
 branch name stays `feature/foo-bar`.

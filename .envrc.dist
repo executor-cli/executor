@@ -7,19 +7,9 @@
 # so you can confirm whether a variable is actually needed for what you run.
 
 # ─── Build / release ─────────────────────────────────────────────────────────
-# Version tag. Currently NOT referenced by Makefile, Dockerfile, or CI in this
+# Version tag. Currently NOT referenced by mise.toml, Dockerfile, or CI in this
 # repo — kept for parity with pipelines that read the release version from env.
 export TAG="0.1.1"
-
-# ─── GitLab tokens ───────────────────────────────────────────────────────────
-# Personal access token used by `glab` (release publishing, MR API calls).
-# Used by: Makefile:253,265 (`--access-token $(GITLAB_API_TOKEN)`), mise.toml:79.
-export GITLAB_API_TOKEN=""
-
-# Read-only group/deploy token used to fetch private SPM dependencies during
-# Docker builds and CI clones.
-# Used by: Dockerfile:11,19, Makefile:183,192,196,232, .gitlab-ci.yml:8.
-export GITLAB_GIT_CLONE_TOKEN_READ=""
 
 # ─── S3 backend for `executor security match` ────────────────────────────────
 # `executor security match …` falls back to these env vars when the matching
@@ -84,4 +74,3 @@ export P12_DEVELOPER_ID_APPLICATION_BASE_64=""
 export P12_DEVELOPER_ID_INSTALLER_BASE_64=""
 export P12_MAC_INSTALLER_BASE_64=""
 
-export GITLAB_TOKEN=""
