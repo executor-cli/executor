@@ -1,0 +1,118 @@
+{
+   "devices":{
+      "com.apple.CoreSimulator.SimRuntime.iOS-18-1":[
+         {
+            "dataPath":"\/Users\/amine\/Library\/Developer\/CoreSimulator\/Devices\/5B0D4F43-60ED-4CCA-9851-8CBB55183DFC\/data",
+            "dataPathSize":18337792,
+            "logPath":"\/Users\/amine\/Library\/Logs\/CoreSimulator\/5B0D4F43-60ED-4CCA-9851-8CBB55183DFC",
+            "udid":"5B0D4F43-60ED-4CCA-9851-8CBB55183DFC",
+            "isAvailable":true,
+            "deviceTypeIdentifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation",
+            "state":"Shutdown",
+            "name":"iPhone SE (3rd generation)"
+         },
+         {
+            "dataPath":"\/Users\/amine\/Library\/Developer\/CoreSimulator\/Devices\/FB0E8D23-709B-4837-A157-3BA3D215C1C3\/data",
+            "dataPathSize":18337792,
+            "logPath":"\/Users\/amine\/Library\/Logs\/CoreSimulator\/FB0E8D23-709B-4837-A157-3BA3D215C1C3",
+            "udid":"FB0E8D23-709B-4837-A157-3BA3D215C1C3",
+            "isAvailable":true,
+            "deviceTypeIdentifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro",
+            "state":"Shutdown",
+            "name":"iPhone 16 Pro"
+         },
+         {
+            "dataPath":"\/Users\/amine\/Library\/Developer\/CoreSimulator\/Devices\/83563202-1397-43E4-BF2C-F689C8E21A86\/data",
+            "dataPathSize":18337792,
+            "logPath":"\/Users\/amine\/Library\/Logs\/CoreSimulator\/83563202-1397-43E4-BF2C-F689C8E21A86",
+            "udid":"83563202-1397-43E4-BF2C-F689C8E21A86",
+            "isAvailable":true,
+            "deviceTypeIdentifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max",
+            "state":"Shutdown",
+            "name":"iPhone 16 Pro Max"
+         },
+         {
+            "dataPath":"\/Users\/amine\/Library\/Developer\/CoreSimulator\/Devices\/EA97CD04-4F1D-4B95-943F-46B157422511\/data",
+            "dataPathSize":18337792,
+            "logPath":"\/Users\/amine\/Library\/Logs\/CoreSimulator\/EA97CD04-4F1D-4B95-943F-46B157422511",
+            "udid":"EA97CD04-4F1D-4B95-943F-46B157422511",
+            "isAvailable":true,
+            "deviceTypeIdentifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-16",
+            "state":"Shutdown",
+            "name":"iPhone 16"
+         },
+         {
+            "dataPath":"\/Users\/amine\/Library\/Developer\/CoreSimulator\/Devices\/2C09A7A9-AA62-42E7-B7BE-6570D120044F\/data",
+            "dataPathSize":18337792,
+            "logPath":"\/Users\/amine\/Library\/Logs\/CoreSimulator\/2C09A7A9-AA62-42E7-B7BE-6570D120044F",
+            "udid":"2C09A7A9-AA62-42E7-B7BE-6570D120044F",
+            "isAvailable":true,
+            "deviceTypeIdentifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-16-Plus",
+            "state":"Shutdown",
+            "name":"iPhone 16 Plus"
+         }
+      ],
+      "com.apple.CoreSimulator.SimRuntime.xrOS-2-1":[
+         
+      ],
+      "com.apple.CoreSimulator.SimRuntime.xrOS-2-0":[
+         
+      ],
+      "com.apple.CoreSimulator.SimRuntime.iOS-18-0":[
+         {
+            "dataPath":"\/Users\/amine\/Library\/Developer\/CoreSimulator\/Devices\/08BFD36B-276C-4AA9-A13D-9A66DBFD13C7\/data",
+            "dataPathSize":18337792,
+            "logPath":"\/Users\/amine\/Library\/Logs\/CoreSimulator\/08BFD36B-276C-4AA9-A13D-9A66DBFD13C7",
+            "udid":"08BFD36B-276C-4AA9-A13D-9A66DBFD13C7",
+            "isAvailable":true,
+            "deviceTypeIdentifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation",
+            "state":"Shutdown",
+            "name":"iPhone SE (3rd generation)"
+         },
+         {
+            "lastBootedAt":"2024-09-24T03:35:06Z",
+            "dataPath":"\/Users\/amine\/Library\/Developer\/CoreSimulator\/Devices\/D826DA00-DFA2-43ED-A3B3-7EE231DF7159\/data",
+            "dataPathSize":1139912704,
+            "logPath":"\/Users\/amine\/Library\/Logs\/CoreSimulator\/D826DA00-DFA2-43ED-A3B3-7EE231DF7159",
+            "udid":"D826DA00-DFA2-43ED-A3B3-7EE231DF7159",
+            "isAvailable":true,
+            "logPathSize":221184,
+            "deviceTypeIdentifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro",
+            "state":"Shutdown",
+            "name":"iPhone 16 Pro"
+         },
+         {
+            "dataPath":"\/Users\/amine\/Library\/Developer\/CoreSimulator\/Devices\/776CF990-DE09-4FDF-874B-4149C709F8D5\/data",
+            "dataPathSize":18337792,
+            "logPath":"\/Users\/amine\/Library\/Logs\/CoreSimulator\/776CF990-DE09-4FDF-874B-4149C709F8D5",
+            "udid":"776CF990-DE09-4FDF-874B-4149C709F8D5",
+            "isAvailable":true,
+            "deviceTypeIdentifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max",
+            "state":"Shutdown",
+            "name":"iPhone 16 Pro Max"
+         },
+         {
+            "lastBootedAt":"2024-10-16T04:53:01Z",
+            "dataPath":"\/Users\/amine\/Library\/Developer\/CoreSimulator\/Devices\/A4135125-9445-4F93-8159-A351AA6D6991\/data",
+            "dataPathSize":2768232448,
+            "logPath":"\/Users\/amine\/Library\/Logs\/CoreSimulator\/A4135125-9445-4F93-8159-A351AA6D6991",
+            "udid":"A4135125-9445-4F93-8159-A351AA6D6991",
+            "isAvailable":true,
+            "logPathSize":643072,
+            "deviceTypeIdentifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-16",
+            "state":"Shutdown",
+            "name":"iPhone 16"
+         },
+         {
+            "dataPath":"\/Users\/amine\/Library\/Developer\/CoreSimulator\/Devices\/3CA9720D-750E-43FA-88BF-D8FA7ABEB2B1\/data",
+            "dataPathSize":18337792,
+            "logPath":"\/Users\/amine\/Library\/Logs\/CoreSimulator\/3CA9720D-750E-43FA-88BF-D8FA7ABEB2B1",
+            "udid":"3CA9720D-750E-43FA-88BF-D8FA7ABEB2B1",
+            "isAvailable":true,
+            "deviceTypeIdentifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-16-Plus",
+            "state":"Shutdown",
+            "name":"iPhone 16 Plus"
+         }
+      ]
+   }
+}

@@ -1,0 +1,68 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "test: all",
+      "type": "shell",
+      "command": "swift test",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": "$swiftc"
+    },
+    {
+      "label": "test: all with coverage",
+      "type": "shell",
+      "command": "swift test --enable-code-coverage",
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": "$swiftc"
+    },
+    {
+      "label": "test: SecurityKitTests",
+      "type": "shell",
+      "command": "swift test --filter SecurityKitTests",
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": "$swiftc"
+    },
+    {
+      "label": "test: XcodeBuildTests",
+      "type": "shell",
+      "command": "swift test --filter XcodeBuildTests",
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": "$swiftc"
+    },
+    {
+      "label": "test: CodeCoverageTests",
+      "type": "shell",
+      "command": "swift test --filter CodeCoverageTests",
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": "$swiftc"
+    }
+  ]
+}

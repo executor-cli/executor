@@ -1,0 +1,78 @@
+[tools]
+mint = "0.17.5"
+"github:executor-cli/executor" = "0.28.5"
+
+[tool_alias]
+mint = "asdf:https://github.com/amine2233/asdf-mint.git"
+
+[env]
+DERIVED_DATA_PATH = "DerivedData"
+GITLAB_PROJECT_ID = "59401085"
+GITLAB_API_URL = "https://gitlab.com"
+GITLAB_API_URL_V4 = "https://gitlab.com/api/v4"
+GITLAB_PROJECT_URL = "https://gitlab.com/intech-consulting-app/shared/executor"
+
+[tasks.bootstapp]
+description = "Mint bootstrap to install latest mint tools"
+run = "mint bootstrap"
+
+[tasks.format]
+description = "Format all Swift files"
+run = "executor format ."
+
+[tasks.check_format]
+description = "Format all Swift files and fail if anything changed"
+depends = ["format"]
+run = "git diff --exit-code"
+
+[tasks.check_code_documentation]
+description = "Check lint code documentation using executor"
+run = "executor linter documentation ./Sources --reporter console"
+
+[tasks.check_code]
+description = "Check lint code using executor"
+run = "executor linter code ./Sources --reporter console"
+
+[tasks.build_documentations]
+description = "Build documentation"
+env = { HOSTING_BASE_PATH = "$HOSTING_BASE_PATH", OUTPUT_PATH = "$OUTPUT_PATH" }
+run = '''
+#!/usr/bin/env bash
+mint run executor xcodebuild docc\
+    --platform macOS\
+    --derived-data ".build"\
+    --hosting-base-path "$HOSTING_BASE_PATH"\
+    --filter-scheme "ArchiveKit"\
+    --filter-scheme "executor"\
+    --filter-scheme "CodeCoverage"\
+    --filter-scheme "DeployKit"\
+    --filter-scheme "DestinationDevices"\
+    --filter-scheme "ExecutorCore"\
+    --filter-scheme "SecurityKit"\
+    --filter-scheme "SemanticVersionKit"\
+    --filter-scheme "SwiftPackage"\
+    --filter-scheme "TestReport"\
+    --filter-scheme "XcodeBuild"\
+    --output-path "$OUTPUT_PATH"\
+    --verbose
+'''
+
+[tasks.test]
+description = "Run tests"
+run = '''
+#!/usr/bin/env bash
+mint run executor swift test --disable-swift-testing --enable-code-coverage
+mint run executor test report --report-for-type swift ./
+mint run executor coverage swift --verbose
+'''
+
+[tasks.gitlab_labels_create]
+description = "Create GitLab labels"
+run = '''
+#!/usr/bin/env bash
+mint run gitlab-cli labels create\
+    --project-id $GITLAB_PROJECT_ID\
+	--api-url $GITLAB_API_URL\
+	--access-token $GITLAB_API_TOKEN\
+	--force
+'''

@@ -1,0 +1,87 @@
+# .envrc.dist — sample environment for local development of `executor`.
+#
+# Copy to .envrc (gitignored) and fill in the values. If you use direnv it
+# will auto-load on `cd`; otherwise `source .envrc` manually.
+#
+# Variables are grouped by feature. The "Used by" line points to the consumer
+# so you can confirm whether a variable is actually needed for what you run.
+
+# ─── Build / release ─────────────────────────────────────────────────────────
+# Version tag. Currently NOT referenced by Makefile, Dockerfile, or CI in this
+# repo — kept for parity with pipelines that read the release version from env.
+export TAG="0.1.1"
+
+# ─── GitLab tokens ───────────────────────────────────────────────────────────
+# Personal access token used by `glab` (release publishing, MR API calls).
+# Used by: Makefile:253,265 (`--access-token $(GITLAB_API_TOKEN)`), mise.toml:79.
+export GITLAB_API_TOKEN=""
+
+# Read-only group/deploy token used to fetch private SPM dependencies during
+# Docker builds and CI clones.
+# Used by: Dockerfile:11,19, Makefile:183,192,196,232, .gitlab-ci.yml:8.
+export GITLAB_GIT_CLONE_TOKEN_READ=""
+
+# ─── S3 backend for `executor security match` ────────────────────────────────
+# `executor security match …` falls back to these env vars when the matching
+# --s3-endpoint / --access-key-id / --secret-access-key / --bucket-name flags
+# are omitted (see Sources/executor/Security/MatchParameters.swift).
+# Also asserted by Scripts/check_match_dry_run.sh:161-165 before running.
+export AWS_S3_ENDPOINT=""
+export AWS_ACCESS_KEY_ID="amine"
+export AWS_SECRET_ACCESS_KEY=""
+
+# NOTE: AWS_BUCKET_NAME is exported twice below — the second line wins.
+# "test-technique" is dead; the effective value is "ios-certificates-profiles".
+# Left as-is to avoid silently changing behaviour; collapse to a single line
+# once you have confirmed which bucket your local setup needs.
+export AWS_BUCKET_NAME="test-technique"
+export AWS_BUCKET_NAME="ios-certificates-profiles"
+
+# ─── Match / keychain secrets ────────────────────────────────────────────────
+# AES secret used by `executor security encrypt|decrypt` and the encrypted
+# branch of `security match install`.
+# Used by: SecurityKit/SecurityEnvironmentVariables.encryptionSecret,
+#          Scripts/check_match_dry_run.sh:165.
+export ENCRYPTION_SECRET=""
+
+# Password protecting the .p12 private key during `security import`.
+# IMPORTANT: this is the .p12 password, NOT the macOS login-keychain password.
+# Resolution order for the keychain unlock password is:
+#     --keychain-password flag → KEYCHAIN_PASSWORD env → KEY_PASSWORD env
+# so KEY_PASSWORD is used as the last-ditch fallback when KEYCHAIN_PASSWORD is
+# unset (Sources/executor/Security/SubCommands/Keychain.swift:290-292).
+# Used by: SecurityKit/SecurityEnvironmentVariables.machinePassword,
+#          Scripts/check_keychain.sh (KEYCHAIN_PASSWORD="${KEY_PASSWORD:-…}").
+export KEY_PASSWORD=""
+
+# ─── Variables consumed by executor but NOT pre-declared above ───────────────
+# Set these in your local .envrc as needed; SecurityKit reads them directly.
+#
+#   KEYCHAIN_PASSWORD                      # unlock password for the macOS
+#                                          # keychain operated on by
+#                                          # `executor security keychain *`
+#                                          # and `security match install`.
+#   APP_STORE_CONNECT_API_KEY_ISSUER_ID    # App Store Connect API issuer ID
+#   APP_STORE_CONNECT_API_KEY_KEY_ID       # App Store Connect API key ID
+#   APP_STORE_CONNECT_API_KEY_KEY          # base64-encoded private .p8 key
+#   APP_STORE_CONNECT_API_KEY_IS_KEY_CONTENT_BASE64="true"
+
+# ─── P12 certificates (base64-encoded) ───────────────────────────────────────
+# Base64-encoded contents of the three .p12 archives the macOS release flow
+# imports into a keychain (Developer ID Application, Developer ID Installer,
+# Mac Installer Distribution). The helpers below copy the encoded bytes to the
+# clipboard so you can paste them straight into the export lines without
+# writing the raw archive to disk in this repo:
+#
+#   base64 -i developerID_application.p12 | pbcopy
+#   base64 -i developerID_installer.p12  | pbcopy
+#   base64 -i mac_installer.p12          | pbcopy
+#
+# NOT currently consumed by executor itself — kept here as a declared source
+# of truth for CI / external scripts that feed `security import` (or a future
+# `executor security` subcommand) with the encoded payloads.
+export P12_DEVELOPER_ID_APPLICATION_BASE_64=""
+export P12_DEVELOPER_ID_INSTALLER_BASE_64=""
+export P12_MAC_INSTALLER_BASE_64=""
+
+export GITLAB_TOKEN=""

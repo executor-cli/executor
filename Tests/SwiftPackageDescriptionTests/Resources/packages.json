@@ -1,0 +1,2031 @@
+{
+  "cLanguageStandard" : null,
+  "cxxLanguageStandard" : null,
+  "dependencies" : [
+    {
+      "sourceControl" : [
+        {
+          "identity" : "swift-argument-parser",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/apple/swift-argument-parser.git"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "1.6.0",
+                "upperBound" : "2.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "swiftformat",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/nicklockwood/SwiftFormat"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "0.59.1",
+                "upperBound" : "1.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "xcresultkit",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/davidahouse/XCResultKit"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "1.2.2",
+                "upperBound" : "2.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "files",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/JohnSundell/Files"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "4.2.0",
+                "upperBound" : "5.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "testify",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/BinaryBirds/Testify"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "exact" : [
+              "1.2.0"
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "xcbeautify",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/cpisciotta/xcbeautify"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "exact" : [
+              "3.1.0"
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "path",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/tuist/Path"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "exact" : [
+              "0.3.8"
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "remote-files-storage",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://gitlab.com/intech-consulting-app/swift-packages/remote-files-storage"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "1.0.3",
+                "upperBound" : "2.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "command-line-kit",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://gitlab.com/intech-consulting-app/swift-packages/command-line-kit.git"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "exact" : [
+              "0.2.0"
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "swift-nio-ssl",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/apple/swift-nio-ssl"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "2.36.0",
+                "upperBound" : "3.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "swiftlint",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/realm/SwiftLint"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "0.60.0",
+                "upperBound" : "1.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "gitlab-network",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://gitlab.com/intech-consulting-app/swift-packages/gitlab-network"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "0.8.0",
+                "upperBound" : "1.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "yams",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/jpsim/Yams.git"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "6.0.2",
+                "upperBound" : "7.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "validation",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/amine2233/Validation.git"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "0.0.2",
+                "upperBound" : "1.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "stencil",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/stencilproject/Stencil.git"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "0.15.1",
+                "upperBound" : "1.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "texttable",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://github.com/ordo-one/TextTable"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "0.0.2",
+                "upperBound" : "1.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl" : [
+        {
+          "identity" : "logger-kit",
+          "location" : {
+            "remote" : [
+              {
+                "urlString" : "https://gitlab.com/intech-consulting-app/swift-packages/logger-kit"
+              }
+            ]
+          },
+          "productFilter" : null,
+          "requirement" : {
+            "range" : [
+              {
+                "lowerBound" : "1.0.0",
+                "upperBound" : "2.0.0"
+              }
+            ]
+          },
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "name" : "executor",
+  "packageKind" : {
+    "root" : [
+      "/Users/amine/Developer/personal/gitlab/intech-consulting-app/shared/executor"
+    ]
+  },
+  "pkgConfig" : null,
+  "platforms" : [
+    {
+      "options" : [
+
+      ],
+      "platformName" : "macos",
+      "version" : "14.0"
+    },
+    {
+      "options" : [
+
+      ],
+      "platformName" : "ios",
+      "version" : "13.0"
+    }
+  ],
+  "products" : [
+    {
+      "name" : "CheckCI",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "CheckCI"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "CodeCoverage",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "CodeCoverage"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "DeployKit",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "DeployKit"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "DestinationDevices",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "DestinationDevices"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "ExecutorCore",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "ExecutorCore"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "Format",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "Format"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "GitCommandLine",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "GitCommandLine"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SecurityKit",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SecurityKit"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SwiftPackage",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SwiftPackage"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "TestReport",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "TestReport"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "XcodeBuild",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "XcodeBuild"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "LinterKit",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "LinterKit"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "ArchiveKit",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "ArchiveKit"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SemanticVersionKit",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SemanticVersionKit"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "LoggingKitWrapper",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "LoggingKitWrapper"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "executor",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "executor"
+      ],
+      "type" : {
+        "executable" : null
+      }
+    }
+  ],
+  "providers" : null,
+  "swiftLanguageVersions" : null,
+  "targets" : [
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "Files",
+            "Files",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "Format",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "TestReport",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "LinterKit",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "SwiftPackage",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "XcodeBuild",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "DestinationDevices",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "CheckCI",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "CodeCoverage",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "Path",
+            "Path",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "SecurityKit",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "DeployKit",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ReleaseKit",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "LoggingKitWrapper",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "executor",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "swiftLanguageMode" : {
+              "_0" : "5"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "executable"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "ArgumentParser",
+            "swift-argument-parser",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "SwiftFormat",
+            "SwiftFormat",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "Format",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "swiftLanguageMode" : {
+              "_0" : "5"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "CommandLineKit",
+            "command-line-kit",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "SwiftLintFramework",
+            "SwiftLint",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "NIOSSL",
+            "swift-nio-ssl",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "LinterKit",
+      "packageAccess" : true,
+      "resources" : [
+        {
+          "path" : "Resources/lint-missing-docs.sh",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        },
+        {
+          "path" : "Resources/swiftlint-missingdoc.yml",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        },
+        {
+          "path" : "Resources/com.raywenderlich.swiftlint.yml",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        }
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "swiftLanguageMode" : {
+              "_0" : "5"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "LinterKit",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "LinterKitTests",
+      "packageAccess" : true,
+      "resources" : [
+        {
+          "path" : "Resources",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        }
+      ],
+      "settings" : [
+
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "CommandLineKit",
+            "command-line-kit",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "XCResultKit",
+            "XCResultKit",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "TestifySDK",
+            "testify",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "TestReport",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "swiftLanguageMode" : {
+              "_0" : "5"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "TestReport",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "TestReportTests",
+      "packageAccess" : true,
+      "resources" : [
+        {
+          "path" : "Resources/Test-AppUnderTests.xcresult",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        },
+        {
+          "path" : "Resources/Test-AppUnderTests-failed-test.xcresult",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        }
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "swiftLanguageMode" : {
+              "_0" : "5"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "ArchiveKit",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "CommandLineKit",
+            "command-line-kit",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SwiftPackage",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "SwiftPackage",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ArchiveKit",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SwiftPackageTests",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "SemanticVersionKit",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "CommandLineKit",
+            "command-line-kit",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "TextTable",
+            "TextTable",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "DestinationDevices",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "DestinationDevices",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "DestinationDevicesTests",
+      "packageAccess" : true,
+      "resources" : [
+        {
+          "path" : "Resources",
+          "rule" : {
+            "process" : {
+
+            }
+          }
+        }
+      ],
+      "settings" : [
+
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "ArchiveKit",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "CommandLineKit",
+            "command-line-kit",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "DestinationDevices",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "XcbeautifyLib",
+            "xcbeautify",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "Files",
+            "Files",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "Stencil",
+            "Stencil",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "LoggingKitWrapper",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "XcodeBuild",
+      "packageAccess" : true,
+      "resources" : [
+        {
+          "path" : "Resources/single-doc.html",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        },
+        {
+          "path" : "Resources/multi-docs.html",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        }
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "swiftLanguageMode" : {
+              "_0" : "5"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "XcodeBuild",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "XcodeBuildTests",
+      "packageAccess" : true,
+      "resources" : [
+        {
+          "path" : "Resources/Fixtures/iOS-application-2.zip",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        }
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "swiftLanguageMode" : {
+              "_0" : "5"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "Path",
+            "Path",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "ExecutorCore",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "swiftLanguageMode" : {
+              "_0" : "5"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "ExecutorCoreTests",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "swiftLanguageMode" : {
+              "_0" : "5"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "CommandLineKit",
+            "command-line-kit",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "GitCommandLine",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "GitCommandLine",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "GitCommandLineTests",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "CommandLineKit",
+            "command-line-kit",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "GitCommandLine",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "CheckCI",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "CheckCI",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "CheckCITests",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "CommandLineKit",
+            "command-line-kit",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "CodeCoverage",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "swiftLanguageMode" : {
+              "_0" : "5"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "CodeCoverage",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "CodeCoverageTests",
+      "packageAccess" : true,
+      "resources" : [
+        {
+          "path" : "Resources/executor.json",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        },
+        {
+          "path" : "Resources/swift-coverage-report.json",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        },
+        {
+          "path" : "Resources/xcode_summary.xcresult",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        },
+        {
+          "path" : "Resources/Linux/SwiftCoverageReport.json",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        },
+        {
+          "path" : "Resources/Linux/XcodeBuildCoverage.json",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        }
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "swiftLanguageMode" : {
+              "_0" : "5"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "RemoteFilesStorage",
+            "remote-files-storage",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "RemoteFilesStorageAWSS3",
+            "remote-files-storage",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "CommandLineKit",
+            "command-line-kit",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "NIOSSL",
+            "swift-nio-ssl",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "Path",
+            "Path",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "LoggingKitWrapper",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SecurityKit",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "SecurityKit",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SecurityKitTests",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "CommandLineKit",
+            "command-line-kit",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "DestinationDevices",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "XcodeBuild",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "SwiftPackage",
+            null
+          ]
+        },
+        {
+          "target" : [
+            "SecurityKit",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "Path",
+            "Path",
+            null,
+            null
+          ]
+        },
+        {
+          "target" : [
+            "ArchiveKit",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "DeployKit",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "DeployKit",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "DeployKitTests",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "GitCommandLine",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "GitlabNetwork",
+            "gitlab-network",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "GitlabModel",
+            "gitlab-network",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "Yams",
+            "Yams",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "Validation",
+            "Validation",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "ReleaseKit",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "ReleaseKit",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "ReleaseKitTests",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SemanticVersionKit",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "SemanticVersionKit",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SemanticVersionKitTests",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "CommandLineKit",
+            "command-line-kit",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "ArchiveKit",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "ArchiveKit",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "ArchiveKitTests",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        {
+          "target" : [
+            "ExecutorCore",
+            null
+          ]
+        },
+        {
+          "product" : [
+            "LoggerKit",
+            "logger-kit",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "LoggingKitSyslog",
+            "logger-kit",
+            null,
+            null
+          ]
+        },
+        {
+          "product" : [
+            "LoggingKitStderr",
+            "logger-kit",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "LoggingKitWrapper",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    }
+  ],
+  "toolsVersion" : {
+    "_version" : "6.1.0"
+  },
+  "traits" : [
+
+  ]
+}

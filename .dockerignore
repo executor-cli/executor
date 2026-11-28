@@ -1,0 +1,39 @@
+# Build artifacts
+.build/
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+.swiftpm/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Documentation
+public/
+docs/
+
+# Git
+.git/
+.gitignore
+
+# CI/CD
+.gitlab-ci.yml
+
+# Environment
+.envrc
+.envrc.dist
+
+# Docker
+.dockerignore
+Dockerfile
+
+# Misc
+*.md
+.editorconfig
+.mise.toml
+Mintfile
+Makefile

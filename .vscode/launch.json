@@ -1,0 +1,25 @@
+{
+  "configurations": [
+
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder:executor}",
+      "name": "Debug executor",
+      "target": "executor",
+      "configuration": "debug",
+      "preLaunchTask": "swift: Build Debug executor"
+    },
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder:executor}",
+      "name": "Release executor",
+      "target": "executor",
+      "configuration": "release",
+      "preLaunchTask": "swift: Build Release executor"
+    }
+  ]
+}

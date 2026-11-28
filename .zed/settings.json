@@ -1,0 +1,9 @@
+{
+  "languages": {
+    "Dockerfile": {
+      "format_on_save": "off",
+      "formatter": "language_server",
+      "enable_language_server": false
+    }
+  }
+}

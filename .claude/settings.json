@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(swift test:*)",
+      "Bash(swift build:*)",
+      "Bash(swift mise_install)",
+      "Bash(swift mise_activate)",
+      "Bash(swift mint_bootstrap)",
+      "Bash(make format)",
+      "Bash(make check_documentation)",
+      "Edit",
+      "Create",
+      "Bash(rtk git:*)",
+      "Bash(rtk ls:*)",
+      "Bash(rtk swift run:*)",
+      "Bash(rtk .build/debug/executor:*)",
+      "Bash(rtk .build/release/executor:*)",
+      "Bash(rtk make:*)",
+      "Bash(rtk $(pwd)/Scripts/*.sh:*)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)"
+    ],
+    "ask": ["Delete", "Bash(swift package)"]
+  }
+}
