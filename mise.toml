@@ -9,6 +9,8 @@
 swift = "6.4.3"
 # Formatter and linters (format, check_code, check_documentation, lint).
 "github:executor-cli/assay-cli" = "1.1.3"
+# Last released executor: release, check_merge_request_title, test-coverage, build_documentations.
+"github:executor-cli/executor" = "0.28.5"
 
 [env]
 # Per-user install prefix (no sudo). Override with INSTALL_DIR=...
@@ -51,7 +53,6 @@ mkdir -p .build/release
 
 [tasks.release]
 description = "Run semantic-release. Use --dry-run to preview without publishing."
-tools = { "github:executor-cli/executor" = "0.28.5" }
 usage = '''
 flag "-d --dry-run" help="Preview the release without publishing (no tag, no commit, no GitHub Release)"
 flag "--write-change-log" help="Enable writing a changelog"
@@ -110,7 +111,6 @@ run = "assay linter documentation ./Sources --reporter console"
 
 [tasks.check_merge_request_title]
 description = "Lint the pull request title and post the result as a PR comment."
-tools = { "github:executor-cli/executor" = "0.28.5" }
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
@@ -138,7 +138,6 @@ assay linter documentation ./Sources --reporter console
 
 [tasks.test-coverage]
 description = "Run tests with coverage (macOS only; used by CI when coverage is enabled)"
-tools = { "github:executor-cli/executor" = "0.28.5" }
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
@@ -149,7 +148,6 @@ executor coverage swift --verbose
 
 [tasks.build_documentations]
 description = "Build the documentation using docc"
-tools = { "github:executor-cli/executor" = "0.28.5" }
 usage = '''
 arg <platform> help="The default platform" default="macOS" {
     choices "iOS" "macOS"
