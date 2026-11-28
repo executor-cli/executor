@@ -9,10 +9,16 @@ The command line tools to run some useful command inside swift development
 ## Overview
 
 The documentation of Executor `main` package with some articles about how to use the cli.
+Start with <doc:get-started> to install executor and run your first commands.
 
 ## Topics
 
 ### Getting Started
+
+- <doc:get-started>
+- <doc:cli-reference>
+
+### Command Lines
 
 - <doc:deploy-run>
 - <doc:match-install>

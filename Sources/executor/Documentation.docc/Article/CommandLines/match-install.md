@@ -114,7 +114,7 @@ executor security match install remote-storage example \
     --directory ./.dryrun-output
 ```
 
-> A ready-to-run wrapper that exercises both sources and asserts no keychain mutation lives at `Scripts/check_match_dry_run.sh` (target: `make check_match_dry_run`).
+> A ready-to-run wrapper that exercises both sources and asserts no keychain mutation lives at `Scripts/check_match_dry_run.sh`.
 
 ## Post-install summary
 
@@ -149,7 +149,7 @@ To re-inspect the keychain on demand later, use the standalone leaf:
 executor security keychain list-certs <keychain-name> --keychain-password <pw>
 ```
 
-It prints the same identity format and accepts `--keychain-password` (with env fallback `KEYCHAIN_PASSWORD` then `KEY_PASSWORD`) so it can unlock the keychain before listing. Run `Scripts/check_keychain_list_certs.sh --name <name> --password <pw>` (target: `make check_keychain_list_certs NAME=... PASSWORD=...`) for a local smoke check that also cross-validates against `/usr/bin/security find-identity -v`.
+It prints the same identity format and accepts `--keychain-password` (with env fallback `KEYCHAIN_PASSWORD` then `KEY_PASSWORD`) so it can unlock the keychain before listing. Run `Scripts/check_keychain_list_certs.sh --name <name> --password <pw>` for a local smoke check that also cross-validates against `/usr/bin/security find-identity -v`.
 
 ## How it works under the hood — manual reproduction
 

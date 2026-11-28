@@ -35,7 +35,7 @@ OPTIONS:
 To use docker to debug on macos use this command line to enter inside the docker image
 
 ```bash
-docker run --rm --privileged --interactive --tty --network=host --env GITLAB_GIT_CLONE_TOKEN_READ=$GITLAB_GIT_CLONE_TOKEN_READ --volume "$(pwd):/build" --workdir "/build" swift:6.1 bash
+docker run --rm --privileged --interactive --tty --network=host --volume "$(pwd):/build" --workdir "/build" swift:6.1 bash
 ```
 
 ## Example running command on local
