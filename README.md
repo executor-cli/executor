@@ -168,6 +168,21 @@ GitHub Actions workflows (`.github/workflows/`) reuse [ci-shared](https://github
 | `release-binaries.yml` | manual (dry run by default) | Semantic release, binaries for macOS and Linux, multi-arch image on ghcr.io |
 | `pages.yaml` | push on `main` | Builds and publishes DocC documentation to GitHub Pages |
 
+## Contributing
+
+Forks and clones are welcome. If you fix a bug or improve executor, please open a pull request on
+[executor-cli/executor](https://github.com/executor-cli/executor) so everyone gets the improvement:
+
+1. Fork the repository and create a branch from `main`.
+2. Use [Conventional Commits](https://www.conventionalcommits.org) for commit messages and the pull request title.
+3. Run `mise run lint` and `mise run test` before opening the pull request.
+
+Bugs and ideas go to [GitHub issues](https://github.com/executor-cli/executor/issues).
+
+## License
+
+executor is released under the [MIT License](LICENSE).
+
 ## Package Dependencies
 ```mermaid
 graph TD;
