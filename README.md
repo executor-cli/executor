@@ -135,8 +135,8 @@ Formatting and linting are done by [assay](https://github.com/executor-cli/assay
 ```bash
 mise run format               # assay format .
 mise run lint                 # format check + code lint + documentation lint (CI lint job)
-mise run check_code           # assay linter code ./Sources
-mise run check_documentation  # assay linter documentation ./Sources
+mise run check_code           # assay linter code ./Sources --config-file .swiftlint.yml
+mise run check_documentation  # assay linter code ./Sources --config-file .swiftlint-missingdoc.yml
 ```
 
 ## CI Checks & Release

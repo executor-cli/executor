@@ -40,6 +40,9 @@ jobs:
           - { target: linux-arm64, runner: ubuntu-24.04-arm, args: "" }
     permissions:
       contents: write
+    env:
+      # build-release only needs swift; the pinned executor/assay releases have no linux-arm64 asset.
+      MISE_DISABLE_TOOLS: "github:executor-cli/executor,github:executor-cli/assay-cli"
     steps:
       - id: release
         env:
@@ -84,17 +87,17 @@ jobs:
       tag: ${{ steps.release.outputs.tag }}
       image: ${{ steps.release.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-
       - id: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          echo "tag=$(gh release view --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
+          echo "tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
           echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.tag }}
 
       - uses: docker/setup-buildx-action@v3
 
@@ -109,6 +112,8 @@ jobs:
           context: .
           push: true
           tags: ${{ steps.release.outputs.image }}:${{ steps.release.outputs.tag }}-${{ matrix.arch }}
+          # Links the ghcr package to this repo so GITHUB_TOKEN may write it.
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,scope=${{ matrix.arch }},mode=max
 

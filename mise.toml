@@ -110,11 +110,11 @@ run = "git diff --exit-code"
 
 [tasks.check_code]
 description = "Lint source code (assay)"
-run = "assay linter code ./Sources --reporter console"
+run = "assay linter code ./Sources --reporter console --config-file .swiftlint.yml"
 
 [tasks.check_documentation]
 description = "Lint code documentation (assay)"
-run = "assay linter documentation ./Sources --reporter console"
+run = "assay linter code ./Sources --reporter console --config-file .swiftlint-missingdoc.yml"
 
 [tasks.check_merge_request_title]
 description = "Lint the pull request title and post the result as a PR comment."
@@ -139,8 +139,9 @@ if [[ "$before" != "$(git diff)" ]]; then
     echo "❌ formatting changed files — commit the result of 'mise run format'" >&2
     exit 1
 fi
-assay linter code ./Sources --reporter console
-assay linter documentation ./Sources --reporter console
+# Explicit configs: the assay release tarballs up to 1.1.4 lack the bundled ymls (Bundle.module crash).
+assay linter code ./Sources --reporter console --config-file .swiftlint.yml
+assay linter code ./Sources --reporter console --config-file .swiftlint-missingdoc.yml
 '''
 
 [tasks.test-coverage]
