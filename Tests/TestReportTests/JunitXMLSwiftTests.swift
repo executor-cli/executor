@@ -50,6 +50,37 @@ struct JunitXMLSwiftTests {
         #expect(failed?.failureInfo?.line == 15)
     }
 
+    /// Linux XCTest prints `Class.test` (no `-[Module.Class test]`); Testify crashed on it.
+    @Test
+    func parsesLinuxXCTestOutput() throws {
+        let linuxLog = """
+        Test Suite 'All tests' started at 2026-11-29 17:34:20.100
+        Test Suite 'CalculatorPackageTests.xctest' started at 2026-11-29 17:34:20.100
+        Test Suite 'ArithmeticTests' started at 2026-11-29 17:34:20.100
+        Test Case 'ArithmeticTests.testAdd' started at 2026-11-29 17:34:20.100
+        Test Case 'ArithmeticTests.testAdd' passed (0.001 seconds)
+        Test Case 'ArithmeticTests.testFixtureFailure' started at 2026-11-29 17:34:20.101
+        /tmp/ArithmeticTests.swift:15: error: ArithmeticTests.testFixtureFailure : XCTAssertEqual failed: \
+        ("4") is not equal to ("5") - fixture failure
+        Test Case 'ArithmeticTests.testFixtureFailure' failed (0.002 seconds)
+        """
+        let bundles = JunitXMLSwift.xcTestBundles(in: linuxLog)
+        let cases = try #require(bundles.first?.children.first?.cases)
+        #expect(cases.map(\.testName) == ["testAdd", "testFixtureFailure"])
+        #expect(cases.map(\.className) == ["ArithmeticTests", "ArithmeticTests"])
+        #expect(cases[1].failureInfo?.line == 15)
+        #expect(cases[1].failureInfo?.reason.contains("fixture failure") == true)
+    }
+
+    @Test
+    func darwinFailureIsAttachedToItsTest() throws {
+        let cases = try #require(JunitXMLSwift.xcTestBundles(in: log).first?.children.first?.cases)
+        let failed = try #require(cases.first { $0.outcome == .failure })
+        #expect(failed.className == "ArithmeticTests")
+        #expect(failed.testName == "testFixtureFailure")
+        #expect(failed.failureInfo?.file == "/tmp/ArithmeticTests.swift")
+    }
+
     @Test
     func logWithoutResultsThrows() {
         #expect(throws: (any Error).self) { try JunitXMLSwift(input: "Building for debugging...") }
