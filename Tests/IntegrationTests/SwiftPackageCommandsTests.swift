@@ -62,11 +62,53 @@ struct SwiftPackageCommandsTests {
         #expect(result.status == 0, "\(result.output)")
     }
 
+    /// One `swift test --enable-code-coverage` run feeds `coverage swift` and `test report`.
     @Test
-    func codeCoverageIsGenerated() throws {
+    func coverageAndTestReportAfterTests() throws {
         let fixture = try Fixture("SPM/Calculator")
         let result = try fixture.executor(["swift", "test", "--enable-code-coverage"])
         #expect(result.status == 0, "\(result.output)")
         #expect(!fixture.files(under: ".build", endingWith: "codecov/Calculator.json").isEmpty)
+
+        // multiply() and reset() are untested on purpose: the value only changes with the fixture code.
+        let coverage = try fixture.executor(["coverage", "swift"])
+        #expect(coverage.status == 0, "\(coverage.output)")
+        #expect(coverage.output.contains("Test Coverage: 66.67%"), "\(coverage.output)")
+
+        withKnownIssue("#37: llvm-cov cannot find the swiftbuild test bundles", isIntermittent: true) {
+            let llvmCoverage = try fixture.executor(["coverage", "swift", "--type", "llvm-cov"])
+            #expect(llvmCoverage.status == 0, "\(llvmCoverage.output)")
+        }
+
+        try FileManager.default.createDirectory(at: fixture.url("reports"), withIntermediateDirectories: true)
+        let report = try fixture.executor(
+            ["test", "report", "--report-for-type", "swift", ".", "--output-path", "reports"]
+        )
+        #expect(report.status == 0, "\(report.output)")
+        #expect(fixture.fileExists("reports/junit.xml"))
+        withKnownIssue("#38: the SPM JUnit report has 0 tests", isIntermittent: true) {
+            #expect(fixture.contents("reports/junit.xml").contains(#"tests="3""#))
+        }
     }
+
+    @Test
+    func dependencyGraph() throws {
+        let fixture = try Fixture("SPM/Calculator")
+        let result = try fixture.executor(["dgraph", "."])
+        #expect(result.status == 0, "\(result.output)")
+        #expect(fixture.contents("PackageDependencies.md").contains("```mermaid"))
+    }
+
+#if os(macOS)
+    @Test
+    func exportExecutableBuildsBothArchitectures() throws {
+        let fixture = try Fixture("SPM/Calculator")
+        let result = try fixture.executor(
+            ["swift", "export", "executable", "1.0.0", "--scheme", "calc", "--export-archive-path", "export"]
+        )
+        #expect(result.status == 0, "\(result.output)")
+        #expect(fixture.fileExists("export/exports/calc-darwin-arm64.tar.gz"))
+        #expect(fixture.fileExists("export/exports/calc-darwin-amd64.tar.gz"))
+    }
+#endif
 }

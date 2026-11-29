@@ -445,6 +445,11 @@ command change needs a passing and a failing-path case there; failure cases must
 reason (message in the output), not only a non-zero exit. The Xcode fixture is generated: edit
 `project.yml`, then `mise run fixtures_generate`. Plan and remaining work: issue #31.
 
+The release is gated on it: **Release Binaries** first calls the Integration workflow (macOS + Linux)
+and only then tags; each built binary (darwin-arm64, linux-x86_64, linux-arm64) is then run through the
+suite (`EXECUTOR_BIN` = the packaged binary, `EXECUTOR_EXPECTED_VERSION` = the tag) before it is
+uploaded. A known bug is marked `withKnownIssue("#<issue>: …")` instead of being skipped.
+
 ## CI/CD Configuration
 
 ### GitHub Actions (`.github/workflows/`)

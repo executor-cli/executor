@@ -10,7 +10,20 @@ settings:
     CODE_SIGNING_ALLOWED: "NO"
     CODE_SIGN_IDENTITY: ""
     GENERATE_INFOPLIST_FILE: "YES"
+    # agvtool (executor deploy version) needs apple-generic versioning.
+    VERSIONING_SYSTEM: apple-generic
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0.0"
 targets:
+  CalculatorApp:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources: [CalculatorApp]
+    dependencies:
+      - target: CalculatorKit
+    settings:
+      base:
+        INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
   CalculatorKit:
     type: framework
     supportedDestinations: [iOS, macOS]
@@ -22,6 +35,12 @@ targets:
     dependencies:
       - target: CalculatorKit
 schemes:
+  CalculatorApp:
+    build:
+      targets:
+        CalculatorApp: all
+    archive:
+      config: Release
   CalculatorKit:
     build:
       targets:

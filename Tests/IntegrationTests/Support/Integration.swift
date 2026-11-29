@@ -19,6 +19,25 @@ enum Integration {
         .deletingLastPathComponent() // Tests
         .deletingLastPathComponent()
 
+    /// Set by the release workflow to the tag being released.
+    static let expectedVersion = environment["EXECUTOR_EXPECTED_VERSION"]
+
+    /// Variables that make `xcodebuild archive` / `export-xctrunner` get past the S3 match source they always
+    /// build (#35); nothing is uploaded.
+    static let fakeAWSEnvironment: [String: String?] = [
+        "AWS_ACCESS_KEY_ID": "fixture",
+        "AWS_SECRET_ACCESS_KEY": "fixture",
+        "AWS_BUCKET_NAME": "fixture",
+        "AWS_REGION": "eu-west-1"
+    ]
+
+    static let noAWSEnvironment: [String: String?] = [
+        "AWS_ACCESS_KEY_ID": nil,
+        "AWS_SECRET_ACCESS_KEY": nil,
+        "AWS_BUCKET_NAME": nil,
+        "AWS_S3_ENDPOINT": nil
+    ]
+
     static var executorBinary: URL {
         if let path = environment["EXECUTOR_BIN"] {
             return URL(fileURLWithPath: path)
@@ -73,6 +92,10 @@ struct Fixture {
         FileManager.default.fileExists(atPath: url(relativePath).path)
     }
 
+    func contents(_ relativePath: String) -> String {
+        (try? String(contentsOf: url(relativePath), encoding: .utf8)) ?? ""
+    }
+
     /// Paths (relative to the fixture) of every file under `relativePath` whose name ends with `suffix`.
     func files(under relativePath: String = ".", endingWith suffix: String) -> [String] {
         let root = url(relativePath)
@@ -82,15 +105,27 @@ struct Fixture {
     }
 
     /// Runs `executor <arguments>` with the fixture as working directory; stdout and stderr are merged.
-    func executor(_ arguments: [String]) throws -> CommandResult {
-        try run(Integration.executorBinary, arguments)
+    /// - Parameter environment: Overrides of the inherited environment; `nil` removes the variable.
+    func executor(_ arguments: [String], environment: [String: String?] = [:]) throws -> CommandResult {
+        try run(Integration.executorBinary, arguments, environment: environment)
     }
 
     /// Runs any tool with the fixture as working directory; stdout and stderr are merged.
-    func run(_ executable: URL, _ arguments: [String]) throws -> CommandResult {
+    func run(
+        _ executable: URL,
+        _ arguments: [String],
+        environment: [String: String?] = [:]
+    ) throws -> CommandResult {
         let process = Process()
         process.executableURL = executable
         process.arguments = arguments
+        if !environment.isEmpty {
+            var merged = ProcessInfo.processInfo.environment
+            for (key, value) in environment {
+                merged[key] = value
+            }
+            process.environment = merged
+        }
         process.currentDirectoryURL = directory
         let pipe = Pipe()
         process.standardOutput = pipe

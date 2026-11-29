@@ -9,9 +9,16 @@ on:
         default: true
 
 jobs:
+  # Every command against Fixtures/ (macOS + Linux) before anything is tagged.
+  integration:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/integration.yml
+
   # ci-shared cuts the release (tag, CHANGELOG.md, GitHub release). Its own build step is disabled:
   # it archives only the binary, while executor also needs executor_XcodeBuild.bundle / .resources.
   release-binaries:
+    needs: integration
     permissions:
       contents: write
       issues: write
@@ -34,10 +41,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: darwin-arm64, runner: macos-26, args: "--arch arm64" }
-          - { target: darwin-amd64, runner: macos-26, args: "--arch x86_64" }
-          - { target: linux-x86_64, runner: ubuntu-24.04, args: "" }
-          - { target: linux-arm64, runner: ubuntu-24.04-arm, args: "" }
+          # verify: run the integration suite with the packaged binary (the runner can execute it).
+          - { target: darwin-arm64, runner: macos-26, args: "--arch arm64", verify: true }
+          - { target: darwin-amd64, runner: macos-26, args: "--arch x86_64", verify: false }
+          - { target: linux-x86_64, runner: ubuntu-24.04, args: "", verify: true }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm, args: "", verify: true }
     permissions:
       contents: write
     env:
@@ -56,6 +64,15 @@ jobs:
       - uses: amine2233/ci-shared/actions/mise-run@main
         with:
           tasks: build-release ${{ matrix.args }}
+
+      - name: Verify the release binary against the fixtures
+        if: ${{ matrix.verify }}
+        uses: amine2233/ci-shared/actions/mise-run@main
+        with:
+          tasks: test-integration
+          env: |
+            EXECUTOR_BIN=${{ github.workspace }}/.build/dist/executor
+            EXECUTOR_EXPECTED_VERSION=${{ steps.release.outputs.tag }}
 
       - name: Package and upload
         env:

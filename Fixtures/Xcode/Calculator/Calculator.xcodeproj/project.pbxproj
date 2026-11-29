@@ -8,14 +8,25 @@
 
 /* Begin PBXBuildFile section */
 		335B035116402E406B094BFD /* CalculatorKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 0602AB690B38B62FC0A30E9A /* CalculatorKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		74C23501D5808521909AC103 /* CalculatorKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0602AB690B38B62FC0A30E9A /* CalculatorKit.framework */; };
 		9A38D336D2B5F22DF8F87F93 /* Arithmetic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6294FA643AA546BB76FC3D3A /* Arithmetic.swift */; };
 		B76D45B1082FD72DF2FDBF8F /* CalculatorKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0602AB690B38B62FC0A30E9A /* CalculatorKit.framework */; };
 		BE676EEE87976216E0CB37CD /* CalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6D2327639036970089FE6E0 /* CalculatorTests.swift */; };
 		C50742FAEF9B2F11A53E6261 /* Calculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAC0F5D2936C909806392036 /* Calculator.swift */; };
 		C5A4EAAB088CFD124347C406 /* ArithmeticTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33298B930F6AB8DE1048E8CD /* ArithmeticTests.swift */; };
+		CAFDB79F2FA50CDE156BBCC3 /* CalculatorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D73DEB59C710234C2A2BA6F /* CalculatorApp.swift */; };
+		DD9FC36C4EDE6E9FB3D47D7F /* CalculatorKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 0602AB690B38B62FC0A30E9A /* CalculatorKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		E5C94E52515DA1B84AE6268B /* CalculatorKit.docc in Sources */ = {isa = PBXBuildFile; fileRef = 8C1F2B8D11D517EE442D57E5 /* CalculatorKit.docc */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		28614571374D5BD6B6D5AD96 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7B04AF00D8A7A16191845F46 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6776B8DD82B2D5E5E2198906;
+			remoteInfo = CalculatorKit;
+		};
 		6DF4A2DE2A1DC509184B7538 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7B04AF00D8A7A16191845F46 /* Project object */;
@@ -26,6 +37,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		9E60F7B9A26B5C034DBE1EA6 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				DD9FC36C4EDE6E9FB3D47D7F /* CalculatorKit.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D53AA221D05B5D3250069B52 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -41,14 +63,25 @@
 
 /* Begin PBXFileReference section */
 		0602AB690B38B62FC0A30E9A /* CalculatorKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = CalculatorKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		2D73DEB59C710234C2A2BA6F /* CalculatorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorApp.swift; sourceTree = "<group>"; };
 		33298B930F6AB8DE1048E8CD /* ArithmeticTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArithmeticTests.swift; sourceTree = "<group>"; };
 		5848543B6C180FD539B63B5B /* CalculatorKitTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CalculatorKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6294FA643AA546BB76FC3D3A /* Arithmetic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Arithmetic.swift; sourceTree = "<group>"; };
+		70FE91412AF329333ED9ECD4 /* CalculatorApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CalculatorApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8C1F2B8D11D517EE442D57E5 /* CalculatorKit.docc */ = {isa = PBXFileReference; lastKnownFileType = folder.documentationcatalog; path = CalculatorKit.docc; sourceTree = "<group>"; };
 		BAC0F5D2936C909806392036 /* Calculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Calculator.swift; sourceTree = "<group>"; };
 		C6D2327639036970089FE6E0 /* CalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		ABE654DA14F7E2398A97C168 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74C23501D5808521909AC103 /* CalculatorKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C7313337285591C3263E4646 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -63,6 +96,7 @@
 		4B4C6274B4CD9FFE7747D468 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				70FE91412AF329333ED9ECD4 /* CalculatorApp.app */,
 				0602AB690B38B62FC0A30E9A /* CalculatorKit.framework */,
 				5848543B6C180FD539B63B5B /* CalculatorKitTests.xctest */,
 			);
@@ -72,6 +106,7 @@
 		6C225512BEF576A6CEBC6AF7 = {
 			isa = PBXGroup;
 			children = (
+				C6C8E9BA242AF97F3CF5B46E /* CalculatorApp */,
 				EBEB28E5952A067BDDBAC761 /* CalculatorKit */,
 				7CD11A6CA0707F39C7FFCD0C /* CalculatorKitTests */,
 				4B4C6274B4CD9FFE7747D468 /* Products */,
@@ -87,11 +122,20 @@
 			path = CalculatorKitTests;
 			sourceTree = "<group>";
 		};
+		C6C8E9BA242AF97F3CF5B46E /* CalculatorApp */ = {
+			isa = PBXGroup;
+			children = (
+				2D73DEB59C710234C2A2BA6F /* CalculatorApp.swift */,
+			);
+			path = CalculatorApp;
+			sourceTree = "<group>";
+		};
 		EBEB28E5952A067BDDBAC761 /* CalculatorKit */ = {
 			isa = PBXGroup;
 			children = (
 				6294FA643AA546BB76FC3D3A /* Arithmetic.swift */,
 				BAC0F5D2936C909806392036 /* Calculator.swift */,
+				8C1F2B8D11D517EE442D57E5 /* CalculatorKit.docc */,
 			);
 			path = CalculatorKit;
 			sourceTree = "<group>";
@@ -136,6 +180,26 @@
 			productReference = 5848543B6C180FD539B63B5B /* CalculatorKitTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		CD8A111F32853A7E7214C298 /* CalculatorApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DCF8192D541091EA6B09DE91 /* Build configuration list for PBXNativeTarget "CalculatorApp" */;
+			buildPhases = (
+				E6E34BF401288C4DF4EE5F12 /* Sources */,
+				ABE654DA14F7E2398A97C168 /* Frameworks */,
+				9E60F7B9A26B5C034DBE1EA6 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B424CFEBB07B50DDBA2F6A2A /* PBXTargetDependency */,
+			);
+			name = CalculatorApp;
+			packageProductDependencies = (
+			);
+			productName = CalculatorApp;
+			productReference = 70FE91412AF329333ED9ECD4 /* CalculatorApp.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -159,6 +223,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				CD8A111F32853A7E7214C298 /* CalculatorApp */,
 				6776B8DD82B2D5E5E2198906 /* CalculatorKit */,
 				A75D13ED2F656FEFC2F570B7 /* CalculatorKitTests */,
 			);
@@ -172,6 +237,7 @@
 			files = (
 				9A38D336D2B5F22DF8F87F93 /* Arithmetic.swift in Sources */,
 				C50742FAEF9B2F11A53E6261 /* Calculator.swift in Sources */,
+				E5C94E52515DA1B84AE6268B /* CalculatorKit.docc in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -184,6 +250,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E6E34BF401288C4DF4EE5F12 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CAFDB79F2FA50CDE156BBCC3 /* CalculatorApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -192,9 +266,54 @@
 			target = 6776B8DD82B2D5E5E2198906 /* CalculatorKit */;
 			targetProxy = 6DF4A2DE2A1DC509184B7538 /* PBXContainerItemProxy */;
 		};
+		B424CFEBB07B50DDBA2F6A2A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6776B8DD82B2D5E5E2198906 /* CalculatorKit */;
+			targetProxy = 28614571374D5BD6B6D5AD96 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		024449B03FA3CADA8A2C57EC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.executor.fixtures.CalculatorApp;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		0B95B28940C2EFF78DA3DAE8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.executor.fixtures.CalculatorApp;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		0D4B67CA332A0E75758EF482 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -231,6 +350,7 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "";
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -245,6 +365,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -252,6 +373,7 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
 		};
@@ -362,6 +484,7 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "";
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -382,6 +505,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -390,6 +514,7 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
 		};
@@ -429,6 +554,15 @@
 			buildConfigurations = (
 				C47B4ADEA31A1B85FA3A5945 /* Debug */,
 				78063068F011D53FA983D84E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DCF8192D541091EA6B09DE91 /* Build configuration list for PBXNativeTarget "CalculatorApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				024449B03FA3CADA8A2C57EC /* Debug */,
+				0B95B28940C2EFF78DA3DAE8 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
