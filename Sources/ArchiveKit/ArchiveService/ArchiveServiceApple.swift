@@ -6,20 +6,17 @@ import Path
 import System
 
 struct ArchiveServiceApple: ArchiveService {
+    static let fileExtension = "aar"
+
     func archive(
         _ source: AbsolutePath,
         into destination: AbsolutePath = AbsolutePath.temporary,
-        named: String = "archive.aar"
+        named: String = "archive"
     ) throws {
-        let destinationPath = destination.path
-        // Create the File Stream to Write the Compressed File
-        let split = named.split(separator: ".").map { String($0) }
-        let fileName = split.first ?? "archive"
-        let fileExtension = split.last ?? "arr"
-
-        let archiveDestination = destinationPath
-            .appending(components: fileName)
-            .appendingPathExtension(fileExtension)
+        // `named` has no extension (a version like "1.0.0" must stay whole).
+        let archiveDestination = destination.path
+            .appending(components: named)
+            .appendingPathExtension(Self.fileExtension)
             .path()
         let archiveFilePath = FilePath(archiveDestination)
 
@@ -81,17 +78,13 @@ struct ArchiveServiceApple: ArchiveService {
 
     func unarchive(
         _ source: AbsolutePath,
-        named: String = "archive.arr"
+        named: String = "archive"
     ) throws {
         let source = source.path
 
-        let split = named.split(separator: ".").map { String($0) }
-        let fileName = split.first ?? "archive"
-        let fileExtension = split.last ?? "arr"
-
         // Create the File Stream to Read the Source Archive
-        let archiveSource = source.appending(component: fileName)
-            .appendingPathExtension(fileExtension)
+        let archiveSource = source.appending(component: named)
+            .appendingPathExtension(Self.fileExtension)
             .path()
         let archiveFilePath = FilePath(archiveSource)
 

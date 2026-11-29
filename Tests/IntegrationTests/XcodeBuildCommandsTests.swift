@@ -191,9 +191,7 @@ struct XcodeProjectCommandsTests {
         #expect(result.status == 0, "\(result.output)")
         #expect(result.output.contains("Test Build Succeeded"), "\(result.output)")
         #expect(fixture.fileExists("Runner/CalculatorKit/CalculatorKit.xctestrun"))
-        withKnownIssue("#36: --archive-name 1.0.0 becomes 1.0") {
-            #expect(fixture.fileExists("Runner/1.0.0") || fixture.fileExists("Runner/1.0.0.zip"))
-        }
+        #expect(fixture.fileExists("Runner/1.0.0.aar"))
     }
 
     @Test
