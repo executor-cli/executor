@@ -28,8 +28,7 @@ struct XcodeBuildServicesExportXCTRunner: XcodeBuildServices {
 
         try await CommandRunner.stream(
             .init("/usr/bin/xcrun", arguments: arguments),
-            outputHandler: CommandShellDataHandlerXcbeautify(),
-            errorHandler: CommandShellDataHandlerXcbeautify(preserveUnbeautifiedLines: true),
+            output: XcodeBuildOutputFactory.make(settings: parameters.output),
             verbose: verbose
         )
     }

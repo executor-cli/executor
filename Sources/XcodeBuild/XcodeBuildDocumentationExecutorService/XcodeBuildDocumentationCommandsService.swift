@@ -24,8 +24,7 @@ struct XcodeBuildDocumentationExecutorServiceDefault: XcodeBuildDocumentationExe
 
         try await CommandRunner.stream(
             .init(xcrunPath, arguments: arguments, environment: environments),
-            outputHandler: CommandShellDataHandlerXcbeautify(),
-            errorHandler: CommandShellDataHandlerXcbeautify(preserveUnbeautifiedLines: true),
+            output: XcodeBuildOutputFactory.make(settings: .default),
             verbose: verbose
         )
     }
@@ -34,8 +33,7 @@ struct XcodeBuildDocumentationExecutorServiceDefault: XcodeBuildDocumentationExe
         let doccPath = try await doccPath()
         try await CommandRunner.stream(
             .init(doccPath, arguments: arguments),
-            outputHandler: CommandShellDataHandlerDefault(),
-            errorHandler: CommandShellDataHandlerDefault(),
+            output: XcodeBuildOutputFactory.make(settings: .default, formatting: false),
             verbose: verbose
         )
     }

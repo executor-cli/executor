@@ -32,8 +32,7 @@ struct XcodeBuildServicesSPMBuild: XcodeBuildServices {
 
             try await CommandRunner.stream(
                 .init("/usr/bin/xcrun", arguments: commandArguments),
-                outputHandler: CommandShellDataHandlerXcbeautify(),
-                errorHandler: CommandShellDataHandlerXcbeautify(preserveUnbeautifiedLines: true),
+                output: XcodeBuildOutputFactory.make(settings: parameters.output),
                 verbose: verbose
             )
         }
