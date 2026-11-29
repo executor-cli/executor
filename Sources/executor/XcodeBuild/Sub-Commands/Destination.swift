@@ -46,11 +46,18 @@ private struct SimulatorRunner: AsyncParsableCommand {
             deviceName: deviceName?.map { $0 },
             runtimeName: destinationPlatform.runtimeName
         )
+        // Print the simulator that was picked, not the (often omitted) filters.
+        let names: (device: String, runtime: String)? = if id.hasPrefix("id=") {
+            try await DestinationDevicesFactory.makeDestinationDevices()
+                .simulatorNames(udid: String(id.dropFirst(3)))
+        } else {
+            nil
+        }
         let printer = DestinationDevicesFactory.makeDestinationPrinter(type: .table)()
         printer.print(
             id: id,
-            deviceName: destinationPlatform.deviceName,
-            runtimeName: destinationPlatform.runtimeName
+            deviceName: names?.device ?? destinationPlatform.deviceName,
+            runtimeName: names?.runtime ?? destinationPlatform.runtimeName
         )
     }
 }

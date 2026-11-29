@@ -118,9 +118,8 @@ struct XcodeProjectCommandsTests {
         let result = try fixture.executor(["xcodebuild", "destination", "simulator", "--platform", "iOS"])
         #expect(result.status == 0, "\(result.output)")
         #expect(result.output.contains("id="), "\(result.output)")
-        withKnownIssue("#39: device name and runtime are N/A") {
-            #expect(!result.output.contains("N/A"), "\(result.output)")
-        }
+        #expect(!result.output.contains("N/A"), "\(result.output)")
+        #expect(result.output.contains("iOS "), "\(result.output)")
     }
 
     @Test

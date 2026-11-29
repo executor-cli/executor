@@ -87,7 +87,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         let keychainPath = keychainsDirectory.appending(
             component: formatKeychain(name: name)
         )
-        logger.debug(for: Self.self, message: "Unlocking Keychain \(keychainPath)")
+        logger.debug(for: Self.self, message: "Locking Keychain \(keychainPath)")
 
         let arguments = [
             "lock-keychain",
@@ -97,7 +97,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         let result = try await securityCommand.runSecurityReturnString(using: arguments)
 
         logger.debug(for: Self.self, message: result.message)
-        logger.info(for: Self.self, message: "Unlocked Keychain \(keychainPath)")
+        logger.info(for: Self.self, message: "Locked Keychain \(keychainPath)")
     }
 
     func deleteKeychain(name: String) async throws {

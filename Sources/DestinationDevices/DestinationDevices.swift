@@ -184,3 +184,19 @@ struct DestinationDevicesLinux: DestinationDevices {
         throw DestinationDevicesError.canNotRunOnLinux
     }
 }
+
+extension DestinationDevices {
+    /// The device name and runtime name (e.g. `iPhone 17`, `iOS 27.1`) of the simulator `udid`, or `nil` when
+    /// no
+    /// simulator has that udid.
+    public func simulatorNames(udid: String) async throws -> (device: String, runtime: String)? {
+        let devicesByRuntime = try await getDevices(name: udid, onlyAvailable: false).devices
+        for (runtimeIdentifier, devices) in devicesByRuntime {
+            guard let device = devices.first(where: { $0.udid == udid }) else { continue }
+
+            let runtime = try await getRuntimes().first { $0.identifier == runtimeIdentifier }?.name
+            return (device.name, runtime ?? runtimeIdentifier)
+        }
+        return nil
+    }
+}
