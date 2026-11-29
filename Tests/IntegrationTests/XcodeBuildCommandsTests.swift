@@ -147,21 +147,26 @@ struct XcodeProjectCommandsTests {
     @Test
     func archivesTheApp() throws {
         let fixture = try Fixture("Xcode/Calculator")
-        let arguments = [
-            "xcodebuild", "archive", "--scheme", "CalculatorApp", "--platform", "iOS", "--derived-data",
-            "DerivedData",
-            "--archive-path", "Archives", "--endpoint", "http://localhost", "--client-timeout", "1",
-            "Calculator.xcodeproj"
-        ]
-        let result = try fixture.executor(arguments, environment: Integration.fakeAWSEnvironment)
+        // No S3 option nor AWS variable: a local archive needs no signing storage.
+        let result = try fixture.executor(
+            [
+                "xcodebuild",
+                "archive",
+                "--scheme",
+                "CalculatorApp",
+                "--platform",
+                "iOS",
+                "--derived-data",
+                "DerivedData",
+                "--archive-path",
+                "Archives",
+                "Calculator.xcodeproj"
+            ],
+            environment: Integration.noAWSEnvironment
+        )
         #expect(result.status == 0, "\(result.output)")
         #expect(fixture
             .fileExists("Archives/CalculatorApp_iOS.xcarchive/Products/Applications/CalculatorApp.app"))
-
-        withKnownIssue("#35: archive requires AWS credentials without --keychain") {
-            let local = try fixture.executor(arguments, environment: Integration.noAWSEnvironment)
-            #expect(local.status == 0, "\(local.output)")
-        }
     }
 
     @Test
@@ -181,13 +186,9 @@ struct XcodeProjectCommandsTests {
                 "Runner",
                 "--archive-name",
                 "1.0.0",
-                "--endpoint",
-                "http://localhost",
-                "--client-timeout",
-                "1",
                 "Calculator.xcodeproj"
             ],
-            environment: Integration.fakeAWSEnvironment
+            environment: Integration.noAWSEnvironment
         )
         #expect(result.status == 0, "\(result.output)")
         #expect(result.output.contains("Test Build Succeeded"), "\(result.output)")

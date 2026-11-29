@@ -22,15 +22,6 @@ enum Integration {
     /// Set by the release workflow to the tag being released.
     static let expectedVersion = environment["EXECUTOR_EXPECTED_VERSION"]
 
-    /// Variables that make `xcodebuild archive` / `export-xctrunner` get past the S3 match source they always
-    /// build (#35); nothing is uploaded.
-    static let fakeAWSEnvironment: [String: String?] = [
-        "AWS_ACCESS_KEY_ID": "fixture",
-        "AWS_SECRET_ACCESS_KEY": "fixture",
-        "AWS_BUCKET_NAME": "fixture",
-        "AWS_REGION": "eu-west-1"
-    ]
-
     static let noAWSEnvironment: [String: String?] = [
         "AWS_ACCESS_KEY_ID": nil,
         "AWS_SECRET_ACCESS_KEY": nil,

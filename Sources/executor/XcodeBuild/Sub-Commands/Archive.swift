@@ -1,9 +1,7 @@
 import ArgumentParser
 import ExecutorCore
 import Foundation
-import LoggingKitWrapper
 import Path
-import SecurityKit
 import XcodeBuild
 
 struct Archive: AsyncParsableCommand {
@@ -59,55 +57,11 @@ struct Archive: AsyncParsableCommand {
             archivePath: options.archivePath,
             arguments: arguments
         )
-        let services = XcodeBuildServicesFactory.makeXcodeCommandForArchive()
-
-        try await runWithBuildKeychain(
-            parameters: parameters,
-            services: services
-        )
-    }
-
-    private func runWithBuildKeychain(
-        parameters: XcodeBuildParameters,
-        services: any XcodeBuildServices
-    ) async throws {
-        let logger = try LoggerWrapperFactory.makeLoggerKitForCLI(
-            for: "archive",
-            verbose: verbose
-        )
-
-        let keychainService = SecurityKitFactory.makeKeychainServices(
-            logger: logger,
-            verbose: verbose
-        )
-
-        let matchSource = try makeMatchSource(
-            options: options.matchParameters,
-            logger: logger,
-            verbose: verbose
-        )
-
-        let openSSL = SecurityKitFactory.makeOpenSSLService(
-            logger: logger,
-            openSSLCommand: SecurityKitFactory.makeOpenSSLCommand(
-                logger: logger
-            ),
-            verbose: verbose
-        )
-
-        let matchService = MatchServicesFactory.make(
-            keychainService: keychainService,
-            matchSource: matchSource,
-            logger: logger,
-            verbose: verbose,
-            openSSL: openSSL
-        )
-
         try await XcodeBuild.run(
             forType: .archive,
             parameters: parameters,
             verbose: verbose,
-            xcodeBuildServices: services
+            xcodeBuildServices: XcodeBuildServicesFactory.makeXcodeCommandForArchive()
         )
     }
 }
