@@ -369,7 +369,7 @@ trim_trailing_whitespace = true
 2. **XCResultKit** (1.2.2+) - Xcode result file parsing
 3. **Files** (4.2.0+) - File system operations
 4. **Testify** (1.2.0 exact) - Testing utilities
-5. **xcbeautify** (2.23.0 exact) - Xcode output beautification
+5. **xcbeautify** (3.1.0 exact) - Xcode output beautification (only `XCBeautifier` and `Renderer` are public)
 6. **Path** (0.3.8 exact) - Path manipulation
 7. **swift-nio-ssl** (2.32.0+) - TLS/SSL support
 
@@ -760,6 +760,31 @@ touching keychain / signing / match / notarization **must** log every step.
 - `Sources/SecurityKit/Services/MatchServices/Implementations/MatchServicesDefault.swift` —
   canonical example: `fetchCertificateFiles`, `resolveKeychainPath`,
   `unlockTargetKeychain`, `importP12IfNeeded`, `importCerIfNeeded`.
+
+---
+
+## xcodebuild / docc output — one decorator chain
+
+Every xcodebuild and docc call runs through `CommandRunner.stream(_:output:)` with an
+`XcodeBuildOutputFactory.make(settings:formatting:)` output (`Sources/XcodeBuild/CommandShellOutput/`). Never
+build `CommandShellDataHandler`s for them by hand.
+
+```
+stdout/stderr → LineBufferingHandler (whole lines) ─┬→ RawLogSink      (one log, both streams in order)
+                                                    ├→ DiagnosticsCollector (errors, warnings, test failures)
+                                                    ├→ QuietFilter → XcbeautifyFormatter → ConsolePrinter
+                                                    └→ SummaryPrinter  (at the end)
+```
+
+- Each step is an `OutputLineHandler` doing one job; `OutputLinePipeline` serializes both streams, so steps need no
+  locks. A new behavior is a new step in the factory, not a flag in an existing step.
+- Diagnostics are read from the raw lines (`XcodeBuildDiagnostic.parse`), never from xcbeautify output: xcbeautify
+  drops lines and its parser is not public.
+- A failed run throws `XcodeBuildFailure` (short, points to the summary and the log), not the stderr dump.
+- CLI: `--renderer auto|terminal|github-actions|teamcity|azure-devops`, `--quiet`, `--quieter`, `--log-path`
+  (`XcodeBuildOutputOptions`). Colors only on a terminal without `NO_COLOR`.
+- Tests: unit tests use the logs recorded in `Tests/XcodeBuildTests/Resources/XcodebuildLogs`; user-visible output
+  is checked in `Tests/IntegrationTests/XcodeBuildOutputTests.swift`.
 
 ---
 
