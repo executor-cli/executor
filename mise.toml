@@ -10,7 +10,8 @@ swift = "6.4.3"
 # Formatter and linters (format, check_code, check_documentation, lint).
 "github:executor-cli/assay-cli" = "1.1.3"
 # Last released executor: release, check_merge_request_title, test-coverage, build_documentations.
-"github:executor-cli/executor" = "0.28.5"
+# 0.28.5 ships no linux-arm64 archive: skip it there (that runner only runs build-release).
+"github:executor-cli/executor" = { version = "0.28.5", os = ["macos", "linux/x64"] }
 
 [env]
 # Per-user install prefix (no sudo). Override with INSTALL_DIR=...
