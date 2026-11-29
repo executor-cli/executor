@@ -56,7 +56,7 @@ struct EncryptionServiceDefault: EncryptionService, Sendable {
             }
         } else {
             logger.debug(for: Self.self, message: "Encrypting path: \(path)")
-            await encrypt(file: path, password: password)
+            try await encrypt(file: path, password: password)
             logger.debug(for: Self.self, message: "Encrypted path \(path)")
         }
     }
@@ -76,7 +76,7 @@ struct EncryptionServiceDefault: EncryptionService, Sendable {
             }
         } else {
             logger.debug(for: Self.self, message: "Decrypting path: \(path) is file")
-            await decrypt(file: path, password: password)
+            try await decrypt(file: path, password: password)
             logger.debug(for: Self.self, message: "Decrypted path: \(path)")
         }
     }
@@ -96,19 +96,21 @@ struct EncryptionServiceDefault: EncryptionService, Sendable {
         }
     }
 
-    private func encrypt(file: AbsolutePath, password: String) async {
+    private func encrypt(file: AbsolutePath, password: String) async throws {
         do {
             try await openSSL.encryptFile(at: file, password: password)
         } catch {
-            logger.error(for: Self.self, message: "Failed to encrypt file: \(file)")
+            logger.error(for: Self.self, message: "Failed to encrypt file: \(file), error: \(error)")
+            throw error
         }
     }
 
-    private func decrypt(file: AbsolutePath, password: String) async {
+    private func decrypt(file: AbsolutePath, password: String) async throws {
         do {
             try await openSSL.decryptFile(at: file, password: password)
         } catch {
             logger.error(for: Self.self, message: "Failed to decrypt file: \(file), error: \(error)")
+            throw error
         }
     }
 }

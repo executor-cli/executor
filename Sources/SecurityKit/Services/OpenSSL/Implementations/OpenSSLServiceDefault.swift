@@ -113,7 +113,14 @@ struct OpenSSLServiceDefault: OpenSSLService, Sendable {
             "-pass", "pass:\(password)",
             "-md", "md5"
         ]
-        try await openSSLCommand.runOpenSSL(using: arguments)
+        do {
+            try await openSSLCommand.runOpenSSL(using: arguments)
+        } catch {
+            // A wrong password leaves an empty output behind: put the ciphertext back before failing.
+            try? fileManager.removeItem(atPath: file.pathString)
+            try fileManager.moveItem(atPath: encrypted.pathString, toPath: file.pathString)
+            throw error
+        }
         try fileManager.removeItem(atPath: encrypted.pathString)
     }
 

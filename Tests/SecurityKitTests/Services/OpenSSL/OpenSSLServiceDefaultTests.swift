@@ -191,6 +191,39 @@ struct OpenSSLServiceDefaultTests {
 #endif
     }
 
+    @Test("decryptFile keeps the ciphertext when openssl fails (wrong password)")
+    func decryptFile_restoresCiphertextOnFailure() async throws {
+#if !os(Linux)
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("openssl-default-decrypt-failure-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let plainURL = directory.appendingPathComponent("payload.bin")
+        let encURL = directory.appendingPathComponent("payload.bin.backup")
+        try Data("ciphertext".utf8).write(to: plainURL)
+
+        struct BadDecrypt: Error {}
+        let openSSLCommand = OpenSSLCommandMock()
+        // openssl creates the -out file before failing on a wrong password.
+        openSSLCommand.runOpenSSLUsingClosure = { _ in
+            try Data().write(to: plainURL)
+            throw BadDecrypt()
+        }
+        let sut = SecurityKitFactory.makeOpenSSLService(
+            logger: NoopLoggerWrapper(),
+            openSSLCommand: openSSLCommand,
+            verbose: false
+        )
+
+        await #expect(throws: BadDecrypt.self) {
+            try await sut.decryptFile(at: AbsolutePath(validating: plainURL.path), password: "wrong")
+        }
+        #expect(try Data(contentsOf: plainURL) == Data("ciphertext".utf8))
+        #expect(!FileManager.default.fileExists(atPath: encURL.path))
+#endif
+    }
+
     // MARK: - isEncrypted(at:)
 
     @Test("given_file_just_encrypted_when_isEncrypted_then_returns_true")
