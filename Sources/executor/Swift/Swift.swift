@@ -8,6 +8,7 @@ struct Swift: ParsableCommandEmpty {
         abstract: "Swift command line to extract useful informations.",
         discussion: "",
         subcommands: [
+            SwiftBuild.self,
             SwiftTest.self,
             ExportCommand.self
         ]

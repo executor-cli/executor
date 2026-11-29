@@ -28,8 +28,46 @@ public enum SwiftPackage: Sendable {
         fileManager: FileManagerProtocol = FileManager.default,
         verbose: Bool = false
     ) async throws {
+        try await run(
+            "test",
+            parameters: parameters,
+            creationLogsPath: creationLogsPath,
+            fileManager: fileManager,
+            verbose: verbose
+        )
+    }
+
+    /// build swift package
+    /// - Parameters:
+    ///   - parameters: SPM parameteres to forword
+    ///   - creationLogsPath: The creation of logs location
+    ///   - fileManager: The fileManager
+    ///   - verbose: Enable verbose mode to print additional information
+    public static func build(
+        parameters: [String],
+        creationLogsPath: AbsolutePath?,
+        fileManager: FileManagerProtocol = FileManager.default,
+        verbose: Bool = false
+    ) async throws {
+        try await run(
+            "build",
+            parameters: parameters,
+            creationLogsPath: creationLogsPath,
+            fileManager: fileManager,
+            verbose: verbose
+        )
+    }
+
+    private static func run(
+        _ subcommand: String,
+        parameters: [String],
+        creationLogsPath: AbsolutePath?,
+        fileManager: FileManagerProtocol,
+        verbose: Bool
+    ) async throws {
+        // Resolved through PATH: Linux and mise toolchains have no /usr/bin/swift.
         try await CommandRunner.runLogged(
-            .init("/usr/bin/swift", arguments: ["test"] + parameters),
+            .init("swift", arguments: [subcommand] + parameters),
             logs: CommandOutputHandlerOutputFile(
                 creationLogsPath: creationLogsPath ?? .currentWorkingDirectory,
                 fileManager: fileManager
