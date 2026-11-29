@@ -46,6 +46,15 @@ struct SwiftPackageCommandsTests {
         let result = try fixture.executor(["swift", "test", "-Xswiftc", "-DFIXTURE_FAIL"])
         #expect(result.status != 0)
         #expect(result.output.contains("fixture failure"), "\(result.output)")
+
+        try FileManager.default.createDirectory(at: fixture.url("reports"), withIntermediateDirectories: true)
+        let report = try fixture.executor(
+            ["test", "report", "--report-for-type", "swift", ".", "--output-path", "reports"]
+        )
+        #expect(report.status == 0, "\(report.output)")
+        let junit = fixture.contents("reports/junit.xml")
+        #expect(junit.contains(#"tests="5" failures="2""#), "\(junit)")
+        #expect(junit.contains("fixture failure"), "\(junit)")
     }
 
     @Test
@@ -86,9 +95,8 @@ struct SwiftPackageCommandsTests {
         )
         #expect(report.status == 0, "\(report.output)")
         #expect(fixture.fileExists("reports/junit.xml"))
-        withKnownIssue("#38: the SPM JUnit report has 0 tests", isIntermittent: true) {
-            #expect(fixture.contents("reports/junit.xml").contains(#"tests="3""#))
-        }
+        let junit = fixture.contents("reports/junit.xml")
+        #expect(junit.contains(#"<testsuites id="#) && junit.contains(#"tests="3" failures="0""#), "\(junit)")
     }
 
     @Test

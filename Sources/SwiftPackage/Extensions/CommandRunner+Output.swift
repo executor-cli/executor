@@ -14,7 +14,8 @@ extension CommandRunner {
         return CommandOutputHandlerString().handleOutput(result.stdout)
     }
 
-    /// Runs `command` printing its stdout as it arrives, then hands stdout followed by stderr to `logs`.
+    /// Runs `command` printing its stdout as it arrives, then hands stdout followed by stderr to `logs`, on
+    /// failure too.
     ///
     /// stderr is printed in full once the command ends, on success too: the Swift compiler writes its
     /// warnings there. On failure the error is rethrown after printing it.
@@ -36,6 +37,8 @@ extension CommandRunner {
             result = try await run(command, outputHandler: CommandShellDataHandlerDefault())
         } catch let CommandError.nonZeroExit(failed) {
             try CommandShellDataHandlerDefault().handle(failed.stderr)
+            // A failed test run is the one a report is needed for.
+            try? logs.handle(failed.stdout + failed.stderr)
             throw CommandError.nonZeroExit(failed)
         }
         FileHandle.standardError.write(result.stderr)
