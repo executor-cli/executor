@@ -104,17 +104,27 @@ struct Fixture {
         return enumerator.compactMap { $0 as? String }.filter { $0.hasSuffix(suffix) }
     }
 
-    /// Runs `executor <arguments>` with the fixture as working directory; stdout and stderr are merged.
+    /// Runs `executor <arguments>` (by default in the fixture directory); stdout and stderr are merged.
     /// - Parameter environment: Overrides of the inherited environment; `nil` removes the variable.
-    func executor(_ arguments: [String], environment: [String: String?] = [:]) throws -> CommandResult {
-        try run(Integration.executorBinary, arguments, environment: environment)
+    func executor(
+        _ arguments: [String],
+        environment: [String: String?] = [:],
+        workingDirectory: URL? = nil
+    ) throws -> CommandResult {
+        try run(
+            Integration.executorBinary,
+            arguments,
+            environment: environment,
+            workingDirectory: workingDirectory
+        )
     }
 
     /// Runs any tool with the fixture as working directory; stdout and stderr are merged.
     func run(
         _ executable: URL,
         _ arguments: [String],
-        environment: [String: String?] = [:]
+        environment: [String: String?] = [:],
+        workingDirectory: URL? = nil
     ) throws -> CommandResult {
         let process = Process()
         process.executableURL = executable
@@ -126,7 +136,7 @@ struct Fixture {
             }
             process.environment = merged
         }
-        process.currentDirectoryURL = directory
+        process.currentDirectoryURL = workingDirectory ?? directory
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe

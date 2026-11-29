@@ -217,8 +217,7 @@ struct XcodeProjectCommandsTests {
 /// `executor xcodebuild build|test spm` on `Fixtures/SPM/Calculator` (xcodebuild on a package).
 @Suite(.enabled(if: Integration.isEnabled), .serialized)
 struct XcodeSwiftPackageCommandsTests {
-    /// Options must precede the positional `<path>` (currently unused, hence `.`): everything after it goes
-    /// to xcodebuild.
+    /// Runs from the fixture's parent directory with the package path as `<path>`, so `<path>` is honoured.
     private func run(
         _ action: String,
         options: [String] = [],
@@ -226,10 +225,27 @@ struct XcodeSwiftPackageCommandsTests {
     ) throws -> (Fixture, CommandResult) {
         let fixture = try Fixture("SPM/Calculator")
         let result = try fixture.executor(
-            ["xcodebuild", action, "spm", "--platform", "iOS", "--derived-data", "DerivedData"] + options
-                + ["."] + xcodebuildArguments
+            [
+                "xcodebuild",
+                action,
+                "spm",
+                "--platform",
+                "iOS",
+                "--derived-data",
+                fixture.url("DerivedData").path
+            ]
+                + options + [fixture.directory.path] + xcodebuildArguments,
+            workingDirectory: fixture.directory.deletingLastPathComponent()
         )
         return (fixture, result)
+    }
+
+    @Test
+    func missingPackageFailsWithAClearError() throws {
+        let fixture = try Fixture("Xcode/Calculator")
+        let result = try fixture.executor(["xcodebuild", "build", "spm", "--platform", "iOS", "."])
+        #expect(result.status != 0)
+        #expect(result.output.contains("No Package.swift"), "\(result.output)")
     }
 
     @Test
