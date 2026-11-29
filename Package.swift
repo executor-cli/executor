@@ -224,10 +224,12 @@ let package = Package(
             name: "XcodeBuildTests",
             dependencies: [
                 .target(name: "XcodeBuild"),
+                .target(name: "ExecutorCore"),
                 .target(name: "SwiftPackageDescription")
             ],
             resources: [
-                .copy("Resources/Fixtures/iOS-application-2.zip")
+                .copy("Resources/Fixtures/iOS-application-2.zip"),
+                .copy("Resources/XcodebuildLogs")
             ],
             swiftSettings: [
                 .swiftLanguageMode(.v5)

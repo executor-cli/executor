@@ -1,0 +1,236 @@
+Command line invocation:
+    /Applications/Xcode-27.1.0.app/Contents/Developer/usr/bin/xcodebuild build -project Calculator.xcodeproj -scheme CalculatorKit -destination id=AFB9D7AF-4B49-475D-A245-E3DFC42F8291 -derivedDataPath DD "OTHER_SWIFT_FLAGS=$(inherited) -DFIXTURE_BUILD_ERROR -DFIXTURE_WARNING"
+
+Build settings from command line:
+    OTHER_SWIFT_FLAGS = $(inherited) -DFIXTURE_BUILD_ERROR -DFIXTURE_WARNING
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'CalculatorKit' in project 'Calculator' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode-27.1.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode-27.1.0.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode-27.1.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode-27.1.0.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode-27.1.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode-27.1.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ReadFileContents /Applications/Xcode-27.1.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/share/docc/features.json
+
+Build description signature: 45b60b008d2c1a5444154d9a6140f61e
+Build description path: /project/DD/Build/Intermediates.noindex/XCBuildData/45b60b008d2c1a5444154d9a6140f61e.xcbuilddata
+CreateBuildDirectory /project/DD/ModuleCache.noindex
+    cd /project/Calculator.xcodeproj
+    builtin-create-build-directory /project/DD/ModuleCache.noindex
+
+CreateBuildDirectory /project/DD/SDKExplicitPrecompiledModules
+    cd /project/Calculator.xcodeproj
+    builtin-create-build-directory /project/DD/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory /project/DD/Build/Products
+    cd /project/Calculator.xcodeproj
+    builtin-create-build-directory /project/DD/Build/Products
+
+CreateBuildDirectory /project/DD/CompilationCache.noindex
+    cd /project/Calculator.xcodeproj
+    builtin-create-build-directory /project/DD/CompilationCache.noindex
+
+CreateBuildDirectory /project/DD/Build/Intermediates.noindex
+    cd /project/Calculator.xcodeproj
+    builtin-create-build-directory /project/DD/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode-27.1.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode-27.1.0.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk /project/DD/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-839b2e2f1e234a0b4f61eb2b74db9165.sdkstatcache
+    cd /project/Calculator.xcodeproj
+    /Applications/Xcode-27.1.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode-27.1.0.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -o /project/DD/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-839b2e2f1e234a0b4f61eb2b74db9165.sdkstatcache
+
+CreateBuildDirectory /project/DD/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /project/Calculator.xcodeproj
+    builtin-create-build-directory /project/DD/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /project/DD/Build/Intermediates.noindex/PrecompiledHeaders
+    cd /project/Calculator.xcodeproj
+    builtin-create-build-directory /project/DD/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory /project/DD/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /project/Calculator.xcodeproj
+    builtin-create-build-directory /project/DD/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /project/DD/Build/Products/Debug-iphonesimulator
+    cd /project/Calculator.xcodeproj
+    builtin-create-build-directory /project/DD/Build/Products/Debug-iphonesimulator
+
+CreateBuildDirectory /project/DD/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /project/Calculator.xcodeproj
+    builtin-create-build-directory /project/DD/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/Calculator-94efe385e6811bf359d0a6ccd9cedc31-VFS-iphonesimulator/all-product-headers.yaml
+    cd /project/Calculator.xcodeproj
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/Calculator-94efe385e6811bf359d0a6ccd9cedc31-VFS-iphonesimulator/all-product-headers.yaml
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/empty-CalculatorKit.plist (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/empty-CalculatorKit.plist
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/module.modulemap (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/module.modulemap
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.SwiftConstValuesFileList (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit_const_extract_protocols.json (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit_const_extract_protocols.json
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.LinkFileList (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.LinkFileList
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.SwiftFileList (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.SwiftFileList
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit-OutputFileMap.json (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit-OutputFileMap.json
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp
+'-std=gnu11' -fmodules -gmodules '-fmodules-cache-path=/project/DD/ModuleCache.noindex' '-fmodule-name=CalculatorKit' -fpascal-strings -O0 -fno-common '-DDEBUG=1' -g -fprofile-instr-generate -fcoverage-mapping -iquote /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-generated-files.hmap -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-own-target-headers.hmap -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-all-non-framework-target-headers.hmap -ivfsoverlay /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/Calculator-94efe385e6811bf359d0a6ccd9cedc31-VFS-iphonesimulator/all-product-headers.yaml -iquote /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-project-headers.hmap -I/project/DD/Build/Products/Debug-iphonesimulator/include -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/DerivedSources-normal/arm64 -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/DerivedSources/arm64 -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/DerivedSources -F/project/DD/Build/Products/Debug-iphonesimulator
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/DerivedSources/CalculatorKit_vers.c (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/DerivedSources/CalculatorKit_vers.c
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit.hmap (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit.hmap
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit.DependencyStaticMetadataFileList (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit.DependencyMetadataFileList (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit.DependencyMetadataFileList
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-project-headers.hmap (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-project-headers.hmap
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-own-target-headers.hmap (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-own-target-headers.hmap
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-generated-files.hmap (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-generated-files.hmap
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-all-non-framework-target-headers.hmap (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-all-target-headers.hmap (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    write-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-all-target-headers.hmap
+
+Copy /project/DD/Build/Products/Debug-iphonesimulator/CalculatorKit.framework/Modules/module.modulemap /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/module.modulemap (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/module.modulemap /project/DD/Build/Products/Debug-iphonesimulator/CalculatorKit.framework/Modules
+
+MkDir /project/DD/Build/Products/Debug-iphonesimulator/CalculatorKit.framework/Headers (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    /bin/mkdir -p /project/DD/Build/Products/Debug-iphonesimulator/CalculatorKit.framework/Headers
+
+MkDir /project/DD/Build/Products/Debug-iphonesimulator/CalculatorKit.framework (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    /bin/mkdir -p /project/DD/Build/Products/Debug-iphonesimulator/CalculatorKit.framework
+
+ProcessInfoPlistFile /project/DD/Build/Products/Debug-iphonesimulator/CalculatorKit.framework/Info.plist /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/empty-CalculatorKit.plist (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    builtin-infoPlistUtility /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/empty-CalculatorKit.plist -producttype com.apple.product-type.framework -expandbuildsettings -format binary -platform iphonesimulator -o /project/DD/Build/Products/Debug-iphonesimulator/CalculatorKit.framework/Info.plist
+
+SwiftDriver CalculatorKit normal arm64 com.apple.xcode.tools.swift.compiler (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    builtin-SwiftDriver -- /Applications/Xcode-27.1.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name CalculatorKit -Onone @/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.SwiftFileList -DDEBUG -DFIXTURE_BUILD_ERROR -DFIXTURE_WARNING -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode-27.1.0.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /project/DD/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /project/DD/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /project/DD/Build/Products/Debug-iphonesimulator -F /project/DD/Build/Products/Debug-iphonesimulator -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /project/DD/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-839b2e2f1e234a0b4f61eb2b74db9165.sdkstatcache -output-file-map /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /project/DD/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /project/DD/ModuleCache.noindex -sdk-module-cache-path /project/DD/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /project/DD/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit_const_extract_protocols.json -Xcc -iquote -Xcc /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-generated-files.hmap -Xcc -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-own-target-headers.hmap -Xcc -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/Calculator-94efe385e6811bf359d0a6ccd9cedc31-VFS-iphonesimulator/all-product-headers.yaml -Xcc -iquote -Xcc /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-project-headers.hmap -Xcc -I/project/DD/Build/Products/Debug-iphonesimulator/include -Xcc -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/DerivedSources-normal/arm64 -Xcc -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/DerivedSources/arm64 -Xcc -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit-Swift.h -working-directory /project -experimental-emit-module-separately -disable-cmo
+/project/CalculatorKit/Arithmetic.swift:17:10: warning: Fixture warning (in target 'CalculatorKit' from project 'Calculator')
+
+SwiftExplicitDependencyGeneratePcm arm64 /project/DD/SDKExplicitPrecompiledModules/SwiftShims-F05MTM0R1B8RLSUD4VPQ51LMX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /project/DD/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-A0VG9CB8BGSUYM1B5AHELCX9H.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ CalculatorKit (in target 'CalculatorKit' from project 'Calculator')
+
+SwiftCompile normal arm64 (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    
+
+/project/CalculatorKit/Arithmetic.swift:17:10: warning: fixture warning
+15 | 
+16 | #if FIXTURE_WARNING
+17 | #warning("fixture warning")
+   |          `- warning: fixture warning
+18 | #endif
+19 | 
+
+/project/CalculatorKit/Arithmetic.swift:21:30: error: cannot convert value of type 'String' to specified type 'Int'
+19 | 
+20 | #if FIXTURE_BUILD_ERROR
+21 | let fixtureBuildError: Int = "not an int"
+   |                              `- error: cannot convert value of type 'String' to specified type 'Int'
+22 | #endif
+23 | 
+Failed frontend command:
+/Applications/Xcode-27.1.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -emit-module -experimental-skip-non-inlinable-function-bodies-without-types /project/CalculatorKit/Arithmetic.swift /project/CalculatorKit/Calculator.swift -target arm64-apple-ios17.0-simulator -disable-cross-import-overlay-search -load-resolved-plugin /Applications/Xcode-27.1.0.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libSwiftMacros.dylib\#/Applications/Xcode-27.1.0.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#SwiftMacros -disable-implicit-swift-modules -Xcc -fno-implicit-modules -Xcc -fno-implicit-module-maps -explicit-swift-module-map-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit-dependencies-1.json -Xllvm -aarch64-use-tbi -enable-objc-interop -sdk /Applications/Xcode-27.1.0.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -I /project/DD/Build/Products/Debug-iphonesimulator -F /project/DD/Build/Products/Debug-iphonesimulator -module-cache-path /project/DD/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -no-color-diagnostics -Xcc -fno-color-diagnostics -enable-testing -g -debug-info-format\=dwarf -dwarf-version\=4 -profile-generate -profile-coverage-mapping -swift-version 6 -Onone -D DEBUG -D FIXTURE_BUILD_ERROR -D FIXTURE_WARNING -serialize-debugging-options -enable-experimental-feature DebugDescriptionMacro -empty-abi-descriptor -validate-clang-modules-once -clang-build-session-file /project/DD/ModuleCache.noindex/Session.modulevalidation -Xcc -working-directory -Xcc /project -enable-anonymous-context-mangled-names -file-compilation-dir /project -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -Xcc -ivfsstatcache -Xcc /project/DD/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-839b2e2f1e234a0b4f61eb2b74db9165.sdkstatcache -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -Xcc -iquote -Xcc /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-generated-files.hmap -Xcc -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-own-target-headers.hmap -Xcc -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/Calculator-94efe385e6811bf359d0a6ccd9cedc31-VFS-iphonesimulator/all-product-headers.yaml -Xcc -iquote -Xcc /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/CalculatorKit-project-headers.hmap -Xcc -I/project/DD/Build/Products/Debug-iphonesimulator/include -Xcc -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/DerivedSources-normal/arm64 -Xcc -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/DerivedSources/arm64 -Xcc -I/project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/DerivedSources -Xcc -DDEBUG\=1 -no-auto-bridging-header-chaining -module-name CalculatorKit -const-gather-protocols-file /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit_const_extract_protocols.json -disable-clang-spi -clang-target arm64-apple-ios27.1-simulator -target-sdk-version 27.1 -target-sdk-name iphonesimulator27.1 -in-process-plugin-server-path /Applications/Xcode-27.1.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/libSwiftInProcPluginServer.dylib -emit-module-doc-path /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.swiftdoc -emit-module-source-info-path /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.swiftsourceinfo -emit-objc-header-path /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit-Swift.h -serialize-diagnostics-path /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit-primary-emit-module.dia -emit-dependencies-path /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit-primary-emit-module.d -o /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.swiftmodule -emit-abi-descriptor-path /project/DD/Build/Intermediates.noindex/Calculator.build/Debug-iphonesimulator/CalculatorKit.build/Objects-normal/arm64/CalculatorKit.abi.json
+SwiftCompile normal arm64 Compiling\ Arithmetic.swift /project/CalculatorKit/Arithmetic.swift (in target 'CalculatorKit' from project 'Calculator')
+
+SwiftCompile normal arm64 /project/CalculatorKit/Arithmetic.swift (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    builtin-SwiftPerFileCompile Arithmetic.swift
+
+/project/CalculatorKit/Arithmetic.swift:17:10: warning: fixture warning
+15 | 
+16 | #if FIXTURE_WARNING
+17 | #warning("fixture warning")
+   |          `- warning: fixture warning
+18 | #endif
+19 | 
+
+SwiftCompile normal arm64 Compiling\ Calculator.swift /project/CalculatorKit/Calculator.swift (in target 'CalculatorKit' from project 'Calculator')
+
+SwiftCompile normal arm64 /project/CalculatorKit/Calculator.swift (in target 'CalculatorKit' from project 'Calculator')
+    cd /project
+    builtin-SwiftPerFileCompile Calculator.swift
+
+PruneExplicitPrecompiledModules /project/DD/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /project/DD/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /project/DD/SDKExplicitPrecompiledModules
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal arm64 (in target 'CalculatorKit' from project 'Calculator')
+	SwiftEmitModule normal arm64 Emitting\ module\ for\ CalculatorKit (in target 'CalculatorKit' from project 'Calculator')
+	Building project Calculator with scheme CalculatorKit
+(3 failures)
