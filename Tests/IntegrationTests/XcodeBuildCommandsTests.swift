@@ -3,6 +3,8 @@ import Foundation
 import Testing
 
 private let failFlag = "OTHER_SWIFT_FLAGS=$(inherited) -DFIXTURE_FAIL"
+/// A failing simulator test otherwise runs `simctl diagnose`, which can take up to 10 minutes.
+private let noDiagnostics = ["-collect-test-diagnostics", "never"]
 private let buildErrorFlag = "OTHER_SWIFT_FLAGS=$(inherited) -DFIXTURE_BUILD_ERROR"
 
 /// `executor xcodebuild build|test xcode` on `Fixtures/Xcode/Calculator`.
@@ -60,7 +62,7 @@ struct XcodeProjectCommandsTests {
 
     @Test
     func failingTestFails() throws {
-        let (fixture, result) = try run("test", extra: ["--", failFlag])
+        let (fixture, result) = try run("test", extra: ["--", failFlag] + noDiagnostics)
         #expect(result.status != 0)
         #expect(result.output.contains("fixture failure"), "\(result.output)")
 
@@ -264,7 +266,7 @@ struct XcodeSwiftPackageCommandsTests {
 
     @Test
     func failingTestFails() throws {
-        let (_, result) = try run("test", xcodebuildArguments: [failFlag])
+        let (_, result) = try run("test", xcodebuildArguments: [failFlag] + noDiagnostics)
         #expect(result.status != 0)
         #expect(result.output.contains("fixture failure"), "\(result.output)")
     }
