@@ -3,9 +3,8 @@ import Foundation
 
 /// Writes every line, unformatted and in the order it arrived from stdout and stderr, to one log file.
 ///
-/// The file is replaced by the first run of an executor process and appended to by the next ones (`archive`
-/// and
-/// `docc-multiplatform` run xcodebuild several times).
+/// The file is replaced by the first run of an executor process and appended to by the next ones
+/// (`archive` and `docc-multiplatform` run xcodebuild several times).
 final class RawLogSink: OutputLineHandler {
     private static let lock = NSLock()
     private nonisolated(unsafe) static var openedPaths: Set<String> = []

@@ -28,8 +28,7 @@ struct XcodeBuildDocumentationServiceDefault: XcodeBuildDocumentationService {
 
             try await CommandRunner.stream(
                 .init("/usr/bin/xcrun", arguments: commandArguments),
-                outputHandler: CommandShellDataHandlerXcbeautify(),
-                errorHandler: CommandShellDataHandlerXcbeautify(preserveUnbeautifiedLines: true),
+                output: XcodeBuildOutputFactory.make(settings: parameters.output),
                 verbose: verbose
             )
         }
@@ -78,8 +77,7 @@ struct XcodeBuildDocumentationServiceDefault: XcodeBuildDocumentationService {
             .build()
         try await CommandRunner.stream(
             .init(doccPath, arguments: arguments),
-            outputHandler: CommandShellDataHandlerDefault(),
-            errorHandler: CommandShellDataHandlerDefault(),
+            output: XcodeBuildOutputFactory.make(settings: documentationParameters.output, formatting: false),
             verbose: verbose
         )
     }
@@ -98,8 +96,7 @@ struct XcodeBuildDocumentationServiceDefault: XcodeBuildDocumentationService {
             .build()
         try await CommandRunner.stream(
             .init(doccPath, arguments: arguments),
-            outputHandler: CommandShellDataHandlerDefault(),
-            errorHandler: CommandShellDataHandlerDefault(),
+            output: XcodeBuildOutputFactory.make(settings: documentationParameters.output, formatting: false),
             verbose: verbose
         )
 
