@@ -8,7 +8,7 @@
 # runners ship no Swift) as well as macOS.
 swift = "6.4.3"
 # Formatter and linters (format, check_code, check_documentation, lint).
-"github:executor-cli/assay-cli" = "1.1.3"
+"github:executor-cli/assay-cli" = "1.1.6"
 # Last released executor: release, check_merge_request_title, test-coverage, build_documentations.
 # 0.28.5 ships no linux-arm64 archive: skip it there (that runner only runs build-release).
 "github:executor-cli/executor" = { version = "0.28.5", os = ["macos", "linux/x64"] }
@@ -139,7 +139,7 @@ if [[ "$before" != "$(git diff)" ]]; then
     echo "❌ formatting changed files — commit the result of 'mise run format'" >&2
     exit 1
 fi
-# Explicit configs: the assay release tarballs up to 1.1.4 lack the bundled ymls (Bundle.module crash).
+# Explicit configs: without --config-file assay (up to 1.1.6) ignores its built-in config and lints with SwiftLint defaults.
 assay linter code ./Sources --reporter console --config-file .swiftlint.yml
 assay linter code ./Sources --reporter console --config-file .swiftlint-missingdoc.yml
 '''
