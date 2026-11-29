@@ -45,6 +45,44 @@ struct AgvToolOperationDefault: AgvToolOperation, Sendable {
 
     func setNewMarketingVersion(_ newMarketingVersion: String) async throws {
         try await agvtool(["new-marketing-version", newMarketingVersion])
+        // agvtool only edits Info.plist; projects since Xcode 11 keep the version in MARKETING_VERSION.
+        let updated = try Self.setMarketingVersionBuildSetting(
+            newMarketingVersion,
+            inProjectsUnder: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        )
+        if verbose {
+            print("MARKETING_VERSION updated in \(updated) project(s)")
+        }
+    }
+
+    /// Sets every `MARKETING_VERSION` build setting of the `.xcodeproj` bundles in `directory`.
+    /// - Returns: The number of projects that were changed.
+    static func setMarketingVersionBuildSetting(
+        _ version: String,
+        inProjectsUnder directory: URL
+    ) throws -> Int {
+        let isPlain = version.allSatisfy { $0.isLetter || $0.isNumber || $0 == "." || $0 == "_" }
+        let value = isPlain ? version : "\"\(version)\""
+        let projects = try FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil
+        )
+        .filter { $0.pathExtension == "xcodeproj" }
+        var updated = 0
+        for project in projects {
+            let pbxproj = project.appending(path: "project.pbxproj")
+            let contents = try String(contentsOf: pbxproj, encoding: .utf8)
+            let replaced = contents.replacingOccurrences(
+                of: #"MARKETING_VERSION = [^;]*;"#,
+                with: "MARKETING_VERSION = \(value);",
+                options: .regularExpression
+            )
+            guard replaced != contents else { continue }
+
+            try replaced.write(to: pbxproj, atomically: true, encoding: .utf8)
+            updated += 1
+        }
+        return updated
     }
 
     private func agvtool(_ arguments: [String]) async throws {

@@ -1,5 +1,6 @@
 import ArgumentParser
 import DestinationDevices
+import Foundation
 import Path
 
 struct XcodePlatformSpecificationOptions: ParsableArguments {
@@ -27,8 +28,8 @@ struct XcodePlatformSpecificationOptions: ParsableArguments {
 
 struct XcodeSPMBuildOptions: ParsableArguments {
     @Argument(
-        help: "The path to the workspace or project. When not passed, it defaults to any workspace or project in the current directory.",
-        completion: .file(),
+        help: "The Swift package directory (containing Package.swift). Defaults to the current directory.",
+        completion: .directory,
         transform: { try AbsolutePath(validating: $0, relativeTo: .currentWorkingDirectory) }
     )
     var path: AbsolutePath?
@@ -82,4 +83,19 @@ struct XcodeSPMBuildOptions: ParsableArguments {
         """
     )
     var enableAutomaticPackageResolution: Bool = true
+
+    func validate() throws {
+        guard let path else { return }
+        guard FileManager.default.fileExists(atPath: path.appending(component: "Package.swift").pathString)
+        else {
+            throw ValidationError("No Package.swift in \(path.pathString)")
+        }
+    }
+
+    /// xcodebuild, scheme detection and the default derived data all work on the current directory.
+    func enterPackageDirectory() {
+        guard let path else { return }
+
+        FileManager.default.changeCurrentDirectoryPath(path.pathString)
+    }
 }

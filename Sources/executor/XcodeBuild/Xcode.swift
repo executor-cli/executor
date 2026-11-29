@@ -14,6 +14,7 @@ struct Xcode: ParsableCommandEmpty {
         abstract: "Xcode command line to build, test and generate documentation.",
         discussion: "",
         subcommands: [
+            Build.self,
             Test.self,
             Scheme.self,
             Destination.self,

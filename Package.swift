@@ -144,6 +144,13 @@ let package = Package(
             ]
         ),
         .testTarget(
+            name: "IntegrationTests",
+            dependencies: [
+                .target(name: "executor")
+            ],
+            exclude: ["README.md"]
+        ),
+        .testTarget(
             name: "TestReportTests",
             dependencies: [
                 .target(name: "TestReport")

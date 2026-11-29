@@ -1,0 +1,30 @@
+name: Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Release Binaries runs it before cutting a release.
+  workflow_call:
+
+jobs:
+  integration:
+    name: Integration (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # SPM + Xcode suites (iOS simulator and macOS destinations).
+          - { os: macOS, runner: macos-26 }
+          # SPM suites only; the Xcode suites are macOS-only.
+          - { os: Linux, runner: ubuntu-24.04 }
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: amine2233/ci-shared/actions/mise-run@main
+        with:
+          tasks: test-integration

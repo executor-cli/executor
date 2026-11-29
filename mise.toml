@@ -97,6 +97,22 @@ executor release package $dry_run_opt $enable_changelog_opt $enable_verbose_opt 
 description = "Run the test suite (cross-platform)"
 run = "swift test"
 
+[tasks.test-integration]
+description = "Run the fixture integration suite: the executor binary against Fixtures/ (see Fixtures/README.md)"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+swift build --build-tests
+# --no-parallel: the Xcode suites share the iOS simulator.
+EXECUTOR_INTEGRATION_TESTS=1 swift test --skip-build --no-parallel --filter IntegrationTests
+"""
+
+[tasks.fixtures_generate]
+description = "Regenerate the Xcode fixture projects from their project.yml"
+tools = { xcodegen = "2.44.1" }
+dir = "Fixtures/Xcode/Calculator"
+run = "xcodegen generate"
+
 # --- Tasks consumed by amine2233/ci-shared (keep these names stable) ---
 
 [tasks.format]

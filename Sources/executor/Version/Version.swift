@@ -9,7 +9,7 @@ import SwiftPackage
 /// keep that exact shape. Exposed (internal) so other commands can stamp the version, e.g. in
 /// generated comment footers.
 enum ExecutorVersion: Sendable {
-    static let version = "0.28.5"
+    static let version = "0.30.1"
 }
 
 struct Version: AsyncParsableCommand {

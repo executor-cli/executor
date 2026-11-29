@@ -59,11 +59,15 @@ final class CommandRunnerServiceMock: CommandRunnerService {
         String
     ) throws -> SwiftCoverageReport)?
 
+    var exportReceivedObjects: [AbsolutePath]?
+
     func export(
         executorPackageTests: AbsolutePath,
+        objects: [AbsolutePath],
         instrProfile: AbsolutePath,
         ignoreFilenameRegex: String
     ) throws -> SwiftCoverageReport {
+        exportReceivedObjects = objects
         if let error = exportExecutorPackageTestsInstrProfileIgnoreFilenameRegexThrowableError {
             throw error
         }
@@ -114,6 +118,7 @@ final class CommandRunnerServiceLinux: CommandRunnerService {
 
     func export(
         executorPackageTests: Path.AbsolutePath,
+        objects: [Path.AbsolutePath],
         instrProfile: Path.AbsolutePath,
         ignoreFilenameRegex: String
     ) throws -> SwiftCoverageReport {

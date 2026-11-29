@@ -90,8 +90,11 @@ struct Reportings: AsyncParsableCommand {
                 )
             }
         case (.junit, .swift):
+            // log.log is what `executor swift test` writes; other .log files (app.log, ...) hold no results.
+            let swiftTestLog = URL(fileURLWithPath: reportPath).appending(path: "log.log").path
             try outputJUnitXMLSwift(
-                for: reportPath.extractLogPath(),
+                for: FileManager.default.fileExists(atPath: swiftTestLog) ? swiftTestLog : reportPath
+                    .extractLogPath(),
                 fileName: name
             )
         }

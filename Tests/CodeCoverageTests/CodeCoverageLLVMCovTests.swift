@@ -10,6 +10,23 @@ final class CodeCoverageLLVMCovTests: XCTestCase {
 
     // MARK: - Tests
 
+    func test_run_passes_every_test_bundle_as_object() async throws {
+        let mock = CommandRunnerServiceMock()
+        mock
+            .exportExecutorPackageTestsInstrProfileIgnoreFilenameRegexReturnValue =
+            makeReport(linesPercent: 50)
+        let otherBundle = try XCTUnwrap(AbsolutePath(argument: "/tmp/CalculatorTests"))
+
+        _ = try await CodeCoverageLLVMCov(
+            executorPackageTests: executorPackageTests,
+            objects: [otherBundle],
+            instrProfile: instrProfile,
+            commandRunnerService: mock
+        ).run()
+
+        XCTAssertEqual(mock.exportReceivedObjects, [otherBundle])
+    }
+
     func test_run_returns_lines_percent_rounded_to_two_decimals() async throws {
         // GIVEN
         let mock = CommandRunnerServiceMock()

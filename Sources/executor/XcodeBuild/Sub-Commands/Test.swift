@@ -74,6 +74,7 @@ private struct TestSPM: AsyncParsableCommand {
     var verbose: Bool = false
 
     func run() async throws {
+        options.enterPackageDirectory()
         let parameters = XcodeBuildParametersFactory.buildForSPM(
             scheme: options.scheme,
             configuration: options.configuration,
