@@ -19,11 +19,13 @@ struct XcodeBuildServicesSPMBuild: XcodeBuildServices {
                 .setSchemeAutomatically(parameters: parameters, verbose: verbose)
                 .setConfiguration(parameters: parameters)
                 .setPlatformSpecifications(parameters.platformSpecifications)
+                .isForTesting(forType: type, parameters: parameters)
                 .skipMacroValidation(parameters: parameters)
                 .skipPackagePluginValidation(parameters: parameters)
                 .setDerivedData(parameters: parameters)
                 .setAutomaticPackageResolution(parameters.enableAutomaticPackageResolution)
                 .setSCMProvider(.system)
+                .setArguments(parameters: parameters)
                 .setVerbose(verbose)
 
             let commandArguments = try configurator.build()
