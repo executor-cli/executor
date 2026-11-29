@@ -32,10 +32,31 @@ jobs:
       enable-macos: false
     secrets: inherit
 
-  binaries:
-    name: Build ${{ matrix.target }}
+  # ci-shared exposes no outputs: find the tag this run released, empty when nothing was releasable
+  # (the latest release would otherwise be rebuilt, e.g. one older than the integration suite).
+  released:
     needs: release-binaries
     if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          started=$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json createdAt -q .createdAt)
+          read -r tag created < <(gh release view --repo "$GITHUB_REPOSITORY" --json tagName,createdAt -q '"\(.tagName) \(.createdAt)"')
+          if [[ "$created" > "$started" ]]; then echo "tag=$tag" >> "$GITHUB_OUTPUT"; else echo "No release published by this run (latest: $tag)"; fi
+
+  binaries:
+    name: Build ${{ matrix.target }}
+    needs: released
+    if: ${{ needs.released.outputs.tag != '' }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -52,14 +73,9 @@ jobs:
       # build-release only needs swift; the pinned executor/assay releases have no linux-arm64 asset.
       MISE_DISABLE_TOOLS: "github:executor-cli/executor,github:executor-cli/assay-cli"
     steps:
-      - id: release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: echo "tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.release.outputs.tag }}
+          ref: ${{ needs.released.outputs.tag }}
 
       - uses: amine2233/ci-shared/actions/mise-run@main
         with:
@@ -72,12 +88,12 @@ jobs:
           tasks: test-integration
           env: |
             EXECUTOR_BIN=${{ github.workspace }}/.build/dist/executor
-            EXECUTOR_EXPECTED_VERSION=${{ steps.release.outputs.tag }}
+            EXECUTOR_EXPECTED_VERSION=${{ needs.released.outputs.tag }}
 
       - name: Package and upload
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.release.outputs.tag }}
+          TAG: ${{ needs.released.outputs.tag }}
           ASSET: executor-${{ matrix.target }}.tar.gz
         run: |
           set -euo pipefail
@@ -88,8 +104,8 @@ jobs:
   # Native runner per architecture: the Swift build is far too slow under QEMU.
   image:
     name: Build image (${{ matrix.arch }})
-    needs: release-binaries
-    if: ${{ !inputs.dry_run }}
+    needs: released
+    if: ${{ needs.released.outputs.tag != '' }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -101,20 +117,15 @@ jobs:
       contents: read
       packages: write
     outputs:
-      tag: ${{ steps.release.outputs.tag }}
+      tag: ${{ needs.released.outputs.tag }}
       image: ${{ steps.release.outputs.image }}
     steps:
       - id: release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          echo "tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
-          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.release.outputs.tag }}
+          ref: ${{ needs.released.outputs.tag }}
 
       - uses: docker/setup-buildx-action@v3
 
@@ -128,7 +139,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ${{ steps.release.outputs.image }}:${{ steps.release.outputs.tag }}-${{ matrix.arch }}
+          tags: ${{ steps.release.outputs.image }}:${{ needs.released.outputs.tag }}-${{ matrix.arch }}
           # Links the ghcr package to this repo so GITHUB_TOKEN may write it.
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=${{ matrix.arch }}
