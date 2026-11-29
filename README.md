@@ -125,6 +125,7 @@ mise run docker_test    # builds, then runs `executor --help` in the image
 
 ```bash
 mise run test            # swift test
+mise run test-integration  # executor binary against the projects in Fixtures/
 mise run test-coverage   # tests + report + coverage (macOS)
 ```
 

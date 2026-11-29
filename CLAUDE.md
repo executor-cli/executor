@@ -433,7 +433,17 @@ Tests/
 ```bash
 mise run test                 # swift test
 mise run test-coverage        # Tests + report + coverage (macOS)
+mise run test-integration     # executor binary against Fixtures/ (Tests/IntegrationTests)
 ```
+
+### Fixture integration suite
+
+`Tests/IntegrationTests` runs the built `executor` binary on copies of the projects in `Fixtures/`
+(`Fixtures/README.md` lists them and the `FIXTURE_FAIL` / `FIXTURE_BUILD_ERROR` / `FIXTURE_WARNING`
+switches). It only runs with `EXECUTOR_INTEGRATION_TESTS=1`, so plain `swift test` skips it. Every
+command change needs a passing and a failing-path case there; failure cases must also check the
+reason (message in the output), not only a non-zero exit. The Xcode fixture is generated: edit
+`project.yml`, then `mise run fixtures_generate`. Plan and remaining work: issue #31.
 
 ## CI/CD Configuration
 
