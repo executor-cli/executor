@@ -5,11 +5,11 @@ real `executor` binary against. Tests copy a fixture to a temporary directory fi
 
 | Fixture | Kind | What it covers |
 |---|---|---|
-| `SPM/Calculator` | Swift package: 2 libraries, `calc` executable, DocC catalog, XCTest + Swift Testing | `swift build/test/export`, `coverage swift`, `test report`, `dgraph`, `xcodebuild build/test/docc/docc-multiplatform spm`, `security encrypt/decrypt/keychain` |
+| `SPM/Calculator` | Swift package: 2 libraries, `calc` executable, DocC catalog, XCTest + Swift Testing | `swift build/test/export`, `coverage swift`, `test report`, `dgraph`, `xcodebuild build/test/docc/docc-multiplatform spm` |
 | `Xcode/Calculator` | Xcode project (XcodeGen): iOS + macOS SwiftUI app, framework with DocC, unit tests, apple-generic versioning | `xcodebuild build/test/scheme/destination/docc/archive/export-xctrunner xcode`, `test report`, `deploy version` |
 
-Every command is also run with `--help` (the whole tree is walked). Commands that need real credentials
-(S3 match, notarization, Sentry, App Store Connect) are only checked for a clean failure without them.
+Every command is also run with `--help` (the whole tree is walked). The `security` commands are tested in match-cli, where they move (#21). Commands that need real
+credentials (notarization, Sentry, App Store Connect) are only covered by the `--help` walk.
 Known bugs are wrapped in `withKnownIssue("#<issue>: …")`: they do not block a release, and the test
 fails once the bug is fixed so the marker gets removed.
 
