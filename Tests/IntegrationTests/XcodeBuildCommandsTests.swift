@@ -210,10 +210,9 @@ struct XcodeProjectCommandsTests {
         let fixture = try Fixture("Xcode/Calculator")
         let result = try fixture.executor(["deploy", "version", "new-marketing-version", "2.0.0"])
         #expect(result.status == 0, "\(result.output)")
-        withKnownIssue("#34: MARKETING_VERSION is not updated") {
-            #expect(fixture.contents("Calculator.xcodeproj/project.pbxproj")
-                .contains("MARKETING_VERSION = 2.0.0;"))
-        }
+        let pbxproj = fixture.contents("Calculator.xcodeproj/project.pbxproj")
+        #expect(pbxproj.contains("MARKETING_VERSION = 2.0.0;"))
+        #expect(!pbxproj.contains("MARKETING_VERSION = 1.0.0;"))
     }
 }
 
