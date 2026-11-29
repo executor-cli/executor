@@ -84,10 +84,12 @@ struct SwiftPackageCommandsTests {
         #expect(coverage.status == 0, "\(coverage.output)")
         #expect(coverage.output.contains("Test Coverage: 66.67%"), "\(coverage.output)")
 
-        withKnownIssue("#37: llvm-cov cannot find the swiftbuild test bundles", isIntermittent: true) {
-            let llvmCoverage = try fixture.executor(["coverage", "swift", "--type", "llvm-cov"])
-            #expect(llvmCoverage.status == 0, "\(llvmCoverage.output)")
-        }
+#if os(macOS)
+        // llvm-cov (through xcrun) counts lines of the test binaries only, hence a different value.
+        let llvmCoverage = try fixture.executor(["coverage", "swift", "--type", "llvm-cov"])
+        #expect(llvmCoverage.status == 0, "\(llvmCoverage.output)")
+        #expect(llvmCoverage.output.contains("Test Coverage: 71.43%"), "\(llvmCoverage.output)")
+#endif
 
         try FileManager.default.createDirectory(at: fixture.url("reports"), withIntermediateDirectories: true)
         let report = try fixture.executor(

@@ -70,7 +70,12 @@ public enum CodeCoverageFactory {
         let buildFolder = currentDirectory.appending(component: derivedData)
 
         // if the `arm64-apple-macosx` is selected on debug mode we will no have a test coverage
-        let executorPackageTests = buildFolder.glob(pattern: "debug/**/*PackageTests")
+        // Native build system: one <Package>PackageTests binary. swiftbuild (Swift 6.4+): one bundle per test
+        // target.
+        var executorPackageTests = buildFolder.glob(pattern: "debug/**/*PackageTests")
+        if executorPackageTests.isEmpty {
+            executorPackageTests = buildFolder.glob(pattern: "debug/*.xctest/Contents/MacOS/*")
+        }
 
         if verbose {
             print("list (count: \(executorPackageTests.count)):")
@@ -102,6 +107,7 @@ public enum CodeCoverageFactory {
 
         let coverageLinesValue = try await CodeCoverageLLVMCov(
             executorPackageTests: executorPackageTest,
+            objects: Array(executorPackageTests.dropFirst()),
             instrProfile: profdata,
             ignoreFilenameRegex: ignoreFilenameRegex,
             commandRunnerService: commandRunnerService(verbose: verbose)

@@ -16,6 +16,7 @@ struct CommandRunnerServiceXcrun: CommandRunnerService {
 
     func export(
         executorPackageTests: AbsolutePath,
+        objects: [AbsolutePath],
         instrProfile: AbsolutePath,
         ignoreFilenameRegex: String
     ) async throws -> SwiftCoverageReport {
@@ -26,7 +27,8 @@ struct CommandRunnerServiceXcrun: CommandRunnerService {
             llvmCov,
             arguments: [
                 "export",
-                executorPackageTests.pathString,
+                executorPackageTests.pathString
+            ] + objects.flatMap { ["-object", $0.pathString] } + [
                 "-instr-profile=\(instrProfile.pathString)",
                 "-ignore-filename-regex=\(ignoreFilenameRegex)",
                 "--format=text"
