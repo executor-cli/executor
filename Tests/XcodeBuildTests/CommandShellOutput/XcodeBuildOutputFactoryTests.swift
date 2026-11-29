@@ -39,6 +39,14 @@ struct SummaryPrinterTests {
     }
 
     @Test
+    func locationsUnderTheCurrentDirectoryAreRelative() {
+        let current = FileManager.default.currentDirectoryPath
+        #expect(SummaryPrinter
+            .relativeToCurrentDirectory("\(current)/Sources/A.swift:3:1") == "Sources/A.swift:3:1")
+        #expect(SummaryPrinter.relativeToCurrentDirectory("/elsewhere/A.swift:3") == "/elsewhere/A.swift:3")
+    }
+
+    @Test
     func nothingIsPrintedWithoutResultNorDiagnostics() {
         var written: [String] = []
         let printer = SummaryPrinter(collector: DiagnosticsCollector(), logPath: logPath, colored: false) {

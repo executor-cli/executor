@@ -32,8 +32,7 @@ struct XcodeBuildDocumentationServiceMultiPlatform: XcodeBuildDocumentationServi
                     arguments: commandArgumentsBuild,
                     environment: configuratorBuild.environments
                 ),
-                outputHandler: CommandShellDataHandlerXcbeautify(),
-                errorHandler: CommandShellDataHandlerXcbeautify(preserveUnbeautifiedLines: true),
+                output: XcodeBuildOutputFactory.make(settings: parameters.output),
                 verbose: verbose
             )
 
@@ -54,8 +53,7 @@ struct XcodeBuildDocumentationServiceMultiPlatform: XcodeBuildDocumentationServi
 
             try await CommandRunner.stream(
                 .init("/usr/bin/xcrun", arguments: commandArguments),
-                outputHandler: CommandShellDataHandlerXcbeautify(),
-                errorHandler: CommandShellDataHandlerXcbeautify(preserveUnbeautifiedLines: true),
+                output: XcodeBuildOutputFactory.make(settings: parameters.output),
                 verbose: verbose
             )
         }
@@ -111,8 +109,7 @@ struct XcodeBuildDocumentationServiceMultiPlatform: XcodeBuildDocumentationServi
             .build()
         try await CommandRunner.stream(
             .init(doccPath, arguments: arguments),
-            outputHandler: CommandShellDataHandlerDefault(),
-            errorHandler: CommandShellDataHandlerDefault(),
+            output: XcodeBuildOutputFactory.make(settings: documentationParameters.output, formatting: false),
             verbose: verbose
         )
     }
@@ -138,8 +135,7 @@ struct XcodeBuildDocumentationServiceMultiPlatform: XcodeBuildDocumentationServi
             .build()
         try await CommandRunner.stream(
             .init(doccPath, arguments: arguments),
-            outputHandler: CommandShellDataHandlerDefault(),
-            errorHandler: CommandShellDataHandlerDefault(),
+            output: XcodeBuildOutputFactory.make(settings: documentationParameters.output, formatting: false),
             verbose: verbose
         )
 

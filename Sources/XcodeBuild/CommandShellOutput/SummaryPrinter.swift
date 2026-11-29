@@ -65,8 +65,23 @@ final class SummaryPrinter: OutputLineHandler {
         colored: Bool
     ) -> String {
         let prefix = colored ? "\u{1B}[\(color)m\(symbol)\u{1B}[0m" : symbol
-        let place = [diagnostic.test, diagnostic.location].compactMap(\.self).joined(separator: " ")
+        let place = [diagnostic.test, diagnostic.location.map(relativeToCurrentDirectory)]
+            .compactMap(\.self)
+            .joined(separator: " ")
         return place.isEmpty ? "\(prefix) \(diagnostic.message)" : "\(prefix) \(place): \(diagnostic.message)"
+    }
+
+    /// `CalculatorKit/Arithmetic.swift:21:30` instead of the absolute path, when under the current directory
+    /// (xcodebuild may report `/tmp/…` for `/private/tmp/…`).
+    static func relativeToCurrentDirectory(_ location: String) -> String {
+        let current = FileManager.default.currentDirectoryPath
+        let resolved = URL(fileURLWithPath: current).resolvingSymlinksInPath().path
+        let unprivate = resolved
+            .hasPrefix("/private/") ? String(resolved.dropFirst("/private".count)) : resolved
+        for directory in [current, resolved, unprivate] where location.hasPrefix(directory + "/") {
+            return String(location.dropFirst(directory.count + 1))
+        }
+        return location
     }
 
     private static func plural(_ count: Int, _ noun: String) -> String {
