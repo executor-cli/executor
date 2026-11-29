@@ -31,7 +31,8 @@ if [[ "$curVer" ]]; then
   mv -f README.md.next README.md
 
   # replace in Sources/executor/Version/Version.swift
-  sed -e "s/version = \"$curVer\"/version = \"$nextVer\"/" Sources/executor/Version/Version.swift > Sources/executor/Version/Version.swift.next
+  # Any current value: matching only $curVer let Version.swift drift (it stayed at 0.28.5 for releases).
+  sed -e "s/version = \"[^\"]*\"/version = \"$nextVer\"/" Sources/executor/Version/Version.swift > Sources/executor/Version/Version.swift.next
   mv -f Sources/executor/Version/Version.swift.next Sources/executor/Version/Version.swift
 else
   log_info "Bump version to \\e[33;1m${nextVer}\\e[0m (release type: $relType): this is the first release (skip)..."
