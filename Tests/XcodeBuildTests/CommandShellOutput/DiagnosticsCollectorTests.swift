@@ -70,10 +70,16 @@ struct DiagnosticsCollectorTests {
 
 struct RawLogSinkTests {
     @Test
-    func replacesTheLogOnEachRun() throws {
+    func replacedByTheFirstRunAppendedByTheNextOnes() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "raw-log-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let path = try AbsolutePath(validating: directory.appending(path: "nested/xcodebuild.log").path)
+
+        try FileManager.default.createDirectory(
+            at: directory.appending(path: "nested"),
+            withIntermediateDirectories: true
+        )
+        try "previous executor process\n".write(to: path.path, atomically: true, encoding: .utf8)
 
         let first = try RawLogSink(path: path)
         first.handle(lines: ["first run"], from: .standardOutput)
@@ -83,6 +89,6 @@ struct RawLogSinkTests {
         second.handle(lines: ["err", ""], from: .standardError)
         second.end()
 
-        #expect(try String(contentsOf: path.path, encoding: .utf8) == "out\nerr\n\n")
+        #expect(try String(contentsOf: path.path, encoding: .utf8) == "first run\nout\nerr\n\n")
     }
 }
