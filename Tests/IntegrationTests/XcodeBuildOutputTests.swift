@@ -12,7 +12,7 @@ struct XcodeBuildOutputTests {
         _ fixture: Fixture,
         options: [String] = [],
         buildSettings: [String] = [buildError],
-        environment: [String: String?] = ["GITHUB_ACTIONS": nil]
+        environment: [String: String?] = ["GITHUB_ACTIONS": nil, "GITLAB_CI": nil, "NO_COLOR": nil]
     ) throws -> CommandResult {
         try fixture.executor(
             [
@@ -47,9 +47,24 @@ struct XcodeBuildOutputTests {
     @Test
     func gitHubActionsGetsAnnotations() throws {
         let fixture = try Fixture("Xcode/Calculator")
-        let result = try build(fixture, environment: ["GITHUB_ACTIONS": "true"])
+        let result = try build(
+            fixture,
+            environment: ["GITHUB_ACTIONS": "true", "GITLAB_CI": nil, "NO_COLOR": nil]
+        )
         #expect(result.output.contains("::error file="), "\(result.output)")
         #expect(result.output.contains("::warning file="), "\(result.output)")
+    }
+
+    @Test
+    func gitLabGetsColorsAndTheSameSummary() throws {
+        let fixture = try Fixture("Xcode/Calculator")
+        let result = try build(
+            fixture,
+            environment: ["GITHUB_ACTIONS": nil, "GITLAB_CI": "true", "NO_COLOR": nil]
+        )
+        #expect(result.output.contains("\u{1B}["), "GitLab job logs render ANSI colors")
+        #expect(!result.output.contains("::error file="), "\(result.output)")
+        #expect(result.output.contains("── 1 error(s), 1 warning(s)"), "\(result.output)")
     }
 
     @Test

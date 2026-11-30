@@ -5,7 +5,8 @@ import Foundation
 /// How xcodebuild and docc output is printed and logged.
 public struct XcodeBuildOutputSettings: Sendable, Equatable {
     public enum Renderer: String, CaseIterable, Sendable {
-        /// GitHub Actions annotations when `GITHUB_ACTIONS` is set, the terminal otherwise.
+        /// GitHub Actions annotations when `GITHUB_ACTIONS` is set, the terminal otherwise (GitLab CI
+        /// included).
         case auto
         case terminal
         case gitHubActions = "github-actions"
@@ -24,6 +25,11 @@ public struct XcodeBuildOutputSettings: Sendable, Equatable {
     }
 
     public static let `default` = XcodeBuildOutputSettings()
+
+    /// GitLab job logs render ANSI colors although stdout is not a terminal there.
+    static func isColored(environment: [String: String], isTerminal: Bool) -> Bool {
+        (isTerminal || environment["GITLAB_CI"] == "true") && environment["NO_COLOR"] == nil
+    }
 
     func xcbeautifyRenderer(environment: [String: String]) -> XcbeautifyLib.Renderer {
         switch renderer {

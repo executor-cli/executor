@@ -95,3 +95,25 @@ struct XcodeBuildOutputPrinterTests {
         """)
     }
 }
+
+struct XcodeBuildOutputSettingsTests {
+    @Test(arguments: [
+        ([String: String](), true, true),
+        ([:], false, false),
+        (["GITLAB_CI": "true"], false, true),
+        (["GITLAB_CI": "true", "NO_COLOR": "1"], false, false),
+        (["NO_COLOR": "1"], true, false)
+    ])
+    func colors(environment: [String: String], isTerminal: Bool, colored: Bool) {
+        #expect(XcodeBuildOutputSettings
+            .isColored(environment: environment, isTerminal: isTerminal) == colored)
+    }
+
+    @Test
+    func autoUsesTheTerminalRendererOnGitLab() {
+        #expect(XcodeBuildOutputSettings()
+            .xcbeautifyRenderer(environment: ["GITLAB_CI": "true"]) == .terminal)
+        #expect(XcodeBuildOutputSettings()
+            .xcbeautifyRenderer(environment: ["GITHUB_ACTIONS": "true"]) == .gitHubActions)
+    }
+}

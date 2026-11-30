@@ -5,7 +5,10 @@ import XcodeBuild
 /// How xcodebuild / docc output is printed and logged.
 struct XcodeBuildOutputOptions: ParsableArguments {
     @Option(
-        help: "auto (GitHub Actions annotations when detected, terminal otherwise), terminal, github-actions."
+        help: """
+        auto (GitHub Actions annotations when detected, terminal otherwise), terminal, github-actions. \
+        Colors on a terminal and on GitLab CI, never with NO_COLOR.
+        """
     )
     var renderer: XcodeBuildOutputSettings.Renderer = .auto
 

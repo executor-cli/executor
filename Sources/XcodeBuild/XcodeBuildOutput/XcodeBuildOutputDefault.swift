@@ -12,7 +12,7 @@ struct XcodeBuildOutputDefault: XcodeBuildOutput {
         let printer = try XcodeBuildOutputPrinter(
             logPath: settings.logPath ?? .currentWorkingDirectory.appending(component: "xcbuild.log"),
             renderer: formatting ? settings.xcbeautifyRenderer(environment: environment) : nil,
-            colored: isTerminal && environment["NO_COLOR"] == nil,
+            colored: XcodeBuildOutputSettings.isColored(environment: environment, isTerminal: isTerminal),
             quiet: settings.quiet
         )
         defer { printer.printSummary() }
