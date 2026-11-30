@@ -4,6 +4,9 @@ import Path
 import SecurityKit
 
 struct XcodeArchiveOptions: ParsableArguments {
+    @OptionGroup(title: "Output")
+    var output: XcodeBuildOutputOptions
+
     @Argument(
         help: "The path to the workspace or project. When not passed, it defaults to any workspace or project in the current directory.",
         completion: .file(),

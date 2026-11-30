@@ -27,6 +27,9 @@ struct XcodePlatformSpecificationOptions: ParsableArguments {
 }
 
 struct XcodeSPMBuildOptions: ParsableArguments {
+    @OptionGroup(title: "Output")
+    var output: XcodeBuildOutputOptions
+
     @Argument(
         help: "The Swift package directory (containing Package.swift). Defaults to the current directory.",
         completion: .directory,

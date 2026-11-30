@@ -8,6 +8,8 @@ public struct XcodeBuildDocumentationParameters {
     let filterSchemes: [String]
     let excludeSchemes: [String]
     let filter: FilterDoccArchiveType
+    /// How the output of xcodebuild and docc is printed and logged.
+    let output: XcodeBuildOutputSettings
 
     init(
         outputPath: AbsolutePath,
@@ -15,8 +17,10 @@ public struct XcodeBuildDocumentationParameters {
         hostingBasePath: String? = nil,
         filterSchemes: [String] = [],
         excludeSchemes: [String] = [],
-        filter: FilterDoccArchiveType = .default
+        filter: FilterDoccArchiveType = .default,
+        output: XcodeBuildOutputSettings = .default
     ) {
+        self.output = output
         self.outputPath = outputPath
         self.derivedData = derivedData
         self.hostingBasePath = hostingBasePath

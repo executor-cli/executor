@@ -26,10 +26,8 @@ struct XcodeBuildDocumentationServiceDefault: XcodeBuildDocumentationService {
 
             let commandArguments = try configurator.build()
 
-            try await CommandRunner.stream(
+            try await XcodeBuildOutputFactory.make(settings: parameters.output).run(
                 .init("/usr/bin/xcrun", arguments: commandArguments),
-                outputHandler: CommandShellDataHandlerXcbeautify(),
-                errorHandler: CommandShellDataHandlerXcbeautify(preserveUnbeautifiedLines: true),
                 verbose: verbose
             )
         }
@@ -76,12 +74,11 @@ struct XcodeBuildDocumentationServiceDefault: XcodeBuildDocumentationService {
             .setOutputPaths(documentationParameters.outputPath, for: doccarchive)
             .setHostingBasePath(using: documentationParameters, doccarchive: doccarchive)
             .build()
-        try await CommandRunner.stream(
-            .init(doccPath, arguments: arguments),
-            outputHandler: CommandShellDataHandlerDefault(),
-            errorHandler: CommandShellDataHandlerDefault(),
-            verbose: verbose
-        )
+        try await XcodeBuildOutputFactory.make(settings: documentationParameters.output, formatting: false)
+            .run(
+                .init(doccPath, arguments: arguments),
+                verbose: verbose
+            )
     }
 
     func generateDocumentation(
@@ -96,12 +93,11 @@ struct XcodeBuildDocumentationServiceDefault: XcodeBuildDocumentationService {
             .setOutputPath(documentationParameters.outputPath)
             .setHostingBasePath(documentationParameters.hostingBasePath)
             .build()
-        try await CommandRunner.stream(
-            .init(doccPath, arguments: arguments),
-            outputHandler: CommandShellDataHandlerDefault(),
-            errorHandler: CommandShellDataHandlerDefault(),
-            verbose: verbose
-        )
+        try await XcodeBuildOutputFactory.make(settings: documentationParameters.output, formatting: false)
+            .run(
+                .init(doccPath, arguments: arguments),
+                verbose: verbose
+            )
 
         let content = GenerateIndexFileConfiguratorFactory.make(using: .stencil)
             .generateIndexForDocumentation(

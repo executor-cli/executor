@@ -369,7 +369,7 @@ trim_trailing_whitespace = true
 2. **XCResultKit** (1.2.2+) - Xcode result file parsing
 3. **Files** (4.2.0+) - File system operations
 4. **Testify** (1.2.0 exact) - Testing utilities
-5. **xcbeautify** (2.23.0 exact) - Xcode output beautification
+5. **xcbeautify** (3.1.0 exact) - Xcode output beautification (only `XCBeautifier` and `Renderer` are public)
 6. **Path** (0.3.8 exact) - Path manipulation
 7. **swift-nio-ssl** (2.32.0+) - TLS/SSL support
 
@@ -760,6 +760,22 @@ touching keychain / signing / match / notarization **must** log every step.
 - `Sources/SecurityKit/Services/MatchServices/Implementations/MatchServicesDefault.swift` —
   canonical example: `fetchCertificateFiles`, `resolveKeychainPath`,
   `unlockTargetKeychain`, `importP12IfNeeded`, `importCerIfNeeded`.
+
+---
+
+## xcodebuild / docc output
+
+Every xcodebuild and docc call goes through
+`XcodeBuildOutputFactory.make(settings:formatting:).run(command, verbose:)` (`Sources/XcodeBuild/XcodeBuildOutput/`).
+Never build `CommandShellDataHandler`s for them by hand.
+
+- `CommandShellDataHandlerLines` hands whole lines to `XcodeBuildOutputPrinter`, which logs each raw line, keeps
+  the errors and warnings (`XcodeBuildDiagnostic`, read from the raw line: xcbeautify's parser is not public),
+  formats with xcbeautify and prints a summary at the end. A failure throws `XcodeBuildOutputError` (short,
+  points to the summary and the log) instead of dumping stderr.
+- CLI: `--renderer auto|terminal|github-actions`, `--quiet`, `--log-path` (`XcodeBuildOutputOptions`). Colors only
+  on a terminal without `NO_COLOR`.
+- User-visible output is checked in `Tests/IntegrationTests/XcodeBuildOutputTests.swift`.
 
 ---
 
