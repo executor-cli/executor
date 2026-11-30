@@ -42,7 +42,8 @@ private struct TestXcode: AsyncParsableCommand {
             platforms: options.platform,
             derivedData: options.derivedData,
             allowProvisioningUpdates: options.allowProvisioningUpdates,
-            arguments: options.arguments
+            arguments: options.arguments,
+            output: options.output.settings
         )
         try await XcodeBuild.run(
             forType: .test,
@@ -88,7 +89,8 @@ private struct TestSPM: AsyncParsableCommand {
                     deviceName: options.platformSpecification.deviceName,
                     runtimeName: options.platformSpecification.runtimeName
                 )
-            ]
+            ],
+            output: options.output.settings
         )
         try await XcodeBuild.run(
             forType: .test,

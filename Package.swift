@@ -224,6 +224,7 @@ let package = Package(
             name: "XcodeBuildTests",
             dependencies: [
                 .target(name: "XcodeBuild"),
+                .target(name: "ExecutorCore"),
                 .target(name: "SwiftPackageDescription")
             ],
             resources: [

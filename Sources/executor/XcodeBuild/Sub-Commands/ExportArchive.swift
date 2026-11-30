@@ -34,7 +34,8 @@ struct ExportArchive: AsyncParsableCommand {
             archivePath: options.archivePath,
             exportArchivePath: options.exportArchivePath,
             exportOptionsPlist: options.exportOptionsPlist,
-            arguments: arguments
+            arguments: arguments,
+            output: options.output.settings
         )
         try await XcodeBuild.run(
             forType: .test,
@@ -84,7 +85,8 @@ struct ExportXCTRunner: AsyncParsableCommand {
             archivePath: options.archivePath,
             exportArchivePath: options.exportArchivePath,
             exportOptionsPlist: options.exportOptionsPlist,
-            arguments: arguments
+            arguments: arguments,
+            output: options.output.settings
         )
         try await XcodeBuild.run(
             forType: .archive,

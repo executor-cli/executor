@@ -22,20 +22,16 @@ struct XcodeBuildDocumentationExecutorServiceDefault: XcodeBuildDocumentationExe
             return
         }
 
-        try await CommandRunner.stream(
+        try await XcodeBuildOutputFactory.make(settings: .default).run(
             .init(xcrunPath, arguments: arguments, environment: environments),
-            outputHandler: CommandShellDataHandlerXcbeautify(),
-            errorHandler: CommandShellDataHandlerXcbeautify(preserveUnbeautifiedLines: true),
             verbose: verbose
         )
     }
 
     func docc(arguments: [String]) async throws {
         let doccPath = try await doccPath()
-        try await CommandRunner.stream(
+        try await XcodeBuildOutputFactory.make(settings: .default, formatting: false).run(
             .init(doccPath, arguments: arguments),
-            outputHandler: CommandShellDataHandlerDefault(),
-            errorHandler: CommandShellDataHandlerDefault(),
             verbose: verbose
         )
     }

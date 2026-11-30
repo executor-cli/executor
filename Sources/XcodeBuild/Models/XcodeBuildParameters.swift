@@ -65,6 +65,8 @@ public struct XcodeBuildParameters {
     /// platformSpecifications: The platform configuration contain platform and device name and device runtime
     let platformSpecifications: Set<XcodePlatformSpecification>
     let allowProvisioningUpdates: Bool
+    /// How the output is printed and logged.
+    let output: XcodeBuildOutputSettings
 
     init(
         scheme: String?,
@@ -83,8 +85,10 @@ public struct XcodeBuildParameters {
         skipPackagePluginValidation: Bool = true,
         skipMacroValidation: Bool = true,
         platformSpecifications: Set<XcodePlatformSpecification> = [.default(for: .iOS)],
-        allowProvisioningUpdates: Bool = false
+        allowProvisioningUpdates: Bool = false,
+        output: XcodeBuildOutputSettings = .default
     ) {
+        self.output = output
         self.projectPath = projectPath
         self.scheme = scheme
         self.configuration = configuration
