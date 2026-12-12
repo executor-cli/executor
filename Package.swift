@@ -168,6 +168,7 @@ let package = Package(
         .target(
             name: "SwiftPackage",
             dependencies: [
+                .product(name: "LoggingKitWrapper", package: "swift-logger-kit"),
                 .target(name: "ArchiveKit"),
                 .target(name: "ExecutorCore"),
                 .product(name: "CommandLineKit", package: "swift-command-line-kit"),
@@ -353,6 +354,7 @@ let package = Package(
         .target(
             name: "ArchiveKit",
             dependencies: [
+                .product(name: "LoggingKitWrapper", package: "swift-logger-kit"),
                 .target(name: "ExecutorCore"),
                 .product(name: "CommandLineKit", package: "swift-command-line-kit"),
                 .target(name: "CommandLineKitExtensions")
@@ -361,6 +363,8 @@ let package = Package(
         .testTarget(
             name: "ArchiveKitTests",
             dependencies: [
+                .product(name: "LoggerKit", package: "swift-logger-kit"),
+                .product(name: "LoggingKitWrapper", package: "swift-logger-kit"),
                 .target(name: "ArchiveKit")
             ]
         ),

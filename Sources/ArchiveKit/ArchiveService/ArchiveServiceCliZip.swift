@@ -3,12 +3,10 @@ import CommandLineKit
 import Foundation
 
 struct ArchiveServiceCliZip: ArchiveService {
-    private let verbose: Bool
     private let fileManager: FileManagerProtocol
 
-    init(fileManager: FileManagerProtocol = FileManager.default, verbose: Bool) {
+    init(fileManager: FileManagerProtocol = FileManager.default) {
         self.fileManager = fileManager
-        self.verbose = verbose
     }
 
     func archive(
@@ -29,14 +27,7 @@ struct ArchiveServiceCliZip: ArchiveService {
         }
 
         let command = CommandRunner.Command(zipPath, arguments: arguments)
-        if verbose {
-            print(([command.executable] + command.arguments).joined(separator: " "))
-        }
-        let result = try await CommandOutputHandlerString().handleOutput(CommandRunner.run(command).stdout)
-
-        if verbose {
-            print(result)
-        }
+        _ = try await CommandRunner.run(command)
     }
 
     func unarchive(_ source: AbsolutePath, named: String) throws {}

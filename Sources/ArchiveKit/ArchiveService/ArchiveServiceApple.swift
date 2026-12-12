@@ -72,8 +72,6 @@ struct ArchiveServiceApple: ArchiveService {
         } catch {
             throw ArchiveError.archiveFailure
         }
-
-        print("Folder archived at \(archiveDestination)")
     }
 
     func unarchive(
@@ -114,7 +112,6 @@ struct ArchiveServiceApple: ArchiveService {
 
         // Create the Decoding Stream
         guard let decodeStream = ArchiveStream.decodeStream(readingFrom: decompressStream) else {
-            print("unable to create decode stream")
             throw ArchiveError.archiveFailure
         }
 

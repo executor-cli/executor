@@ -44,8 +44,7 @@ struct SwiftReleaseServiceDefault: SwiftReleaseService {
             logs: CommandOutputHandlerOutputFile(
                 creationLogsPath: creationLogsPath.appending(component: logFile),
                 fileManager: fileManager
-            ),
-            verbose: verbose
+            )
         )
     }
 
@@ -57,7 +56,7 @@ struct SwiftReleaseServiceDefault: SwiftReleaseService {
             throw SwiftReleaseServiceError.notFoundCLI("swift")
         }
 
-        return try await CommandRunner.output(of: .init(swiftPath, arguments: parameters), verbose: verbose)
+        return try await CommandRunner.output(of: .init(swiftPath, arguments: parameters))
     }
 }
 

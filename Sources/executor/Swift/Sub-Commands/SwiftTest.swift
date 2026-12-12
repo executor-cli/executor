@@ -21,10 +21,13 @@ struct SwiftTest: AsyncParsableCommand {
     var creationLogsPath: AbsolutePath?
 
     func run() async throws {
+        let verbose = arguments.contains("--verbose")
+        let logger = SwiftCommandLog.make(for: "swift-test", verbose: verbose)
         try await SwiftPackage.test(
             parameters: arguments,
             creationLogsPath: creationLogsPath,
-            verbose: arguments.contains(where: { $0 == "--verbose" })
+            verbose: verbose,
+            logger: logger
         )
     }
 }

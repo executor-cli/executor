@@ -1,6 +1,7 @@
 import CommandLineKit
 import ExecutorCore
 import Foundation
+import LoggingKitWrapper
 
 // "trash"
 // "pfetch", "neofetch"
@@ -26,14 +27,16 @@ public enum SwiftPackage: Sendable {
         parameters: [String],
         creationLogsPath: AbsolutePath?,
         fileManager: FileManagerProtocol = FileManager.default,
-        verbose: Bool = false
+        verbose: Bool = false,
+        logger: (any LoggerWrapper)? = nil
     ) async throws {
         try await run(
             "test",
             parameters: parameters,
             creationLogsPath: creationLogsPath,
             fileManager: fileManager,
-            verbose: verbose
+            verbose: verbose,
+            logger: logger
         )
     }
 
@@ -47,14 +50,16 @@ public enum SwiftPackage: Sendable {
         parameters: [String],
         creationLogsPath: AbsolutePath?,
         fileManager: FileManagerProtocol = FileManager.default,
-        verbose: Bool = false
+        verbose: Bool = false,
+        logger: (any LoggerWrapper)? = nil
     ) async throws {
         try await run(
             "build",
             parameters: parameters,
             creationLogsPath: creationLogsPath,
             fileManager: fileManager,
-            verbose: verbose
+            verbose: verbose,
+            logger: logger
         )
     }
 
@@ -63,17 +68,28 @@ public enum SwiftPackage: Sendable {
         parameters: [String],
         creationLogsPath: AbsolutePath?,
         fileManager: FileManagerProtocol,
-        verbose: Bool
+        verbose: Bool,
+        logger: (any LoggerWrapper)?
     ) async throws {
-        // Resolved through PATH: Linux and mise toolchains have no /usr/bin/swift.
-        try await CommandRunner.runLogged(
-            .init("swift", arguments: [subcommand] + parameters),
-            logs: CommandOutputHandlerOutputFile(
-                creationLogsPath: creationLogsPath ?? .currentWorkingDirectory,
-                fileManager: fileManager
-            ),
-            verbose: verbose
-        )
+        if verbose {
+            logger?.debug(for: Self.self, message: "[swift-package] Starting \(subcommand)")
+        }
+        do {
+            // Resolved through PATH: Linux and mise toolchains have no /usr/bin/swift.
+            try await CommandRunner.runLogged(
+                .init("swift", arguments: [subcommand] + parameters),
+                logs: CommandOutputHandlerOutputFile(
+                    creationLogsPath: creationLogsPath ?? .currentWorkingDirectory,
+                    fileManager: fileManager
+                )
+            )
+        } catch {
+            logger?.error(for: Self.self, message: "[swift-package] Failed \(subcommand)")
+            throw error
+        }
+        if verbose {
+            logger?.debug(for: Self.self, message: "[swift-package] Finished \(subcommand)")
+        }
     }
 
     public static func buildService() -> any SwiftBuildService {

@@ -4,12 +4,8 @@ import Foundation
 extension CommandRunner {
     /// Runs `command` and returns its stdout, trimmed of surrounding newlines.
     ///
-    /// - Parameter verbose: Prints the command line before running it.
     /// - Throws: `CommandError.nonZeroExit` carrying stdout, stderr and the exit code.
-    static func output(of command: Command, verbose: Bool = false) async throws -> String {
-        if verbose {
-            print(command.commandLine)
-        }
+    static func output(of command: Command) async throws -> String {
         let result = try await run(command)
         return CommandOutputHandlerString().handleOutput(result.stdout)
     }
@@ -20,18 +16,11 @@ extension CommandRunner {
     /// stderr is printed in full once the command ends, on success too: the Swift compiler writes its
     /// warnings there. On failure the error is rethrown after printing it.
     ///
-    /// - Parameter verbose: Prints the command line before running it.
     /// - Throws: `CommandError.nonZeroExit` carrying stdout, stderr and the exit code.
     static func runLogged(
         _ command: Command,
-        logs: any CommandShellDataHandler,
-        verbose: Bool = false
+        logs: any CommandShellDataHandler
     ) async throws {
-        if verbose {
-            print("execution command:")
-            print(command.commandLine)
-        }
-
         let result: CommandResult
         do {
             result = try await run(command, outputHandler: CommandShellDataHandlerDefault())
@@ -43,12 +32,5 @@ extension CommandRunner {
         }
         FileHandle.standardError.write(result.stderr)
         try logs.handle(result.stdout + result.stderr)
-    }
-}
-
-extension CommandRunner.Command {
-    /// The executable followed by its arguments, space separated.
-    var commandLine: String {
-        ([executable] + arguments).joined(separator: " ")
     }
 }

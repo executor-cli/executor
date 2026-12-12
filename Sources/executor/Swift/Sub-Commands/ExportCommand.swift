@@ -96,14 +96,16 @@ struct ExportCommand: AsyncParsableCommand {
         var verbose: Bool = false
 
         func run() async throws {
+            let logger = SwiftCommandLog.make(for: "swift-export", verbose: verbose)
             let runner = SwiftCliBuildRunner.Factory.makeRunnerDefault(
                 swiftReleaseUseCase: SwiftCliBuildRunner.Factory.makeSwiftReleaseUseCase(
                     platform: options.platform
                 ),
-                archiveService: ArchiveServiceFactory.makeArchiveTarGz(verbose: verbose),
+                archiveService: ArchiveServiceFactory.makeArchiveTarGz(verbose: verbose, logger: logger),
                 printer: PrinterFactory.create(),
                 defaultBundleID: bundleID,
-                verbose: verbose
+                verbose: verbose,
+                logger: logger
             )
 
             let parameters = SwiftCliBuildRunner.Factory.makeOptions(

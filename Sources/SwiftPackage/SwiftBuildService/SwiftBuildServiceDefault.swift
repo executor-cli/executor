@@ -48,8 +48,7 @@ struct SwiftBuildServiceDefault: SwiftBuildService {
             logs: CommandOutputHandlerOutputFile(
                 creationLogsPath: creationLogsPath ?? .currentWorkingDirectory,
                 fileManager: fileManager
-            ),
-            verbose: verbose
+            )
         )
     }
 
@@ -68,8 +67,7 @@ struct SwiftBuildServiceDefault: SwiftBuildService {
         ] + parameters
 
         return try await CommandRunner.output(
-            of: .init("/usr/bin/swift", arguments: arguments),
-            verbose: verbose
+            of: .init("/usr/bin/swift", arguments: arguments)
         )
     }
 }

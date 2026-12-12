@@ -16,6 +16,8 @@ struct SwiftPackageCommandsTests {
         let fixture = try Fixture("SPM/Calculator")
         let result = try fixture.executor(["swift", "build", "-Xswiftc", "-DFIXTURE_BUILD_ERROR"])
         #expect(result.status != 0)
+        #expect(fixture.contents("app.log").contains("[swift-package] Failed build"))
+        #expect(!fixture.fileExists("app-swift-build.log"))
         #expect(
             result.output.contains("cannot convert value of type 'String' to specified type 'Int'"),
             "\(result.output)"
@@ -55,6 +57,21 @@ struct SwiftPackageCommandsTests {
         let junit = fixture.contents("reports/junit.xml")
         #expect(junit.contains(#"tests="5" failures="2""#), "\(junit)")
         #expect(junit.contains("fixture failure"), "\(junit)")
+    }
+
+    @Test
+    func customTestLogIsUsedAlongsideAppDiagnostics() throws {
+        let fixture = try Fixture("SPM/Calculator")
+        try "Test Case 'Calculator.testAdd' passed (0.001 seconds)".write(
+            to: fixture.url("custom.log"), atomically: true, encoding: .utf8
+        )
+        try "[swift-package] Finished test".write(
+            to: fixture.url("app.log"), atomically: true, encoding: .utf8
+        )
+
+        let result = try fixture.executor(["test", "report", "--report-for-type", "swift", "."])
+        #expect(result.status == 0, "\(result.output)")
+        #expect(fixture.contents("junit.xml").contains("testAdd"))
     }
 
     @Test
