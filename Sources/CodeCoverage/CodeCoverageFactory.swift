@@ -26,163 +26,142 @@ public enum CodeCoverageFactory {
         verbose: Bool = false,
         codeCoverageType: CodeCoverageSwiftType = .codecov
     ) async throws {
-        switch codeCoverageType {
+        try await run(
+            currentDirectory: currentDirectory,
+            ignoreFilenameRegex: ignoreFilenameRegex,
+            outputFormat: outputFormat,
+            derivedData: derivedData,
+            codeCoverageType: codeCoverageType,
+            progress: {
+                if verbose {
+                    print("[coverage] \($0)")
+                }
+            }
+        )
+    }
+
+    /// The CLI owns log destinations. Only fixed step names cross this boundary.
+    package static func run(
+        currentDirectory: AbsolutePath,
+        ignoreFilenameRegex: String,
+        outputFormat: String,
+        derivedData: String,
+        codeCoverageType: CodeCoverageSwiftType,
+        progress: (StaticString) -> Void
+    ) async throws {
+        let coverage: Double = switch codeCoverageType {
         case .llvmCov:
             try await runLlvmCov(
                 currentDirectory: currentDirectory,
                 ignoreFilenameRegex: ignoreFilenameRegex,
-                outputFormat: outputFormat,
                 derivedData: derivedData,
-                verbose: verbose
+                progress: progress
             )
         case .codecov:
             try runCodecov(
                 currentDirectory: currentDirectory,
                 ignoreFilenameRegex: ignoreFilenameRegex,
-                outputFormat: outputFormat,
                 derivedData: derivedData,
-                verbose: verbose
+                progress: progress
             )
         case .xcode:
             try await runXcode(
                 currentDirectory: currentDirectory,
                 ignoreFilenameRegex: ignoreFilenameRegex,
-                outputFormat: outputFormat,
                 derivedData: derivedData,
-                verbose: verbose
+                progress: progress
             )
         }
-    }
-
-    static func commandRunnerService(verbose: Bool) throws -> any CommandRunnerService {
-        CommandRunnerServiceXcrun(
-            verbose: verbose
-        )
+        progress("Formatting coverage")
+        CodeCoverageOutputFormatDefault(outputFormat: outputFormat).format(coverage)
     }
 
     static func runLlvmCov(
         currentDirectory: AbsolutePath,
         ignoreFilenameRegex: String,
-        outputFormat: String,
-        derivedData: String = ".build",
-        verbose: Bool = false
-    ) async throws {
+        derivedData: String,
+        progress: (StaticString) -> Void
+    ) async throws -> Double {
         let buildFolder = currentDirectory.appending(component: derivedData)
 
         // if the `arm64-apple-macosx` is selected on debug mode we will no have a test coverage
         // Native build system: one <Package>PackageTests binary. swiftbuild (Swift 6.4+): one bundle per test
         // target.
+        progress("Finding test binaries")
         var executorPackageTests = buildFolder.glob(pattern: "debug/**/*PackageTests")
         if executorPackageTests.isEmpty {
             executorPackageTests = buildFolder.glob(pattern: "debug/*.xctest/Contents/MacOS/*")
-        }
-
-        if verbose {
-            print("list (count: \(executorPackageTests.count)):")
-            executorPackageTests.forEach { print("\t\($0.pathString)") }
         }
 
         guard let executorPackageTest = executorPackageTests.first else {
             throw CodeCoverageError.notFoundXCTest
         }
 
-        if verbose {
-            print("\nselect: \(executorPackageTest.pathString)")
-        }
-
+        progress("Finding profile data")
         let profdataList = buildFolder.glob(pattern: "debug/**/*.profdata")
-
-        if verbose {
-            print("\nprofdata list (count: \(profdataList.count)):")
-            profdataList.forEach { print("\t\($0.pathString)") }
-        }
 
         guard let profdata = profdataList.first else {
             throw CodeCoverageError.notFoundProfData
         }
 
-        if verbose {
-            print("\nselect: \(profdata)")
-        }
-
-        let coverageLinesValue = try await CodeCoverageLLVMCov(
+        progress("Exporting LLVM coverage")
+        return try await CodeCoverageLLVMCov(
             executorPackageTests: executorPackageTest,
             objects: Array(executorPackageTests.dropFirst()),
             instrProfile: profdata,
             ignoreFilenameRegex: ignoreFilenameRegex,
-            commandRunnerService: commandRunnerService(verbose: verbose)
+            commandRunnerService: CommandRunnerServiceXcrun()
         )
         .run()
-
-        let codeCoverageOutputFormat = CodeCoverageOutputFormatDefault(outputFormat: outputFormat)
-        codeCoverageOutputFormat.format(coverageLinesValue)
     }
 
     static func runCodecov(
         currentDirectory: AbsolutePath,
         ignoreFilenameRegex: String,
-        outputFormat: String,
-        derivedData: String = ".build",
-        verbose: Bool = false
-    ) throws {
+        derivedData: String,
+        progress: (StaticString) -> Void
+    ) throws -> Double {
         let buildFolder = currentDirectory.appending(component: derivedData)
 
         // if the `arm64-apple-macosx` is selected on debug mode we will no have a test coverage
+        progress("Finding Codecov report")
         guard let codecovJsonPath = buildFolder.glob(pattern: "debug/codecov/*.json").first else {
             throw CodeCoverageError.notFoundCodeCovJson
         }
 
-        if verbose {
-            print(codecovJsonPath.pathString)
-        }
-
-        let coverageLinesValue = try CodeCoverageCodecov(
+        progress("Reading Codecov data")
+        return try CodeCoverageCodecov(
             currentDirectory: currentDirectory,
             codecovJsonPath: codecovJsonPath,
             ignoreFilenameRegex: ignoreFilenameRegex,
-            verbose: verbose,
             coverageCalculator: CoverageCalculatorDefault()
         )
         .run()
-
-        let codeCoverageOutputFormat = CodeCoverageOutputFormatDefault(outputFormat: outputFormat)
-        codeCoverageOutputFormat.format(coverageLinesValue)
     }
 
     static func runXcode(
         currentDirectory: AbsolutePath,
         ignoreFilenameRegex: String,
-        outputFormat: String,
-        derivedData: String = ".build",
-        verbose: Bool = false
-    ) async throws {
+        derivedData: String,
+        progress: (StaticString) -> Void
+    ) async throws -> Double {
         let buildFolder = currentDirectory.appending(component: derivedData)
 
         // if the `arm64-apple-macosx` is selected on debug mode we will no have a test coverage
+        progress("Finding Xcode test results")
         let xcresultFiles = buildFolder.glob(pattern: "**/Logs/Test*/*.xcresult")
-
-        if verbose {
-            print("list (count: \(xcresultFiles.count)):")
-            xcresultFiles.forEach { print("\t\($0.pathString)") }
-        }
 
         guard let xcresultFile = xcresultFiles.first else {
             throw CodeCoverageError.notFoundXCTest
         }
 
-        if verbose {
-            print("\nselect: \(xcresultFile.pathString)")
-        }
-
-        let coverageLinesValue = try await CodeCoverageXcode(
+        progress("Reading Xcode coverage")
+        return try await CodeCoverageXcode(
             currentDirectory: currentDirectory,
             xcresultFile: xcresultFile,
-            commandRunnerService: commandRunnerService(verbose: verbose),
+            commandRunnerService: CommandRunnerServiceXcrun(),
             ignoreFilenameRegex: ignoreFilenameRegex
         )
         .run()
-
-        let codeCoverageOutputFormat = CodeCoverageOutputFormatDefault(outputFormat: outputFormat)
-        codeCoverageOutputFormat.format(coverageLinesValue)
     }
 }

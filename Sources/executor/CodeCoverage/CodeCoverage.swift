@@ -78,14 +78,20 @@ private struct SwiftCodeCoverage: AsyncParsableCommand {
     var verbose: Bool = false
 
     func run() async throws {
-        try await CodeCoverageFactory.run(
-            currentDirectory: options.currentDirectory,
-            ignoreFilenameRegex: options.ignoreFilenameRegex,
-            outputFormat: options.outputFormatter,
-            derivedData: options.derivedData,
-            verbose: verbose,
-            codeCoverageType: options.type
-        )
+        let log = ReportLog(component: "coverage", verbose: verbose)
+        do {
+            try await CodeCoverageFactory.run(
+                currentDirectory: options.currentDirectory,
+                ignoreFilenameRegex: options.ignoreFilenameRegex,
+                outputFormat: options.outputFormatter,
+                derivedData: options.derivedData,
+                codeCoverageType: options.type,
+                progress: log.progress
+            )
+            log.progress("Coverage complete")
+        } catch {
+            throw log.failure()
+        }
     }
 }
 

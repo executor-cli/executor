@@ -1,15 +1,11 @@
 import ArgumentParser
+import CommandLineKit
 import Files
 import Foundation
 import TestReport
 
 extension TestReportFormat: ExpressibleByArgument {}
 extension TestReportType: ExpressibleByArgument {}
-
-enum ParseError: Error {
-    case argumentError
-    case cantUseOnLinux
-}
 
 struct Reportings: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
@@ -73,67 +69,46 @@ struct Reportings: AsyncParsableCommand {
     )
     var screenshotPath: String?
 
+    @Flag(help: "Show report generation steps on stderr.")
+    var verbose = false
+
     func run() async throws {
-        switch (format, reportForType) {
-        case (.junit, .xcode):
-            let xcresults = try reportPath.extractDerivedDataPath()
-            guard !xcresults.isEmpty else {
-                throw ParseError.argumentError
-            }
-
-            for (offset, xcresult) in xcresults.enumerated() {
-                try outputJUnitXML(
-                    for: xcresult,
-                    fileName: name.createFileName(
-                        position: offset
-                    )
-                )
-            }
-        case (.junit, .swift):
-            // log.log is what `executor swift test` writes; other .log files (app.log, ...) hold no results.
-            let swiftTestLog = URL(fileURLWithPath: reportPath).appending(path: "log.log").path
-            try outputJUnitXMLSwift(
-                for: FileManager.default.fileExists(atPath: swiftTestLog) ? swiftTestLog : reportPath
-                    .extractLogPath(),
-                fileName: name
-            )
-        }
-    }
-
-    private func outputJUnitXML(
-        for xcresult: String,
-        fileName: String
-    ) throws {
+        let log = ReportLog(component: "test-report", verbose: verbose)
+        let generator = JUnitReportGenerator(progress: log.progress)
+        do {
+            switch (format, reportForType) {
+            case (.junit, .xcode):
 #if os(Linux)
-        throw ParseError.cantUseOnLinux
+                log.progress("Reading Xcode test results (requires macOS)")
+                throw ExitCode.failure
 #else
-
-        guard let junitXML = JunitXML(
-            with: URL(fileURLWithPath: xcresult),
-            projectRoot: projectRoot,
-            screenshotRoot: screenshotPath
-        ) else {
-            throw ParseError.argumentError
-        }
-
-        try writeTo(folder: outputPath, filename: fileName, stdOut: junitXML)
+                log.progress("Finding Xcode test results")
+                let xcresults = try reportPath.extractDerivedDataPath()
+                for (offset, xcresult) in xcresults.enumerated() {
+                    let data = try generator.xcode(
+                        result: URL(fileURLWithPath: xcresult),
+                        projectRoot: projectRoot,
+                        screenshotRoot: screenshotPath
+                    )
+                    try write(data, filename: name.createFileName(position: offset), log: log)
+                }
 #endif
+            case (.junit, .swift):
+                log.progress("Finding Swift test log")
+                let preferred = URL(fileURLWithPath: reportPath).appending(path: "log.log").path
+                let path = try FileManager.default.fileExists(atPath: preferred) ? preferred : reportPath
+                    .extractLogPath()
+                let data = try generator.swift(log: path)
+                try write(data, filename: name, log: log)
+            }
+            log.progress("Report complete")
+        } catch {
+            throw log.failure()
+        }
     }
 
-    private func outputJUnitXMLSwift(
-        for log: String,
-        fileName: String
-    ) throws {
-        let contentLog = try Files.File(path: log).readAsString(encodedAs: .utf8)
-        let junitXML = try JunitXMLSwift(input: contentLog)
-        try writeTo(folder: outputPath, filename: fileName, stdOut: junitXML)
-    }
-
-    private func writeTo(folder: String, filename: String, stdOut: XmlSerializable) throws {
-        try Folder(path: folder)
-            .createFile(
-                at: filename,
-                contents: Data("\(stdOut.xmlString)\n".utf8)
-            )
+    private func write(_ data: Data, filename: String, log: ReportLog) throws {
+        log.progress("Writing JUnit report")
+        try Folder(path: outputPath).createFile(at: filename, contents: data)
     }
 }

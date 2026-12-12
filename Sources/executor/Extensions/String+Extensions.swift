@@ -43,7 +43,7 @@ extension String {
 
             let resultLog = derivedDataFolder
                 .files
-                .filter { $0.extension == `extension` }
+                .filter { $0.extension == `extension` && $0.name != "app.log" }
 
             guard let lastLog = resultLog.map(\.path).last else {
                 throw ExecutorError("No log file found")

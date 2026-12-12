@@ -2,14 +2,14 @@
 
 ## Overview
 
-The command line to report testing `test report`
+Use `executor test report --verbose` to trace discovery, conversion and writing on stderr. The command appends step names to `app.log` when writable. It omits paths and test contents from diagnostics.
 
 ## Description
 
 ```bash
 OVERVIEW: A reporting tool used to extract some useful data.
 
-USAGE: executor test report [--report-for-type <report-for-type>] <report-path> [--format <format>] [--project-root <project-root>] [--output-path <output-path>] [--name <name>] [--screenshot-path <screenshot-path>]
+USAGE: executor test report [--report-for-type <report-for-type>] <report-path> [--format <format>] [--project-root <project-root>] [--output-path <output-path>] [--name <name>] [--screenshot-path <screenshot-path>] [--verbose]
 
 ARGUMENTS:
   <report-path>           The path folder for DerivedData to find the .xcresult file.
@@ -30,5 +30,6 @@ OPTIONS:
   -s, --screenshot-path <screenshot-path>
                           The screenshot path, if it is empty the screenshot will be saved
                           inside in project root path
+  --verbose               Show report generation steps on stderr.
   -h, --help              Show help information.
 ```

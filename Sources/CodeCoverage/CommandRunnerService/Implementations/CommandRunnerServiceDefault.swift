@@ -3,8 +3,6 @@ import ExecutorCore
 import Foundation
 
 struct CommandRunnerServiceXcrun: CommandRunnerService {
-    let verbose: Bool
-
     func xccov(_ xcresultFile: AbsolutePath) async throws -> XcodeBuildCoverage {
         let xccov = try await findTool("xccov")
 
@@ -34,9 +32,6 @@ struct CommandRunnerServiceXcrun: CommandRunnerService {
                 "--format=text"
             ]
         )
-        if verbose {
-            print(([command.executable] + command.arguments).joined(separator: " "))
-        }
 
         return try await decode(SwiftCoverageReport.self, from: command)
     }
