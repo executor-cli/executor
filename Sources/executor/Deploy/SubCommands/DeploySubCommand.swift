@@ -181,7 +181,7 @@ enum Deploy {
                 )
             }
 
-            let factory = try DeployKitFactory.makeDeploy(
+            let factory = try await DeployKitFactory.makeDeploy(
                 deployOperation: deployOperation,
                 appleAPITokenOperation: appleAPITokenOperation,
                 archiveServices: XcodeBuildServicesFactory.makeXcodeCommandForArchive(
@@ -191,14 +191,7 @@ enum Deploy {
                 version: AgvToolOperationFactory.makeOperation(
                     verbose: options.verbose
                 ),
-                sentryOperation: SentryOperationFactory.make(
-                    projectID: options.sentryOptions.sentryProjectID,
-                    authToken: options.sentryOptions.sentryAuthToken ?? SentryOperationEnvironmentVariables
-                        .sentryAuthToken,
-                    organizationID: options.sentryOptions
-                        .sentryOrganizationID ?? SentryOperationEnvironmentVariables.sentryOrganization,
-                    verbose: options.verbose
-                ),
+                sentryOperation: options.sentryOptions.makeOperation(verbose: options.verbose),
                 verbose: options.verbose
             )
 
@@ -269,7 +262,7 @@ enum Deploy {
                     )
                 }
 
-                let factory = try DeployKitFactory.makeNotarize(
+                let factory = try await DeployKitFactory.makeNotarize(
                     deployOperation: NotaryToolOperationFactory.make(
                         verbose: options.verbose
                     ),
@@ -281,15 +274,7 @@ enum Deploy {
                     version: AgvToolOperationFactory.makeOperation(
                         verbose: options.verbose
                     ),
-                    sentryOperation: SentryOperationFactory.make(
-                        projectID: options.sentryOptions.sentryProjectID,
-                        authToken: options.sentryOptions
-                            .sentryAuthToken ?? SentryOperationEnvironmentVariables
-                            .sentryAuthToken,
-                        organizationID: options.sentryOptions
-                            .sentryOrganizationID ?? SentryOperationEnvironmentVariables.sentryOrganization,
-                        verbose: options.verbose
-                    ),
+                    sentryOperation: options.sentryOptions.makeOperation(verbose: options.verbose),
                     verbose: options.verbose
                 )
 

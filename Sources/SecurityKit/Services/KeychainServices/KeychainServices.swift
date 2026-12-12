@@ -118,7 +118,8 @@ public protocol KeychainServices: Sendable {
 
     func setDefaultKeychain(name: String, domain: KeychainDomain) async throws
 
-    func setDefaultLoginKeychain() async throws
+    /// Read the configured login keychain, which can differ from the user default.
+    func loginKeychain() async throws -> AbsolutePath
 
     func addKeychain(
         name: String,

@@ -2,6 +2,8 @@
 
 ## Overview
 
+For the S3 setup, signing workflow and Makefile, see <doc:deploy-ios>.
+
 This command line is used to install certificates and provisioning profiles from a remote storage.
 
 It will:

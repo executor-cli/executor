@@ -2,11 +2,13 @@
 
 ## Overview
 
+For the S3 setup, signing workflow and Makefile, see <doc:deploy-ios>.
+
 This command line is used to deploy a project to the App Store.
 
 It will:
-- Increment the build number
-- Increment the marketing version
+- Set the build number
+- Set the marketing version
 - Archive the project into xcarchive file
 - Export the archive into ipa or pkg file
 - Upload the archive to the App Store using altool
@@ -15,8 +17,8 @@ It will:
 
 ## Environment variables
 
-- `FASTLANE_API_TOKEN_JSON`: The Fastlane API token or the apple api token, this will create a `fastlane.json` file in the current directory.
-- `SENTRY_ORGANIZATION_ID`: The Sentry organization ID
+- `FASTLANE_API_TOKEN_JSON`: Fastlane JSON used when there is no local `fastlane.json`.
+- `SENTRY_ORGANIZATION`: The Sentry organization ID
 - `SENTRY_AUTH_TOKEN`: The Sentry auth token
 
 Example of `fastlane.json` file:
@@ -31,12 +33,12 @@ Example of `fastlane.json` file:
 }
 ```
 
-If `FASTLANE_API_TOKEN_JSON` is not set, the cli will check if fastlane.json file is available in the current directory.
+If a Sentry project is configured and `sentry-cli` is missing, Executor logs an INFO message to the terminal and `app.log` and skips Sentry. Errors from an installed CLI still propagate.
 
 ## Description
 
 ```bash
-USAGE: executor deploy run <build-number> <tag> --scheme <scheme> [--platform <platform>] [--archive-path <archive-path>] [--export-archive-path <export-archive-path>] [--export-options-plist <export-options-plist>] [--sentry-project-id <sentry-project-id>] [--sentry-organization-id <sentry-organization-id>] [--sentry-auth-token <sentry-auth-token>] [--verbose]
+USAGE: executor deploy run <build-number> <tag> --scheme <scheme> [--platform <platform>] [--archive-path <archive-path>] [--export-archive-path <export-archive-path>] [--export-options-plist <export-options-plist>] [--keychain <name>] [--sentry-project-id <sentry-project-id>] [--sentry-organization-id <sentry-organization-id>] [--sentry-auth-token <sentry-auth-token>] [--verbose]
 
 ARGUMENTS:
   <build-number>          The build number to deploy. This value is used to display the version on the Apple Connect

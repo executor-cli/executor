@@ -58,10 +58,33 @@ extension KeychainServices {
         try await listKeychains(for: .user).map { try AbsolutePath(validating: $0) }
     }
 
-    func registerBuildKeychain(_ target: AbsolutePath, original: [AbsolutePath]) async throws {
-        let updated = BuildKeychain.prepending(target, to: original)
+    func validateDisposableKeychain(_ target: AbsolutePath, name: String) async throws {
+        try BuildKeychain.validateDestination(target)
+        let current = try await defaultKeychain(keychainDomain: .user, specifiedKeychains: nil, folder: nil)
+        guard !BuildKeychain.samePath(target, current),
+              try await !BuildKeychain.samePath(target, loginKeychain())
+        else { throw SecurityError.cannotDeleteDefaultKeychain(name: name) }
+    }
+
+    /// Edit only the target's position. Never write back the list read before a build.
+    private func positionKeychain(_ target: AbsolutePath, at index: Int?) async throws {
+        let current = try await userSearchList()
+        var updated = current.filter { !BuildKeychain.samePath($0, target) }
+        if let index {
+            updated.insert(target, at: min(index, updated.count))
+        }
+        guard updated != current else { return }
+
         try await setSearchList(updated, domain: .user)
         guard try await userSearchList() == updated else { throw SecurityError.invalidKeychainSearchList }
+    }
+
+    func registerBuildKeychain(_ target: AbsolutePath) async throws {
+        try await positionKeychain(target, at: 0)
+    }
+
+    func removeFromSearchList(_ target: AbsolutePath) async throws {
+        try await positionKeychain(target, at: nil)
     }
 
     /// Keep a caller-owned keychain available throughout archive and export.
@@ -75,23 +98,27 @@ extension KeychainServices {
 
         let target = keychainPath(name: name)
         try BuildKeychain.validateDestination(target)
+        guard try await !BuildKeychain.samePath(target, loginKeychain()) else {
+            throw SecurityError.invalidBuildKeychain
+        }
+
         try await unlockKeychain(name: name, using: password)
         guard try await !listSigningIdentities(in: target).valid.isEmpty else {
             throw SecurityError.noValidSigningIdentity
         }
 
-        let original = try await userSearchList()
-        if BuildKeychain.prepending(target, to: original) == original {
+        let index = try await userSearchList().firstIndex { BuildKeychain.samePath($0, target) }
+        if index == 0 {
             try await operation(target)
             return
         }
         do {
-            try await registerBuildKeychain(target, original: original)
+            try await registerBuildKeychain(target)
             try await operation(target)
         } catch {
-            try await setSearchList(original, domain: .user)
+            try await positionKeychain(target, at: index)
             throw error
         }
-        try await setSearchList(original, domain: .user)
+        try await positionKeychain(target, at: index)
     }
 }

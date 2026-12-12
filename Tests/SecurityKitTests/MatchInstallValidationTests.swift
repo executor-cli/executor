@@ -8,6 +8,7 @@ struct MatchInstallValidationTests {
         case success
         case existing
         case customDefault
+        case renamedLogin
         case failedDelete
         case failedCreate
         case failedRegistration
@@ -42,11 +43,13 @@ struct MatchInstallValidationTests {
         let cert = Data([1])
         let other = Data([2])
         let identity = Identity(index: 1, hash: "ABC", name: "Distribution")
-        keychain.existsReturnValue = [.existing, .customDefault, .failedDelete].contains(scenario)
+        keychain.existsReturnValue = [.existing, .customDefault, .renamedLogin, .failedDelete]
+            .contains(scenario)
         keychain.keychainPathReturnValue = root.appending(component: "fixture.keychain-db")
         let target = keychain.keychainPathReturnValue
         let original = ["custom keychain", "login"].map { root.appending(component: $0 + ".keychain-db") }
         keychain.defaultKeychainReturnValue = scenario == .customDefault ? target : original[0]
+        keychain.loginKeychainReturnValue = scenario == .renamedLogin ? target : original[1]
         keychain.createKeychainReturnValue = target
         let initial = scenario == .existing ? [original[0], target, original[1]] : original
         keychain.listKeychainsForReturnValue = initial.map(\.pathString)
@@ -110,8 +113,8 @@ struct MatchInstallValidationTests {
             #expect(keychain.setSearchListReceivedArguments?.keychains == [target] + original)
             #expect(keychain.createKeychainCallsCount == 1)
             #expect(keychain.deleteKeychainReceivedInvocations == (scenario == .existing ? ["fixture"] : []))
-        case .customDefault, .failedCreate, .failedDelete:
-            let expected: SecurityError = scenario == .customDefault
+        case .customDefault, .renamedLogin, .failedCreate, .failedDelete:
+            let expected: SecurityError = [.customDefault, .renamedLogin].contains(scenario)
                 ? .cannotDeleteDefaultKeychain(name: "fixture") : .emptyFile
             await #expect(throws: expected) { try await run() }
             #expect(keychain.createKeychainCallsCount == (scenario == .failedCreate ? 1 : 0))
@@ -121,7 +124,7 @@ struct MatchInstallValidationTests {
         case .failedRegistration:
             await #expect(throws: SecurityError.invalidKeychainSearchList) { try await run() }
             #expect(keychain.deleteKeychainCallsCount == 1)
-            #expect(keychain.setSearchListReceivedArguments?.keychains == original)
+            #expect(keychain.listKeychainsForReturnValue == original.map(\.pathString))
         case .basicOnly, .unexpectedIdentity:
             await #expect(throws: SecurityError.noValidSigningIdentity) { try await run() }
             #expect(keychain.importP12CallsCount == 1)

@@ -12,7 +12,7 @@ struct XcodeBuildOutputTests {
         _ fixture: Fixture,
         options: [String] = [],
         buildSettings: [String] = [buildError],
-        environment: [String: String?] = [:]
+        environment: [String: String?] = ["GITHUB_ACTIONS": nil, "GITLAB_CI": nil, "NO_COLOR": nil]
     ) throws -> CommandResult {
         try fixture.executor(
             [
@@ -71,6 +71,18 @@ struct XcodeBuildOutputTests {
         let fixture = try Fixture("Xcode/Calculator")
         let result = try build(fixture, environment: ["GITHUB_ACTIONS": nil])
         #expect(!result.output.contains("\u{1B}["), "ANSI escape codes in a non-terminal output")
+    }
+
+    @Test
+    func quietKeepsTheErrorAndDropsTheNoise() throws {
+        let fixture = try Fixture("Xcode/Calculator")
+        let full = try build(fixture)
+        let quiet = try build(fixture, options: ["--quiet"])
+        #expect(quiet.output.contains(Self.errorMessage), "\(quiet.output)")
+        #expect(
+            quiet.output.count < full.output.count / 2,
+            "quiet: \(quiet.output.count), full: \(full.output.count)"
+        )
     }
 
     @Test

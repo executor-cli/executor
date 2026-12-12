@@ -411,21 +411,9 @@ final class KeychainServicesMock: KeychainServices, @unchecked Sendable {
         }
     }
 
-    // MARK: - setDefaultLoginKeychain
-
-    var setDefaultLoginKeychainCallsCount = 0
-    var setDefaultLoginKeychainThrowableError: Error?
-    var setDefaultLoginKeychainClosure: (() throws -> Void)?
-
-    func setDefaultLoginKeychain() throws {
-        setDefaultLoginKeychainCallsCount += 1
-        if let closure = setDefaultLoginKeychainClosure {
-            try closure()
-            return
-        }
-        if let error = setDefaultLoginKeychainThrowableError {
-            throw error
-        }
+    var loginKeychainReturnValue: AbsolutePath = .root
+    func loginKeychain() throws -> AbsolutePath {
+        loginKeychainReturnValue
     }
 
     // MARK: - addKeychain
