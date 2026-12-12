@@ -74,7 +74,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         let arguments = [
             "set-keychain-settings",
             "-t", "\(timeout)",
-            "-l", keychainPath.pathString
+            "-l", "-u", keychainPath.pathString
         ]
 
         let result = try await securityCommand.runSecurityReturnString(using: arguments)
@@ -101,20 +101,16 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
     }
 
     func deleteKeychain(name: String) async throws {
-        // Safety: never delete the user's default keychain (typically the login
-        // keychain). macOS `security delete-keychain` will gladly destroy it,
-        // which would wipe credentials shared with the rest of the system.
         if try isDefaultKeychain(name: name) {
-            logger.error(
-                for: Self.self,
-                message: "Refusing to delete default keychain \"\(name)\""
-            )
+            throw SecurityError.cannotDeleteDefaultKeychain(name: name)
+        }
+        let keychainPath = try keychainPath(name: BuildKeychain.name(name))
+        try BuildKeychain.validateDestination(keychainPath)
+        let current = try await defaultKeychain(keychainDomain: .user, specifiedKeychains: nil, folder: nil)
+        guard !BuildKeychain.samePath(keychainPath, current) else {
             throw SecurityError.cannotDeleteDefaultKeychain(name: name)
         }
 
-        let keychainPath = keychainsDirectory.appending(
-            component: formatKeychain(name: name)
-        )
         logger.debug(for: Self.self, message: "Removing Keychain \(keychainPath)")
 
         let arguments = [
@@ -130,16 +126,9 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
                 for: Self.self,
                 message: "Removed Keychain: \(formatKeychain(name: name)) at: \(keychainPath)"
             )
-
-        try await setDefaultLoginKeychain()
     }
 
     func isDefaultKeychain(name: String) throws -> Bool {
-        // The macOS "login" keychain is always named "login" — hardcoded by the OS.
-        // A dynamic `security default-keychain -d user` query is unreliable on CI:
-        // macOS can silently promote a freshly-created build keychain to the system
-        // default, causing the next run to skip delete+recreate and accumulate stale
-        // certificates.
         name.lowercased() == .defaultKeychainName
     }
 
@@ -157,9 +146,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
             let keychains = specifiedKeychains.map {
                 keychainFolder.appending(component: formatKeychain(name: $0))
             }
-            arguments.append(
-                contentsOf: keychains.flatMap { ["-s", $0.pathString] }
-            )
+            arguments += ["-s"] + keychains.map(\.pathString)
         }
         logger.debug(for: Self.self, message: "Listing Keychains for domain: \(keychainDomain.rawValue)")
         let result = try await securityCommand.runSecurityReturnStrings(
@@ -170,10 +157,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         }
         logger.info(for: Self.self, message: "Listed Keychains for domain: \(keychainDomain.rawValue)")
 
-        return result.map {
-            $0.trimmingCharacters(in: .whitespacesAndNewlines)
-                .replacingOccurrences(of: "\"", with: "")
-        }
+        return try result.map { try BuildKeychain.parse($0).pathString }
     }
 
     func defaultKeychain(
@@ -199,10 +183,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
             using: arguments
         )
         logger.info(for: Self.self, message: "Default Keychains for domain: \(keychainDomain.rawValue)")
-        return try AbsolutePath(
-            validating: result.trimmingCharacters(in: .whitespacesAndNewlines)
-                .replacingOccurrences(of: "\"", with: "")
-        )
+        return try BuildKeychain.parse(result)
     }
 
     func setDefaultLoginKeychain() async throws {
@@ -410,26 +391,11 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         into domain: KeychainDomain,
         folder: AbsolutePath?
     ) async throws {
-        var arguments = [
-            "list-keychains",
-            "-d", domain.rawValue
-        ]
-        guard !name.isEmpty else {
-            logger.error(for: Self.self, message: "The keychain name is empty")
-            throw SecurityFailure.emptyKeychainName()
-        }
+        guard !name.isEmpty else { throw SecurityFailure.emptyKeychainName() }
 
-        var specifiedKeychains = try await listKeychains(for: domain)
-        let keychainFolder = folder ?? keychainsDirectory
-        let keychainPath = keychainFolder.appending(component: formatKeychain(name: name))
-        specifiedKeychains.insert(keychainPath.pathString, at: 0)
-        arguments += ["-s"] + specifiedKeychains
-
-        let result = try await securityCommand.runSecurityReturnStrings(using: arguments)
-
-        for keychain in result {
-            logger.info(for: Self.self, message: "--> \(keychain)")
-        }
+        let target = (folder ?? keychainsDirectory).appending(component: formatKeychain(name: name))
+        let paths = try await listKeychains(for: domain).map { try AbsolutePath(validating: $0) }
+        try await setSearchList(BuildKeychain.prepending(target, to: paths), domain: domain)
     }
 
     private func runDeleteCommand(
@@ -564,7 +530,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         result.forEach {
             logger.debug(for: Self.self, message: "--> Keychain: \($0)")
         }
-        return result
+        return try result.map { try BuildKeychain.parse($0).pathString }
     }
 }
 

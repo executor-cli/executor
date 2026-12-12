@@ -70,6 +70,10 @@ final class XcodeBuildRunnerConfiguringMock: XcodeBuildRunnerConfiguring, @unche
         self
     }
 
+    func setSigningKeychain(_ keychain: AbsolutePath?) -> Self {
+        self
+    }
+
     func setDerivedData(parameters: XcodeBuildParameters) -> Self {
         self
     }

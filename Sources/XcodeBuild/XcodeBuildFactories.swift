@@ -344,8 +344,10 @@ public enum XcodeBuildServicesFactory {
 
     /// Creates a build service for archiving operations.
     /// - Returns: An `XcodeBuildServices` implementation for archiving.
-    public static func makeXcodeCommandForArchive() -> XcodeBuildServices {
-        XcodeBuildServicesArchive()
+    public static func makeXcodeCommandForArchive(
+        signingKeychainPath: AbsolutePath? = nil
+    ) -> XcodeBuildServices {
+        XcodeBuildServicesArchive(signingKeychainPath: signingKeychainPath)
     }
 
     /// Creates a build service for exporting archives.

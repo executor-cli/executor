@@ -5,6 +5,12 @@ import Foundation
 import Path
 
 struct XcodeBuildServicesArchive: XcodeBuildServices {
+    let signingKeychainPath: AbsolutePath?
+
+    init(signingKeychainPath: AbsolutePath? = nil) {
+        self.signingKeychainPath = signingKeychainPath
+    }
+
     func build(
         forType type: XcodeBuildType,
         parameters: XcodeBuildParameters,
@@ -33,6 +39,7 @@ struct XcodeBuildServicesArchive: XcodeBuildServices {
                 .skipMacroValidation(parameters: parameters)
                 .skipPackagePluginValidation(parameters: parameters)
                 .setVerbose(verbose)
+                .setSigningKeychain(signingKeychainPath)
 
             try commandArguments.append(configurator.build())
         }

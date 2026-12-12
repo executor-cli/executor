@@ -6,6 +6,11 @@ import Testing
 struct MatchInstallValidationTests {
     enum Scenario: CaseIterable {
         case success
+        case existing
+        case customDefault
+        case failedDelete
+        case failedCreate
+        case failedRegistration
         case missingP12
         case wrongPassword
         case invalidCMS
@@ -37,8 +42,29 @@ struct MatchInstallValidationTests {
         let cert = Data([1])
         let other = Data([2])
         let identity = Identity(index: 1, hash: "ABC", name: "Distribution")
-        keychain.existsReturnValue = false
+        keychain.existsReturnValue = [.existing, .customDefault, .failedDelete].contains(scenario)
         keychain.keychainPathReturnValue = root.appending(component: "fixture.keychain-db")
+        let target = keychain.keychainPathReturnValue
+        let original = ["custom keychain", "login"].map { root.appending(component: $0 + ".keychain-db") }
+        keychain.defaultKeychainReturnValue = scenario == .customDefault ? target : original[0]
+        keychain.createKeychainReturnValue = target
+        let initial = scenario == .existing ? [original[0], target, original[1]] : original
+        keychain.listKeychainsForReturnValue = initial.map(\.pathString)
+        if scenario == .failedDelete {
+            keychain.deleteKeychainThrowableError = SecurityError.emptyFile
+        }
+        if scenario == .failedCreate {
+            keychain.createKeychainThrowableError = SecurityError.emptyFile
+        }
+        keychain.setSearchListClosure = { [weak keychain] paths, _ in
+            if paths.first == target {
+                #expect(try Data(contentsOf: installed.path) == Data("new".utf8))
+                if scenario == .failedRegistration {
+                    throw SecurityError.invalidKeychainSearchList
+                }
+            }
+            keychain?.listKeychainsForReturnValue = paths.map(\.pathString)
+        }
         keychain.listCertificatesReturnValue = IdentityListing(valid: [identity])
         keychain.signingIdentities = scenario == .basicOnly ? .empty : IdentityListing(valid: [identity])
         keychain.certificatesBySHA1ReturnValue = ["ABC": scenario == .unexpectedIdentity ? other : cert]
@@ -77,10 +103,25 @@ struct MatchInstallValidationTests {
         }
 
         switch scenario {
-        case .success:
+        case .success, .existing:
             try await run()
             #expect(keychain.setKeyPartitionListForAppleToolsCallsCount == 1)
             #expect(source.fetchProfilesCallsCount == 1)
+            #expect(keychain.setSearchListReceivedArguments?.keychains == [target] + original)
+            #expect(keychain.createKeychainCallsCount == 1)
+            #expect(keychain.deleteKeychainReceivedInvocations == (scenario == .existing ? ["fixture"] : []))
+        case .customDefault, .failedCreate, .failedDelete:
+            let expected: SecurityError = scenario == .customDefault
+                ? .cannotDeleteDefaultKeychain(name: "fixture") : .emptyFile
+            await #expect(throws: expected) { try await run() }
+            #expect(keychain.createKeychainCallsCount == (scenario == .failedCreate ? 1 : 0))
+            #expect(keychain.deleteKeychainCallsCount == 0)
+            #expect(keychain.setSearchListCallsCount == 0)
+            #expect(keychain.importP12CallsCount == 0)
+        case .failedRegistration:
+            await #expect(throws: SecurityError.invalidKeychainSearchList) { try await run() }
+            #expect(keychain.deleteKeychainCallsCount == 1)
+            #expect(keychain.setSearchListReceivedArguments?.keychains == original)
         case .basicOnly, .unexpectedIdentity:
             await #expect(throws: SecurityError.noValidSigningIdentity) { try await run() }
             #expect(keychain.importP12CallsCount == 1)
@@ -95,10 +136,11 @@ struct MatchInstallValidationTests {
             #expect(keychain.importP12CallsCount == 0)
         }
 
+        #expect(keychain.setDefaultKeychainCallsCount == 0)
         #expect(source.fetchCertificatesCallsCount == 1)
         let staging = try #require(source.fetchCertificatesReceivedArguments?.directory)
         #expect(!FileManager.default.fileExists(atPath: staging.pathString))
         #expect(try Data(contentsOf: installed.path) ==
-            Data((scenario == .success ? "new" : "original").utf8))
+            Data(([.success, .existing].contains(scenario) ? "new" : "original").utf8))
     }
 }

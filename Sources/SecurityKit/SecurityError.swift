@@ -14,6 +14,8 @@ public enum SecurityError: Error, Equatable, Sendable {
     case invalidBase64PrivateKey
     case appStoreConnectFetchFailed(reason: String)
     case appleDeveloperAPIUnsupportedOnPlatform
+    case invalidBuildKeychain
+    case invalidKeychainSearchList
     case keychainNotFound(name: String)
     case cannotDeleteDefaultKeychain(name: String)
     case noopMatchSourceInvoked
@@ -29,6 +31,10 @@ public enum SecurityError: Error, Equatable, Sendable {
 extension SecurityError: LocalizedError {
     public var errorDescription: String? {
         switch self {
+        case .invalidBuildKeychain:
+            "Specify --keychain with a dedicated name, excluding login, paths and keychain extensions."
+        case .invalidKeychainSearchList:
+            "Could not safely read or verify the user keychain search list."
         case let .keychainNotFound(name):
             "Keychain \"\(name)\" does not exist. Create it first with `executor security keychain create \(name) --password <pw>`."
         case let .cannotDeleteDefaultKeychain(name):

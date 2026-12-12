@@ -130,7 +130,7 @@ struct KeychainServicesDefaultTests {
         #expect(command.runSecurityReturnStringUsingReceivedInvocations.first == [
             "set-keychain-settings",
             "-t", "3600",
-            "-l", "/tmp/keychains-fixture/Build.keychain-db"
+            "-l", "-u", "/tmp/keychains-fixture/Build.keychain-db"
         ])
     }
 
@@ -181,13 +181,18 @@ struct KeychainServicesDefaultTests {
         let sut = makeSUT(keychainsDirectory: directory, securityCommand: command)
 
         // WHEN
+        command.runSecurityReturnStringUsingReturnValue = "/tmp/keychains-fixture/Custom.keychain-db"
         try await sut.deleteKeychain(name: "Build")
 
         // THEN
-        #expect(command.runSecurityReturnStringUsingReceivedInvocations.first == [
-            "delete-keychain",
-            "/tmp/keychains-fixture/Build.keychain-db"
+        #expect(command.runSecurityReturnStringUsingReceivedInvocations == [
+            ["default-keychain", "-d", "user"],
+            ["delete-keychain", "/tmp/keychains-fixture/Build.keychain-db"]
         ])
+        #expect(command.runSecurityReturnStringsUsingCallsCount == 0)
+        await #expect(throws: SecurityError.cannotDeleteDefaultKeychain(name: "Custom")) {
+            try await sut.deleteKeychain(name: "Custom")
+        }
     }
 
     // MARK: - setDefaultKeychain / setSearchList
@@ -487,8 +492,8 @@ struct KeychainServicesDefaultTests {
         ])
     }
 
-    @Test("given_specifiedKeychains_when_listKeychain_then_appends_dash_s_per_keychain_path")
-    func listKeychain_withSpecified_appendsDashSPerKeychain() async throws {
+    @Test("given_specifiedKeychains_when_listKeychain_then_uses_one_dash_s")
+    func listKeychain_withSpecified_usesOneDashS() async throws {
         // GIVEN
         let command = SecurityCommandMock()
         let directory = try AbsolutePath(validating: "/tmp/keychains-fixture")
@@ -506,7 +511,7 @@ struct KeychainServicesDefaultTests {
             "list-keychains",
             "-d", "user",
             "-s", "/tmp/keychains-fixture/Build.keychain-db",
-            "-s", "/tmp/keychains-fixture/Another.keychain-db"
+            "/tmp/keychains-fixture/Another.keychain-db"
         ])
     }
 
@@ -570,14 +575,14 @@ struct KeychainServicesDefaultTests {
     func listKeychains_passesExpectedArgs() async throws {
         // GIVEN
         let command = SecurityCommandMock()
-        command.runSecurityReturnStringsUsingReturnValue = ["a", "b"]
+        command.runSecurityReturnStringsUsingReturnValue = ["    \"/a b\"", "/c"]
         let sut = makeSUT(securityCommand: command)
 
         // WHEN
         let result = try await sut.listKeychains(for: .system)
 
         // THEN
-        #expect(result == ["a", "b"])
+        #expect(result == ["/a b", "/c"])
         #expect(command.runSecurityReturnStringsUsingReceivedInvocations.first == [
             "list-keychains",
             "-d", "system"
