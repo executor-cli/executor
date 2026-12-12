@@ -4,7 +4,6 @@ import DeployKit
 import DestinationDevices
 import ExecutorCore
 import Foundation
-import LoggingKitWrapper
 import SecurityKit
 import SwiftPackage
 import XcodeBuild
@@ -146,33 +145,19 @@ enum Deploy {
         @OptionGroup
         var options: Options
 
-        @Option(
-            name: [.customLong("keychain")],
-            help: ArgumentHelp(
-                "Name (without `.keychain-db`) of an existing keychain that holds the signing certs.",
-                discussion: """
-                When set, the keychain is unlocked and prepended to the user search list for the \
-                duration of the deploy, then the original search list is restored. Use this when \
-                certs were previously installed via `executor security match install --keychain <name>`. \
-                When omitted, the deploy behaves exactly as before (uses the default keychain).
-                """
-            )
-        )
-        var keychain: String?
-
-        @Option(
-            name: [.customLong("keychain-password")],
-            help: """
-            Password for the keychain specified by --keychain. When omitted, falls back to the \
-            KEY_PASSWORD environment variable. Required (via flag or env var) when --keychain is set.
-            """
-        )
-        var keychainPassword: String?
+        @OptionGroup
+        var signing: SigningKeychainOptions
 
         @OptionGroup(title: "Apple API credentials")
         var appleAPI: AppleAPICredentialsOptions
 
         func run() async throws {
+            try await signing.withSigningKeychain(command: "deploy", verbose: options.verbose) { path in
+                try await deploy(signingKeychainPath: path)
+            }
+        }
+
+        private func deploy(signingKeychainPath: AbsolutePath?) async throws {
             let appleAPITokenOperation: any AppleAPITokenOperation = switch appleAPI.credentialsSource {
             case .fastlane:
                 AppleAPITokenOperationFactory.make(
@@ -199,7 +184,9 @@ enum Deploy {
             let factory = try DeployKitFactory.makeDeploy(
                 deployOperation: deployOperation,
                 appleAPITokenOperation: appleAPITokenOperation,
-                archiveServices: XcodeBuildServicesFactory.makeXcodeCommandForArchive(),
+                archiveServices: XcodeBuildServicesFactory.makeXcodeCommandForArchive(
+                    signingKeychainPath: signingKeychainPath
+                ),
                 exportArchiveServices: XcodeBuildServicesFactory.makeXcodeCommandForExportArchive(),
                 version: AgvToolOperationFactory.makeOperation(
                     verbose: options.verbose
@@ -225,11 +212,6 @@ enum Deploy {
                 exportOptionsPlist: options.exportOptionsPlist,
                 sentryProjectId: options.sentryOptions.sentryProjectID,
                 enableClining: options.enableClining
-            )
-
-            let logger = try LoggerWrapperFactory.makeLoggerKitForCLI(
-                for: "deploy",
-                verbose: options.verbose
             )
 
             try await factory.deploy(options: parameters)

@@ -52,8 +52,11 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
             return
         }
 
+        let name = try BuildKeychain.name(keychainArgs.keychain)
         let resolvedKeychainPw = try resolveKeychainPassword(keychainArgs: keychainArgs)
         let resolvedP12Password = try resolveP12Password(keychainArgs: keychainArgs)
+        var ownedSearchList: [AbsolutePath]?
+        var installationID: UUID?
 
         do {
             let staging = try makeStagingDirectory(in: directory)
@@ -64,17 +67,13 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
             let batch = try ProfileInstallation(profiles)
             try validateProfiles(profiles, certificates: expected, appName: appName, shared: shared)
 
-            if let name = keychainArgs.keychain {
-                try await createKeychainIfNeeded(
-                    name,
-                    password: resolvedKeychainPw,
-                    logger: logger,
-                    folder: nil
-                )
-            }
+            let original = try await prepareDedicatedKeychain(name)
+            let target = try await createDedicatedKeychain(name, password: resolvedKeychainPw)
+            ownedSearchList = original
+            try await configureKeychain(name, original: original)
             let certsReport = try await importCertificates(
                 assets.certificates,
-                keychain: keychainArgs.keychain,
+                keychain: name,
                 keychainPassword: resolvedKeychainPw,
                 p12Password: resolvedP12Password
             )
@@ -83,12 +82,17 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
                 profiles, certificates: valid.intersection(expected), appName: appName, shared: shared
             )
             let profilesReport = try installProfiles(batch)
+            installationID = profilesReport.installationID
+            try await registerKeychain(target, original: original)
             await printReports(certsReport: certsReport, profilesReport: profilesReport)
         } catch {
             logger.error(
                 for: Self.self,
                 message: "[match-install] installation failed: \(error.localizedDescription)"
             )
+            if let original = ownedSearchList {
+                await rollback(name, original: original, installationID: installationID)
+            }
             throw error
         }
     }
@@ -212,7 +216,7 @@ extension MatchOrchestratorDefault {
         // Pre-validate everything BEFORE any side effects so failure modes are clean
         // and the filesystem isn't left half-baked.
         guard let password = keychainArgs.keychainPassword
-            ?? SecurityEnvironmentVariables.keychainPassword else {
+            ?? SecurityEnvironmentVariables.keychainPassword, !password.isEmpty else {
             throw SecurityFailure.noMatchPassword()
         }
 
@@ -235,91 +239,71 @@ extension MatchOrchestratorDefault {
         logger.debug(for: Self.self, message: "[match-install] finished auditing signing assets")
     }
 
-    /// Creates the build keychain from scratch each run.
-    /// - Skips entirely when no `--keychain` is provided (nil).
-    /// - Skips delete+recreate when the keychain is the login keychain.
-    /// - Deselects from the search list, deletes, then recreates otherwise.
-    private func createKeychainIfNeeded(
-        _ name: String,
-        password: String,
-        logger: any LoggerWrapper,
-        folder: AbsolutePath?
-    ) async throws {
-        logger.info(for: Self.self, message: "Setting up keychain: \(name)")
-
-        let alreadyExists = keychainService.exists(name: name)
-
-        if alreadyExists {
-            if try keychainService.isDefaultKeychain(name: name) {
-                // login keychain — never delete; install certificates into it as-is.
-                logger.info(
-                    for: Self.self,
-                    message: "Keychain \(name) is the default keychain — skipping delete+recreate"
-                )
-                return
-            }
-            try await deselectAndDeleteKeychain(name, logger: logger)
-        }
-
-        try await keychainService.createKeychain(name: name, using: password)
-        logger.info(for: Self.self, message: "Keychain \(name) created")
-
-        try await keychainService.staysUnlockKeychain(name: name, timeout: 3_600)
-        logger.info(for: Self.self, message: "Keychain \(name) stays unlocked")
-
-        try await keychainService.setDefaultKeychain(name: name, domain: .user)
-        logger.info(for: Self.self, message: "keychain set as default keychain \(name)")
-
-        try await keychainService.unlockKeychain(name: name, using: password)
-        logger.info(for: Self.self, message: "Keychain \(name) unlocked")
-
-        try await keychainService.addKeychain(
-            name: name,
-            into: .user,
-            folder: folder
+    private func prepareDedicatedKeychain(_ name: String) async throws -> [AbsolutePath] {
+        logger.debug(for: Self.self, message: "[match-install] checking dedicated keychain destination")
+        let path = keychainService.keychainPath(name: name)
+        try BuildKeychain.validateDestination(path)
+        let current = try await keychainService.defaultKeychain(
+            keychainDomain: .user, specifiedKeychains: nil, folder: nil
         )
-        logger.info(for: Self.self, message: "Keyhcain folder: \(folder?.pathString ?? "nil")")
-        logger.info(for: Self.self, message: "Keychain \(name) added to user search list")
-
-        let isUnlocked = try await keychainService.checkKeychainUnlocked(name: name)
-        if isUnlocked {
-            logger.info(for: Self.self, message: "Keychain \(name) is unlocked")
-        } else {
-            logger.info(for: Self.self, message: "Keychain \(name) is not unlocked")
+        guard !BuildKeychain.samePath(path, current) else {
+            throw SecurityError.cannotDeleteDefaultKeychain(name: name)
         }
+
+        let paths = try await keychainService.userSearchList()
+        logger.debug(for: Self.self, message: "[match-install] captured original user search list")
+        let remaining = paths.filter { !BuildKeychain.samePath(path, $0) }
+        if keychainService.exists(name: name) {
+            logger.debug(for: Self.self, message: "[match-install] removing previous build keychain \(path)")
+            try await keychainService.deleteKeychain(name: name)
+            logger.debug(for: Self.self, message: "[match-install] removed previous build keychain")
+        }
+        return remaining
     }
 
-    /// Removes the keychain from the user search list (restoring login) then deletes it.
-    private func deselectAndDeleteKeychain(
-        _ name: String,
-        logger: any LoggerWrapper
-    ) async throws {
-        let rawPaths = try await keychainService.listKeychains(for: .user)
+    private func createDedicatedKeychain(_ name: String, password: String) async throws -> AbsolutePath {
+        logger.debug(for: Self.self, message: "[match-install] creating dedicated keychain")
+        let target = try await keychainService.createKeychain(name: name, using: password)
+        logger.debug(for: Self.self, message: "[match-install] created \(target)")
+        return target
+    }
 
-        let targetPath = keychainService.keychainPath(name: name)
-
-        let searchList = rawPaths.compactMap { try? AbsolutePath(validating: $0) }
-
-        if searchList.contains(where: { $0.pathString == targetPath.pathString }) {
-            logger.info(
-                for: Self.self,
-                message: "Keychain \(name) is selected — deselecting before deletion"
-            )
-            let loginPath = AbsolutePath.keychainsDirectory.appending(component: "login.keychain-db")
-            let withoutTarget = searchList.filter { $0.pathString != targetPath.pathString }
-            // Ensure login is present after removing the build keychain.
-            let restored = withoutTarget.contains(where: { $0.pathString == loginPath.pathString })
-                ? withoutTarget
-                : [loginPath] + withoutTarget
-            try await keychainService.setSearchList(restored, domain: .user)
-            logger.info(
-                for: Self.self,
-                message: "Search list restored to \(restored.count) keychain(s)"
-            )
+    private func configureKeychain(_ name: String, original: [AbsolutePath]) async throws {
+        logger.debug(for: Self.self, message: "[match-install] configuring dedicated keychain")
+        // Creation may register the new keychain. Defer registration until profiles are installed.
+        if try await keychainService.userSearchList() != original {
+            try await keychainService.setSearchList(original, domain: .user)
         }
+        try await keychainService.staysUnlockKeychain(name: name, timeout: 3_600)
+        logger.debug(for: Self.self, message: "[match-install] configured dedicated keychain")
+    }
 
-        try await keychainService.deleteKeychain(name: name)
-        logger.info(for: Self.self, message: "Keychain \(name) deleted")
+    private func registerKeychain(_ target: AbsolutePath, original: [AbsolutePath]) async throws {
+        logger.debug(for: Self.self, message: "[match-install] registering dedicated keychain")
+        try await keychainService.registerBuildKeychain(target, original: original)
+        logger.debug(for: Self.self, message: "[match-install] verified user search list")
+    }
+
+    private func rollback(_ name: String, original: [AbsolutePath], installationID: UUID?) async {
+        logger.debug(for: Self.self, message: "[match-install] rolling back signing assets")
+        if let installationID {
+            do {
+                try matchService.restoreProfiles(installationID: installationID)
+            } catch {
+                logger.error(for: Self.self, message: "[match-install] profile rollback failed: \(error)")
+            }
+        }
+        do {
+            try await keychainService.deleteKeychain(name: name)
+        } catch {
+            logger.error(for: Self.self, message: "[match-install] keychain rollback failed: \(error)")
+        }
+        do {
+            try await keychainService.setSearchList(original, domain: .user)
+        } catch {
+            logger.error(for: Self.self, message: "[match-install] search list rollback failed: \(error)")
+        }
+        logger.debug(for: Self.self, message: "[match-install] finished rollback attempts")
     }
 
     /// Lists the identities in the given keychain for the post-install report.

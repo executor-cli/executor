@@ -56,6 +56,9 @@ final class XcodeBuildRunnerConfigurator: XcodeBuildRunnerConfiguring {
     var environments: [String: String]
     var verbose: Bool
 
+    private var isArchive = false
+    private var codeSignFlags: [String] = []
+
     private let platformDestinationUseCase: any PlatformDestinationUseCase
     private let xcodeSchemes: any XcodeSchemes
     private let fileManager: any CreateFolderService
@@ -84,13 +87,19 @@ final class XcodeBuildRunnerConfigurator: XcodeBuildRunnerConfiguring {
     }
 
     func reset() -> Self {
-        then { $0.arguments.removeAll() }
-            .then { $0.environments.removeAll() }
-            .setVerbose(verbose)
+        then {
+            $0.arguments.removeAll()
+            $0.environments.removeAll()
+            $0.isArchive = false
+            $0.codeSignFlags.removeAll()
+        }.setVerbose(verbose)
     }
 
     func setType(_ type: XcodeBuildType) -> Self {
-        then { $0.arguments.append(type.rawValue) }
+        then {
+            $0.isArchive = type == .archive
+            $0.arguments.append(type.rawValue)
+        }
     }
 
     func setVerbose(_ verbose: Bool) -> Self {
@@ -246,6 +255,28 @@ final class XcodeBuildRunnerConfigurator: XcodeBuildRunnerConfiguring {
         guard !parameters.arguments.isEmpty else { return self }
 
         return then { $0.arguments.append(contentsOf: parameters.arguments) }
+    }
+
+    func setSigningKeychain(_ keychain: AbsolutePath?) -> Self {
+        then {
+            $0.codeSignFlags = keychain.map { ["--keychain", "\"\($0.pathString)\""] } ?? []
+        }
+    }
+
+    func build() throws -> [String] {
+        guard isArchive else { return arguments }
+
+        // Only the resolved archive keychain may supply this setting, regardless of modifier order.
+        var result = arguments.filter { argument in
+            argument.range(
+                of: #"^\s*OTHER_CODE_SIGN_FLAGS\s*(?:\[|[+?:]?=)"#,
+                options: .regularExpression
+            ) == nil
+        }
+        if !codeSignFlags.isEmpty {
+            result.append("OTHER_CODE_SIGN_FLAGS=$(inherited) \(codeSignFlags.joined(separator: " "))")
+        }
+        return result
     }
 
     func setDerivedData(parameters: XcodeBuildParameters) -> Self {

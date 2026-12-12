@@ -13,10 +13,10 @@ final class KeychainServicesMock: KeychainServices, @unchecked Sendable {
 
     @discardableResult
     func createKeychain(name: String, using password: String) throws -> AbsolutePath {
+        createKeychainCallsCount += 1
         if let error = createKeychainThrowableError {
             throw error
         }
-        createKeychainCallsCount += 1
         createKeychainReceivedArguments = (name, password)
         createKeychainReceivedInvocations.append((name, password))
         return createKeychainReturnValue

@@ -42,6 +42,34 @@ struct SecurityCommandsTests {
         #expect(result.output.contains("AWS Access Key ID"), "\(result.output)")
     }
 
+    @Test
+    func dedicatedKeychainRequired() throws {
+        let fixture = try Fixture("SPM/Calculator")
+        let deploy = [
+            "deploy", "run", "1", "1.0", "--scheme", "Fixture", "--platform", "iOS",
+            "--export-options-plist", fixture.url("ExportOptions.plist").path
+        ]
+        let help = try fixture.executor(["deploy", "run", "--help"])
+        #expect(help.status == 0)
+        #expect(help.output.contains("--keychain"))
+        let name = "executor-missing-" + UUID().uuidString
+        let result = try fixture.executor(deploy + ["--keychain", name, "--keychain-password", "fixture"])
+        #expect(result.status != 0)
+        #expect(result.output.contains("Keychain \"\(name)\" does not exist"), "\(result.output)")
+        let install = [
+            "security", "match", "install", "remote-storage", "com.example.app",
+            "--endpoint", "http://127.0.0.1:1"
+        ]
+        for flags in [[], ["--keychain", "login"]] {
+            let rejected = try fixture.executor(install + flags, environment: [
+                "AWS_ACCESS_KEY_ID": "fixture", "AWS_SECRET_ACCESS_KEY": "fixture",
+                "AWS_BUCKET_NAME": "fixture", "AWS_REGION": "us-west-2", "ENCRYPTION_SECRET": "fixture"
+            ])
+            #expect(rejected.status != 0)
+            #expect(rejected.output.contains("dedicated name"), "\(rejected.output)")
+        }
+    }
+
 #if os(macOS)
     @Test(arguments: [
         ("expired", "is expired"),
@@ -125,13 +153,15 @@ struct SecurityCommandsTests {
     /// Creates a throwaway keychain and checks the user's keychain search list is left as it was.
     @Test
     func keychainLifecycle() throws {
-        let fixture = try Fixture("SPM/Calculator")
+        let fixture = try Fixture("Xcode/Calculator")
         let name = "executor-integration-\(UUID().uuidString.prefix(8))"
         let searchListBefore = try userKeychainSearchList(fixture)
-        defer { _ = try? fixture.executor(["security", "keychain", "delete", name]) }
-
+        let security = URL(fileURLWithPath: "/usr/bin/security")
+        let defaultArgs = ["default-keychain", "-d", "user"]
+        let originalDefault = try fixture.run(security, defaultArgs).output
         let create = try fixture.executor(["security", "keychain", "create", name, "--password", "fixture"])
-        #expect(create.status == 0, "\(create.output)")
+        try #require(create.status == 0, "\(create.output)")
+        defer { _ = try? fixture.executor(["security", "keychain", "delete", name]) }
 
         let listCerts = try fixture.executor(["security", "keychain", "list-certs", name])
         #expect(listCerts.status == 0, "\(listCerts.output)")
@@ -144,12 +174,38 @@ struct SecurityCommandsTests {
         let find = try fixture.executor(["security", "keychain", "find", name, "--cert-name", "No Such Cert"])
         #expect(find.status != 0, "\(find.output)")
 
-        let delete = try fixture.executor(["security", "keychain", "delete", name])
-        #expect(delete.status == 0, "\(delete.output)")
+        let deploy = try fixture.executor([
+            "deploy", "run", "1", "1.0", "--scheme", "Fixture", "--keychain", name,
+            "--keychain-password", "fixture", "--export-options-plist",
+            fixture.url("ExportOptions.plist").path
+        ])
+        #expect(deploy.status != 0)
+        #expect(deploy.output.contains("No valid signing identity"), "\(deploy.output)")
+
         let keychainFile = FileManager.default.homeDirectoryForCurrentUser
             .appending(path: "Library/Keychains/\(name).keychain-db")
+        let archive = try fixture.executor(
+            [
+                "xcodebuild",
+                "archive",
+                "--scheme",
+                "CalculatorApp",
+                "--keychain",
+                name,
+                "Calculator.xcodeproj"
+            ],
+            environment: ["KEYCHAIN_PASSWORD": "fixture"]
+        )
+        #expect(archive.status != 0)
+        #expect(archive.output.contains("No valid signing identity"), "\(archive.output)")
+        #expect(archive.output.contains(keychainFile.path), "\(archive.output)")
+        #expect(deploy.output.contains(keychainFile.path), "\(deploy.output)")
+
+        let delete = try fixture.executor(["security", "keychain", "delete", name])
+        #expect(delete.status == 0, "\(delete.output)")
         #expect(!FileManager.default.fileExists(atPath: keychainFile.path))
         #expect(try userKeychainSearchList(fixture) == searchListBefore)
+        #expect(try fixture.run(security, defaultArgs).output == originalDefault)
     }
 
     private func userKeychainSearchList(_ fixture: Fixture) throws -> String {
