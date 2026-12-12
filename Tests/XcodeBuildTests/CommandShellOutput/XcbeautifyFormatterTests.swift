@@ -87,7 +87,9 @@ struct XcodeBuildOutputSettingsTests {
         (["GITHUB_ACTIONS": "true"], true, Renderer.gitHubActions, true),
         (["TF_BUILD": "True"], false, Renderer.azureDevOpsPipelines, false),
         (["TEAMCITY_VERSION": "2026.1"], false, Renderer.teamcity, false),
-        (["GITLAB_CI": "true"], false, Renderer.terminal, false),
+        (["GITLAB_CI": "true"], false, Renderer.terminal, true),
+        (["GITLAB_CI": "true", "NO_COLOR": "1"], false, Renderer.terminal, false),
+        ([:], false, Renderer.terminal, false),
         ([:], true, Renderer.terminal, true),
         (["NO_COLOR": "1"], true, Renderer.terminal, false)
     ])

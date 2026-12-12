@@ -12,7 +12,7 @@ struct XcodeBuildOutputTests {
         _ fixture: Fixture,
         options: [String] = [],
         buildSettings: [String] = [buildError],
-        environment: [String: String?] = [:]
+        environment: [String: String?] = ["GITHUB_ACTIONS": nil, "GITLAB_CI": nil, "NO_COLOR": nil]
     ) throws -> CommandResult {
         try fixture.executor(
             [
@@ -60,7 +60,10 @@ struct XcodeBuildOutputTests {
     @Test
     func gitHubActionsGetsAnnotations() throws {
         let fixture = try Fixture("Xcode/Calculator")
-        let result = try build(fixture, environment: ["GITHUB_ACTIONS": "true"])
+        let result = try build(
+            fixture,
+            environment: ["GITHUB_ACTIONS": "true", "GITLAB_CI": nil, "NO_COLOR": nil]
+        )
         #expect(result.output.contains("::error file="), "\(result.output)")
         #expect(result.output.contains(",line=21,col=30::"), "\(result.output)")
         #expect(result.output.contains("::warning file="), "\(result.output)")
@@ -69,15 +72,42 @@ struct XcodeBuildOutputTests {
     @Test
     func pipedOutputHasNoColors() throws {
         let fixture = try Fixture("Xcode/Calculator")
-        let result = try build(fixture, environment: ["GITHUB_ACTIONS": nil])
+        let result = try build(fixture)
         #expect(!result.output.contains("\u{1B}["), "ANSI escape codes in a non-terminal output")
+    }
+
+    @Test
+    func gitLabGetsColorsAndTheSameSummary() throws {
+        let fixture = try Fixture("Xcode/Calculator")
+        let result = try build(
+            fixture,
+            environment: ["GITHUB_ACTIONS": nil, "GITLAB_CI": "true", "NO_COLOR": nil]
+        )
+        #expect(result.output.contains("\u{1B}["), "GitLab job logs render ANSI colors")
+        #expect(!result.output.contains("::error file="), "\(result.output)")
+        #expect(
+            result.output.contains("── BUILD FAILED · 1 error · 0 test failures · 1 warning"),
+            "\(result.output)"
+        )
+    }
+
+    @Test
+    func quietKeepsTheErrorAndDropsTheNoise() throws {
+        let fixture = try Fixture("Xcode/Calculator")
+        let full = try build(fixture)
+        let quiet = try build(fixture, options: ["--quiet"])
+        #expect(quiet.output.contains(Self.errorMessage), "\(quiet.output)")
+        #expect(
+            quiet.output.count < full.output.count / 2,
+            "quiet: \(quiet.output.count), full: \(full.output.count)"
+        )
     }
 
     @Test
     func quieterKeepsOnlyTheError() throws {
         let fixture = try Fixture("Xcode/Calculator")
-        let full = try build(fixture, environment: ["GITHUB_ACTIONS": nil])
-        let quieter = try build(fixture, options: ["--quieter"], environment: ["GITHUB_ACTIONS": nil])
+        let full = try build(fixture)
+        let quieter = try build(fixture, options: ["--quieter"])
         #expect(quieter.output.contains(Self.errorMessage), "\(quieter.output)")
         #expect(!quieter.output.contains("Compiling"), "\(quieter.output)")
         #expect(

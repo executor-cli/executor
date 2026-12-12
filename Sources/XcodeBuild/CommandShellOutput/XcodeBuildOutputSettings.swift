@@ -35,12 +35,12 @@ public struct XcodeBuildOutputSettings: Sendable, Equatable {
 
     public static let `default` = XcodeBuildOutputSettings()
 
-    /// The xcbeautify renderer and whether to color: colors only on a terminal and without `NO_COLOR`.
+    /// Use colors on terminals and GitLab CI unless `NO_COLOR` is set.
     func resolved(
         environment: [String: String],
         isTerminal: Bool
     ) -> (renderer: XcbeautifyLib.Renderer, colored: Bool) {
-        let colored = isTerminal && environment["NO_COLOR"] == nil
+        let colored = (isTerminal || environment["GITLAB_CI"] == "true") && environment["NO_COLOR"] == nil
         switch renderer {
         case .terminal:
             return (.terminal, colored)

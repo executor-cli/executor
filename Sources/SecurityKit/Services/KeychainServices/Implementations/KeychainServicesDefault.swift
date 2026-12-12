@@ -108,22 +108,25 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
             throw SecurityError.cannotDeleteDefaultKeychain(name: name)
         }
         let keychainPath = try keychainPath(name: BuildKeychain.name(name))
-        try BuildKeychain.validateDestination(keychainPath)
-        let current = try await defaultKeychain(keychainDomain: .user, specifiedKeychains: nil, folder: nil)
-        guard !BuildKeychain.samePath(keychainPath, current) else {
-            throw SecurityError.cannotDeleteDefaultKeychain(name: name)
-        }
+        try await validateDisposableKeychain(keychainPath, name: name)
 
         let session = ProfileSession(keychain: keychainPath)
         let hasSession = session.exists
         var deletionFailure: (any Error)?
         // A previous attempt may have removed the keychain but encountered a profile conflict.
-        if !hasSession || exists(name: name) {
+        if exists(name: name) {
             do {
                 try await removeKeychainFile(keychainPath)
             } catch {
                 deletionFailure = error
             }
+        }
+        // Security may already have removed the entry. Only edit a list that still contains it.
+        do {
+            try await removeFromSearchList(keychainPath)
+        } catch {
+            logger.error(for: Self.self, message: "Search-list cleanup failed for \(keychainPath): \(error)")
+            deletionFailure = deletionFailure ?? error
         }
         if hasSession {
             do {
@@ -217,25 +220,11 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         return try BuildKeychain.parse(result)
     }
 
-    func setDefaultLoginKeychain() async throws {
-        let name = "login.keychain-db"
-        let keychainPath = keychainsDirectory.appending(
-            component: name
+    func loginKeychain() async throws -> AbsolutePath {
+        let output = try await securityCommand.runSecurityReturnString(
+            using: ["login-keychain"]
         )
-
-        let arguments = [
-            "list-keychains",
-            "-d", KeychainDomain.user.rawValue,
-            "-s", keychainPath.pathString
-        ]
-        let result = try await securityCommand.runSecurityReturnStrings(
-            using: arguments
-        )
-        logger.info(
-            for: Self.self,
-            message: "Set Default login Keychains path: \(keychainPath.pathString)"
-        )
-        logger.info(for: Self.self, message: "Set Default Keychains:\n\(result)")
+        return try BuildKeychain.parse(output)
     }
 
     func setDefaultKeychain(name: String, domain: KeychainDomain) async throws {

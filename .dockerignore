@@ -7,3 +7,5 @@ DerivedData
 public
 mise.local.toml
 .envrc
+factory/jobs
+.worktrees

@@ -785,7 +785,7 @@ stdout/stderr → LineBufferingHandler (whole lines) ─┬→ RawLogSink      (
   drops lines and its parser is not public.
 - A failed run throws `XcodeBuildFailure` (short, points to the summary and the log), not the stderr dump.
 - CLI: `--renderer auto|terminal|github-actions|teamcity|azure-devops`, `--quiet`, `--quieter`, `--log-path`
-  (`XcodeBuildOutputOptions`). Colors only on a terminal without `NO_COLOR`.
+  (`XcodeBuildOutputOptions`). Colors on terminals and GitLab CI unless `NO_COLOR` is set.
 - Tests: unit tests use the logs recorded in `Tests/XcodeBuildTests/Resources/XcodebuildLogs`; user-visible output
   is checked in `Tests/IntegrationTests/XcodeBuildOutputTests.swift`.
 

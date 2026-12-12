@@ -38,7 +38,7 @@ extension SecurityError: LocalizedError {
         case let .keychainNotFound(name):
             "Keychain \"\(name)\" does not exist. Create it first with `executor security keychain create \(name) --password <pw>`."
         case let .cannotDeleteDefaultKeychain(name):
-            "Refusing to delete \"\(name)\" because it is the login keychain. The login keychain stores system credentials shared with the rest of macOS and must never be removed by this tool. Use a separate build keychain (--keychain <name> --keychain-password <pw>) instead."
+            "Refusing to replace or delete \"\(name)\" because it is the login or default keychain. Use a dedicated build keychain."
         case .notFoundMachinePassword:
             "Machine password not set. Provide it via the KEY_PASSWORD environment variable."
         case .notFoundP12Password:

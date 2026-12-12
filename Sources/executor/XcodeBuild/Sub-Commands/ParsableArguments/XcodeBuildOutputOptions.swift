@@ -7,8 +7,8 @@ struct XcodeBuildOutputOptions: ParsableArguments {
     @Option(
         help: """
         How the output is printed: auto (GitHub Actions, Azure DevOps or TeamCity annotations when detected, \
-        the terminal otherwise), terminal, github-actions, teamcity, azure-devops. Colors only on a terminal \
-        and without NO_COLOR.
+        the terminal otherwise), terminal, github-actions, teamcity, azure-devops. \
+        Colors on a terminal and on GitLab CI, never with NO_COLOR.
         """
     )
     var renderer: XcodeBuildOutputSettings.Renderer = .auto
