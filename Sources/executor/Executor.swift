@@ -6,6 +6,7 @@ import LoggerKit
 struct Executor: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "A Swift command-line tool",
+        version: ExecutorVersion.version,
         subcommands: [
             CodeCoverageCommands.self,
             Completion.self,
@@ -13,7 +14,6 @@ struct Executor: AsyncParsableCommand {
             Security.self,
             Swift.self,
             Tests.self,
-            Version.self,
             Xcode.self,
             XcodeDeploy.self
         ]

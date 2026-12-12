@@ -55,7 +55,7 @@ The libraries (`ExecutorCore`, `XcodeBuild`, `SecurityKit`, …) can be used fro
 ## First commands
 
 ```bash
-executor version                          # installed version
+executor --version                        # installed version
 executor swift test                       # run the tests of a Swift package
 executor test report --report-for-type swift ./
 executor coverage swift                   # code coverage report

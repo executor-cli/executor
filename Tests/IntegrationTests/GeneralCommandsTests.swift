@@ -7,16 +7,34 @@ struct GeneralCommandsTests {
     @Test
     func versionIsTheReleasedVersion() throws {
         let fixture = try Fixture("SPM/Calculator")
-        let result = try fixture.executor(["version"])
+        let result = try fixture.executor(["--version"])
         let version = result.output.trimmingCharacters(in: .whitespacesAndNewlines)
         #expect(result.status == 0, "\(result.output)")
         #expect(
             version.range(of: #"^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$"#, options: .regularExpression) != nil,
             "\(version)"
         )
+        #expect(result.output == version + "\n")
         if let expected = Integration.expectedVersion {
             #expect(version == expected)
         }
+    }
+
+    @Test
+    func versionIsOnlyAFlagAtTheRoot() throws {
+        let fixture = try Fixture("SPM/Calculator")
+        let help = try fixture.executor(["--help"])
+        #expect(help.status == 0)
+        #expect(help.output.contains("--version"))
+        #expect(!Self.subcommands(in: help.output).contains("version"))
+        for arguments in [["version"], ["version", "--verbose"]] {
+            let removed = try fixture.executor(arguments)
+            #expect(removed.status != 0)
+        }
+
+        let deploy = try fixture.executor(["deploy", "version", "--help"])
+        #expect(deploy.status == 0)
+        #expect(deploy.output.contains("new-build-number"))
     }
 
     @Test(arguments: ["zsh", "bash", "fish"])

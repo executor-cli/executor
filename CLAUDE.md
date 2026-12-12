@@ -41,28 +41,33 @@ The main executable structure:
 struct Executor: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "A Swift command-line tool",
+        version: ExecutorVersion.version,
         subcommands: [
-            Tests.self,
-            Swift.self,
-            Version.self,
-            Xcode.self,
             CodeCoverageCommands.self,
+            Completion.self,
+            DGraph.self,
             Security.self,
+            Swift.self,
+            Tests.self,
+            Xcode.self,
             XcodeDeploy.self
         ]
     )
 }
 ```
 
+Use `executor --version` to print the release version.
+
 ### Top-Level Commands
 
-1. **`tests`** - Test execution and reporting
-2. **`swift`** - Swift package and build commands
-3. **`version`** - Version management
-4. **`xcodebuild`** - Xcode build operations (test, build, archive, documentation)
-5. **`coverage`** - Code coverage analysis and reporting
-6. **`security`** - Security operations (encryption, signing, certificate management)
-7. **`xcode-deploy`** - Deployment operations (Sentry, app signing)
+1. **`coverage`** - Code coverage analysis and reporting
+2. **`completion`** - Shell completions
+3. **`dgraph`** - Package dependency graphs
+4. **`security`** - Certificates and provisioning
+5. **`swift`** - Swift package and build commands
+6. **`test`** - Test reporting
+7. **`xcodebuild`** - Xcode build operations
+8. **`deploy`** - Deployment and project version management
 
 `check-ci` and `release` live in ci-release (github.com/executor-cli/ci-release-cli); do not re-add
 them here.
@@ -80,7 +85,7 @@ executor/
 │   │   ├── Security/                      # Security operations command
 │   │   ├── Swift/                         # Swift package operations
 │   │   ├── Tests/                         # Test execution command
-│   │   ├── Version/                       # Version management command
+│   │   ├── Version/                       # Release version constant
 │   │   ├── XcodeBuild/                    # Xcode build operations
 │   │   └── XcodeDeploy/                   # Deployment operations
 │   │

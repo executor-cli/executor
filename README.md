@@ -87,6 +87,12 @@ mise run install             # release build installed into ~/.local/bin
 swift run executor --help
 ```
 
+### Check the installed version
+
+Run `executor --version` to print the release version. Replace `executor version` and
+`executor version --verbose` in existing scripts. Project version commands under
+`executor deploy version` are unchanged.
+
 ### Shell completion
 
 `executor` ships an `executor completion <shell>` subcommand that emits an
