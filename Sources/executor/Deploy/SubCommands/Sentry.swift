@@ -1,6 +1,8 @@
 import ArgumentParser
+import CommandLineKit
 import DeployKit
 import Foundation
+import LoggingKitWrapper
 import Path
 
 enum Sentry {
@@ -29,6 +31,34 @@ enum Sentry {
             """
         )
         var sentryAuthToken: String?
+
+        func makeOperation(verbose: Bool) async throws -> (any SentryOperation)? {
+            guard let sentryProjectID else { return nil }
+
+            // Use the same executable lookup as the release and symbol upload commands.
+            do {
+                _ = try await CommandRunner.run(.init("sentry-cli", arguments: ["--version"]))
+            } catch CommandError.executableNotFound {
+                let message = "[sentry] sentry-cli not found. Skipping Sentry operations."
+                if let logger = try? LoggerWrapperFactory.makeLoggerKitForCLI(
+                    for: "sentry",
+                    verbose: verbose
+                ) {
+                    logger.info(for: Self.self, message: "\(message)")
+                } else {
+                    print(message)
+                }
+                return nil
+            }
+
+            return try SentryOperationFactory.make(
+                projectID: sentryProjectID,
+                authToken: sentryAuthToken ?? SentryOperationEnvironmentVariables.sentryAuthToken,
+                organizationID: sentryOrganizationID ?? SentryOperationEnvironmentVariables
+                    .sentryOrganization,
+                verbose: verbose
+            )
+        }
     }
 
     struct Default: AsyncParsableCommand {
@@ -36,8 +66,8 @@ enum Sentry {
             commandName: "sentry",
             abstract: "This command will interact with sentry-cli",
             discussion: """
-            This command will run the sentry-cli commands, you must install the sentry-cli using Homebrew
-            `brew install sentry-cli` otherwise it will throw an error.
+            Install sentry-cli with `brew install sentry-cli`. If it is missing, Executor logs
+            an informational message and skips Sentry operations.
             """,
             subcommands: [
                 NewVersion.self,
@@ -88,13 +118,7 @@ enum Sentry {
                 throw SentryOperationError.notFoundProjectID
             }
 
-            let factory = try SentryOperationFactory.make(
-                projectID: sentryProjectID,
-                authToken: options.sentryAuthToken ?? SentryOperationEnvironmentVariables.sentryAuthToken,
-                organizationID: options.sentryOrganizationID ?? SentryOperationEnvironmentVariables
-                    .sentryOrganization,
-                verbose: verbose
-            )
+            let factory = try await options.makeOperation(verbose: verbose)
             try await factory?.newReleaseOnSentry(
                 projectID: sentryProjectID,
                 buildNumber: buildNumber,
@@ -138,13 +162,7 @@ enum Sentry {
                 throw SentryOperationError.notFoundProjectID
             }
 
-            let factory = try SentryOperationFactory.make(
-                projectID: sentryProjectID,
-                authToken: options.sentryAuthToken ?? SentryOperationEnvironmentVariables.sentryAuthToken,
-                organizationID: options.sentryOrganizationID ?? SentryOperationEnvironmentVariables
-                    .sentryOrganization,
-                verbose: verbose
-            )
+            let factory = try await options.makeOperation(verbose: verbose)
             try await factory?.finalizeReleaseOnSentry(
                 projectID: sentryProjectID,
                 buildNumber: buildNumber,
@@ -188,13 +206,7 @@ enum Sentry {
                 throw SentryOperationError.notFoundProjectID
             }
 
-            let factory = try SentryOperationFactory.make(
-                projectID: sentryProjectID,
-                authToken: options.sentryAuthToken ?? SentryOperationEnvironmentVariables.sentryAuthToken,
-                organizationID: options.sentryOrganizationID ?? SentryOperationEnvironmentVariables
-                    .sentryOrganization,
-                verbose: verbose
-            )
+            let factory = try await options.makeOperation(verbose: verbose)
             try await factory?.uploadDSYMsOnSentry(
                 projectID: sentryProjectID,
                 archivePath: archivePath,

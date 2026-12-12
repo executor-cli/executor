@@ -202,6 +202,8 @@ struct SecurityCommandsTests {
         #expect(deploy.output.contains(keychainFile.path), "\(deploy.output)")
 
         let delete = try fixture.executor(["security", "keychain", "delete", name])
+        let retry = try fixture.executor(["security", "keychain", "delete", name])
+        #expect(retry.status == 0, "\(retry.output)")
         #expect(delete.status == 0, "\(delete.output)")
         #expect(!FileManager.default.fileExists(atPath: keychainFile.path))
         #expect(try userKeychainSearchList(fixture) == searchListBefore)

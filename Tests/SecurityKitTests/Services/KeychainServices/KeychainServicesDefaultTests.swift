@@ -178,7 +178,9 @@ struct KeychainServicesDefaultTests {
         // GIVEN
         let command = SecurityCommandMock()
         let directory = try AbsolutePath(validating: "/tmp/keychains-fixture")
-        let sut = makeSUT(keychainsDirectory: directory, securityCommand: command)
+        let files = FileManagerStub()
+        files.fileExistsAtPathReturnValue = true
+        let sut = makeSUT(keychainsDirectory: directory, securityCommand: command, fileManager: files)
 
         // WHEN
         command.runSecurityReturnStringUsingReturnValue = "/tmp/keychains-fixture/Custom.keychain-db"
@@ -187,12 +189,63 @@ struct KeychainServicesDefaultTests {
         // THEN
         #expect(command.runSecurityReturnStringUsingReceivedInvocations == [
             ["default-keychain", "-d", "user"],
+            ["login-keychain"],
             ["delete-keychain", "/tmp/keychains-fixture/Build.keychain-db"]
         ])
-        #expect(command.runSecurityReturnStringsUsingCallsCount == 0)
+        #expect(command.runSecurityReturnStringsUsingReceivedInvocations == [[
+            "list-keychains",
+            "-d",
+            "user"
+        ]])
         await #expect(throws: SecurityError.cannotDeleteDefaultKeychain(name: "Custom")) {
             try await sut.deleteKeychain(name: "Custom")
         }
+    }
+
+    @Test
+    func renamedLoginIsProtectedEvenWhenDefaultIsDifferent() async throws {
+        let directory = try AbsolutePath(validating: "/tmp/keychains-fixture")
+        let command = SecurityCommandMock()
+        let files = FileManagerStub()
+        files.fileExistsAtPathReturnValue = true
+        let sut = makeSUT(keychainsDirectory: directory, securityCommand: command, fileManager: files)
+        command.runSecurityReturnStringUsingClosure = { args in
+            args.first == "login-keychain" ? "    \"/tmp/keychains-fixture/Personal.keychain-db\"" :
+                "/tmp/keychains-fixture/Other.keychain-db"
+        }
+        await #expect(throws: SecurityError.cannotDeleteDefaultKeychain(name: "Personal")) {
+            try await sut.deleteKeychain(name: "Personal")
+        }
+        #expect(command.runSecurityReturnStringUsingReceivedInvocations == [
+            ["default-keychain", "-d", "user"], ["login-keychain"]
+        ])
+        #expect(command.runSecurityReturnStringsUsingCallsCount == 0)
+    }
+
+    @Test(arguments: [true, false])
+    func deletionRemovesOnlyBuildFromLiveList(_ exists: Bool) async throws {
+        let directory = try AbsolutePath(validating: "/tmp/keychains-fixture")
+        let command = SecurityCommandMock()
+        let files = FileManagerStub()
+        files.fileExistsAtPathReturnValue = exists
+        let sut = makeSUT(keychainsDirectory: directory, securityCommand: command, fileManager: files)
+        let login = "/tmp/keychains-fixture/login.keychain-db"
+        let target = "/tmp/keychains-fixture/Build.keychain-db"
+        let other = "/tmp/Another Folder/Build.keychain-db"
+        let added = "/tmp/keychains-fixture/new.keychain-db"
+        command.runSecurityReturnStringsUsingReturnValue = [target, other, "    \"\(login)\"", target, added]
+        command.runSecurityReturnStringUsingClosure = { [weak command] args in
+            if args.first == "list-keychains" {
+                command?.runSecurityReturnStringsUsingReturnValue = Array(args.dropFirst(4))
+            }
+            return login
+        }
+        try await sut.deleteKeychain(name: "Build")
+        let calls = command.runSecurityReturnStringUsingReceivedInvocations
+        #expect(calls.contains(["delete-keychain", target]) == exists)
+        #expect(calls.last == ["list-keychains", "-d", "user", "-s", other, login, added])
+        #expect(try await sut.userSearchList() == [other, login, added]
+            .map { try AbsolutePath(validating: $0) })
     }
 
     // MARK: - setDefaultKeychain / setSearchList

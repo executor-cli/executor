@@ -66,6 +66,27 @@ struct BuildKeychainTests {
     }
 
     @Test
+    func deployPreservesChangesMadeByAnotherProcess() async throws {
+        let service = KeychainServicesMock()
+        let target = AbsolutePath.temporary.appending(component: "build.keychain-db")
+        service.keychainPathReturnValue = target
+        service.listKeychainsForReturnValue = ["/tmp/login.keychain-db", "/tmp/old.keychain-db"]
+        service.signingIdentities = IdentityListing(valid: [Identity(index: 1, hash: "ABC", name: "fixture")])
+        service.setSearchListClosure = { [weak service] list, _ in
+            service?.listKeychainsForReturnValue = list.map(\.pathString)
+        }
+        try await service.withSigningKeychain(name: "build", password: "fixture") { _ in
+            service.listKeychainsForReturnValue = [
+                target.pathString,
+                "/tmp/new.keychain-db",
+                "/tmp/login.keychain-db"
+            ]
+        }
+        #expect(service.listKeychainsForReturnValue == ["/tmp/new.keychain-db", "/tmp/login.keychain-db"])
+        #expect(service.deleteKeychainCallsCount == 0)
+    }
+
+    @Test
     func missingIdentityBlocksDeployment() async {
         let service = KeychainServicesMock()
         service.keychainPathReturnValue = AbsolutePath.temporary.appending(component: "build.keychain-db")
