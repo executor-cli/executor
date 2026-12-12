@@ -140,27 +140,18 @@ struct MatchRegexOptimizedProfilesTests {
         #expect(path.matches(regex: pattern))
     }
 
-    @Test("optimized profiles pattern: teamID is currently ignored by the optimized flavor")
-    func teamIDIsIgnored() {
-        // Pin current behavior: unlike the `teamIDPrefix` extension on MatchRegex,
-        // `MatchRegexOptimized.profiles` does not interpolate `teamID` anywhere in
-        // the pattern. A future change that starts honoring teamID will break this
-        // assertion intentionally.
-        let withoutTeam = sut.profiles(
+    @Test
+    func scopesLiteralBundleAndTeamComponents() {
+        let pattern = sut.profiles(
             type: .appstore,
-            appName: "MyApp",
-            teamID: nil,
-            formats: [.mobileProvision]
-        )
-        let withTeam = sut.profiles(
-            type: .appstore,
-            appName: "MyApp",
+            appName: "com.example.app",
             teamID: "TEAM123",
             formats: [.mobileProvision]
         )
-        #expect(withoutTeam == withTeam)
-        // And a path under a foreign team still matches — proving the prefix is unscoped.
-        #expect("OTHER_TEAM/AppStore/MyApp/abc.mobileprovision".matches(regex: withTeam))
+        #expect("TEAM123/AppStore/com.example.app/abc.mobileprovision".matches(regex: pattern))
+        #expect("match/TEAM123/profiles/AppStore/com.example.app/abc.mobileprovision".matches(regex: pattern))
+        #expect(!"OTHERTEAM123/AppStore/com.example.app/abc.mobileprovision".matches(regex: pattern))
+        #expect(!"TEAM123/AppStore/comXexampleXapp/abc.mobileprovision".matches(regex: pattern))
     }
 
     @Test("optimized profiles pattern: each ProvisioningProfileFormat produces a distinct pattern")

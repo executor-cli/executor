@@ -40,17 +40,15 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
         certificateFormats: Set<CertificateFormat>,
         profileFormats: Set<ProvisioningProfileFormat>
     ) async throws {
+        let request = MatchAssetRequest(
+            appName: appName,
+            type: shared.type,
+            platforms: platforms,
+            certificateFormats: certificateFormats,
+            profileFormats: profileFormats
+        )
         if dryRun {
-            try await performDryRun(
-                source: source,
-                appName: appName,
-                shared: shared,
-                directory: directory,
-                logger: logger,
-                platforms: platforms,
-                certificateFormats: certificateFormats,
-                profileFormats: profileFormats
-            )
+            try await performDryRun(request, into: directory)
             return
         }
 
@@ -60,14 +58,9 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
         do {
             let staging = try makeStagingDirectory(in: directory)
             defer { removeStagedFiles(staging) }
-            let certificates = try await fetchCertificates(
-                app: appName, type: shared.type, directory: staging, platforms: platforms,
-                formats: certificateFormats
-            )
-            let expected = try await inspectCertificates(certificates, password: resolvedP12Password)
-            let profiles = try await fetchProfiles(
-                app: appName, type: shared.type, directory: staging, formats: profileFormats
-            )
+            let assets = try await fetchSigningAssets(request, into: staging)
+            let expected = try await inspectCertificates(assets.certificates, password: resolvedP12Password)
+            let profiles = try await decodeProfiles(assets.profiles)
             try validateProfiles(profiles, certificates: expected, appName: appName, shared: shared)
 
             if let name = keychainArgs.keychain {
@@ -79,7 +72,7 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
                 )
             }
             let certsReport = try await importCertificates(
-                certificates,
+                assets.certificates,
                 keychain: keychainArgs.keychain,
                 keychainPassword: resolvedKeychainPw,
                 p12Password: resolvedP12Password
@@ -123,19 +116,17 @@ extension MatchOrchestratorDefault {
         }
     }
 
-    private func fetchCertificates(
-        app: String,
-        type: MatchCertType,
-        directory: AbsolutePath,
-        platforms: Set<MatchPlatform>,
-        formats: Set<CertificateFormat>
-    ) async throws -> [AbsolutePath] {
-        logger.debug(for: Self.self, message: "[match-install] fetching signing certificates")
-        let files = try await source.fetchCertificates(
-            appName: app, type: type, into: directory, platforms: platforms, formats: formats
+    private func fetchSigningAssets(
+        _ request: MatchAssetRequest,
+        into directory: AbsolutePath
+    ) async throws -> (certificates: [AbsolutePath], profiles: [AbsolutePath]) {
+        logger.debug(for: Self.self, message: "[match-install] fetching signing assets")
+        let assets = try await source.fetchSigningAssets(request, into: directory)
+        logger.debug(
+            for: Self.self,
+            message: "[match-install] fetched \(assets.certificates.count) certs and \(assets.profiles.count) profiles"
         )
-        logger.debug(for: Self.self, message: "[match-install] fetched \(files.count) certificate files")
-        return files
+        return assets
     }
 
     private func inspectCertificates(_ files: [AbsolutePath], password: String) async throws -> Set<Data> {
@@ -158,19 +149,8 @@ extension MatchOrchestratorDefault {
         return expected
     }
 
-    private func fetchProfiles(
-        app: String,
-        type: MatchCertType,
-        directory: AbsolutePath,
-        formats: Set<ProvisioningProfileFormat>
-    ) async throws -> [ProvisioningProfile] {
-        logger.debug(for: Self.self, message: "[match-install] fetching and decoding staged profiles")
-        let files = try await source.fetchProfiles(
-            appName: app,
-            type: type,
-            into: directory,
-            formats: formats
-        )
+    private func decodeProfiles(_ files: [AbsolutePath]) async throws -> [ProvisioningProfile] {
+        logger.debug(for: Self.self, message: "[match-install] decoding staged profiles")
         var profiles: [ProvisioningProfile] = []
         for path in files {
             try await profiles.append(profileService.decodeProfile(at: path))
@@ -247,32 +227,11 @@ extension MatchOrchestratorDefault {
         return password
     }
 
-    private func performDryRun(
-        source: any MatchSource,
-        appName: String,
-        shared: OrchestratorParameter,
-        directory: AbsolutePath,
-        logger: any LoggerWrapper,
-        platforms: Set<MatchPlatform>,
-        certificateFormats: Set<CertificateFormat>,
-        profileFormats: Set<ProvisioningProfileFormat>
-    ) async throws {
-        logger.info(for: Self.self, message: "Dry-run: auditing profiles".message)
-        let profilesReport = try await source.dryRunProfiles(
-            appName: appName,
-            type: shared.type,
-            into: directory,
-            formats: profileFormats
-        )
-        logger.info(for: Self.self, message: "Dry-run: auditing certificates".message)
-        let certsReport = try await source.dryRunCertificates(
-            appName: appName,
-            type: shared.type,
-            into: directory,
-            platforms: platforms,
-            formats: certificateFormats
-        )
-        matchDryRunPrinter.report(certs: certsReport, profiles: profilesReport)
+    private func performDryRun(_ request: MatchAssetRequest, into directory: AbsolutePath) async throws {
+        logger.debug(for: Self.self, message: "[match-install] auditing signing assets")
+        let reports = try await source.dryRunSigningAssets(request, into: directory)
+        matchDryRunPrinter.report(certs: reports.certificates, profiles: reports.profiles)
+        logger.debug(for: Self.self, message: "[match-install] finished auditing signing assets")
     }
 
     /// Creates the build keychain from scratch each run.

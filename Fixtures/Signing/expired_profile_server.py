@@ -4,6 +4,7 @@ import http.server
 import pathlib
 import plistlib
 import subprocess
+import sys
 import urllib.parse
 
 
@@ -35,10 +36,18 @@ objects = {
 }
 
 
+if "missing-cert" in sys.argv:
+    del objects["TEAM/certs/AppStore/distribution.p12"]
+if "missing-profile" in sys.argv:
+    del objects["TEAM/AppStore/com.example.app/expired.mobileprovision"]
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
         query = urllib.parse.parse_qs(url.query)
+        with open("requests.txt", "a", encoding="utf-8") as log:
+            print("LIST" if "list-type" in query else "GET", file=log)
         if "list-type" in query:
             prefix = query.get("prefix", [""])[0]
             contents = "".join(f"<Contents><Key>{k}</Key></Contents>" for k in objects if k.startswith(prefix))

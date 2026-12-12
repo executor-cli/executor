@@ -41,6 +41,8 @@ extension SecurityError: LocalizedError {
             "Encryption secret not set. Provide it via the ENCRYPTION_SECRET environment variable."
         case .noopMatchSourceInvoked:
             "Internal error: a no-op MatchSource fetch method was invoked. This source is reserved for source-agnostic operations (e.g. `delete-profiles`) and must never be asked to fetch or audit artifacts."
+        case .notFoundCert:
+            "No matching certificates found in remote storage. Check the type, platform and certificate formats."
         case .missingSigningP12:
             "No signing .p12 was fetched. Check the certificate selection and storage layout."
         case let .invalidSigningAsset(file):

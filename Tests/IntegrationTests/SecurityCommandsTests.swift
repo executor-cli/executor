@@ -43,13 +43,20 @@ struct SecurityCommandsTests {
     }
 
 #if os(macOS)
-    @Test
-    func remoteInstallAuditsButRejectsExpiredProfileBeforeKeychainCreation() throws {
+    @Test(arguments: [
+        ("expired", "is expired"),
+        ("missing-cert", "No matching certificates"),
+        ("missing-profile", "No provisioning profiles")
+    ])
+    func remoteInstallAuditsButRejectsInvalidBatchBeforeKeychainCreation(
+        scenario: String,
+        expectedError: String
+    ) throws {
         let fixture = try Fixture("Signing")
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let server = Process()
         server.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-        server.arguments = ["expired_profile_server.py"]
+        server.arguments = ["expired_profile_server.py", scenario]
         server.currentDirectoryURL = fixture.directory
         let portPipe = Pipe()
         server.standardOutput = portPipe
@@ -81,13 +88,18 @@ struct SecurityCommandsTests {
         let originalDefault = try fixture.run(security, defaultArgs).output
         let audit = try fixture.executor(args + ["--dry-run"], environment: environment)
         #expect(audit.status == 0, "\(audit.output)")
-        #expect(audit.output.contains("2 file(s) fetched"), "\(audit.output)")
+        let count = scenario == "expired" ? 2 : 1
+        #expect(audit.output.contains("\(count) file(s) fetched"), "\(audit.output)")
+        let auditRequests = ["LIST"] + Array(repeating: "GET", count: count)
+        #expect(fixture.contents("requests.txt").components(separatedBy: "\n")
+            .dropLast() == auditRequests[...])
+
         let install = try fixture.executor(args, environment: environment)
         #expect(install.status != 0)
-        #expect(
-            install.output.contains("Expired fixture") && install.output.contains("is expired"),
-            "\(install.output)"
-        )
+        #expect(install.output.contains(expectedError), "\(install.output)")
+        let installRequests = scenario == "expired" ? ["LIST", "GET", "GET"] : ["LIST"]
+        let requests = fixture.contents("requests.txt").split(separator: "\n").map(String.init)
+        #expect(requests == auditRequests + installRequests)
         #expect(try userKeychainSearchList(fixture) == before)
         #expect(try fixture.run(security, defaultArgs).output == originalDefault)
         let path = FileManager.default.homeDirectoryForCurrentUser
