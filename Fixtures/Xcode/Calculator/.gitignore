@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.dist
+.DerivedData
+fastlane-copy.json
+fastlane.json
+AuthKey_*.p8
+*.p12
+*.pem
+*.mobileprovision
+*.provisionprofile
+profiles/
+*.log
+.deploy/

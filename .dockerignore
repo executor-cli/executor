@@ -9,3 +9,16 @@ mise.local.toml
 .envrc
 factory/jobs
 .worktrees
+Fixtures/Xcode/Calculator/.env
+Fixtures/Xcode/Calculator/.env.*
+Fixtures/Xcode/Calculator/fastlane-copy.json
+Fixtures/Xcode/Calculator/fastlane.json
+Fixtures/Xcode/Calculator/profiles
+Fixtures/Xcode/Calculator/*.p8
+Fixtures/Xcode/Calculator/*.p12
+Fixtures/Xcode/Calculator/*.pem
+Fixtures/Xcode/Calculator/*.mobileprovision
+Fixtures/Xcode/Calculator/*.provisionprofile
+Fixtures/Xcode/Calculator/.DerivedData
+Fixtures/Xcode/Calculator/*.log
+Fixtures/Xcode/Calculator/.deploy

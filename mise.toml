@@ -109,6 +109,34 @@ swift build --build-tests
 EXECUTOR_INTEGRATION_TESTS=1 swift test --skip-build --no-parallel --filter IntegrationTests
 """
 
+[tasks."calculator:deploy:ios"]
+description = "Upload Calculator to iOS TestFlight"
+dir = "Fixtures/Xcode/Calculator"
+usage = '''
+arg "<build_number>"
+arg "<marketing_version>"
+'''
+run = 'mise run deploy:ios "${usage_build_number}" "${usage_marketing_version}"'
+
+[tasks."calculator:deploy:macos"]
+description = "Upload Calculator to macOS TestFlight"
+dir = "Fixtures/Xcode/Calculator"
+usage = '''
+arg "<build_number>"
+arg "<marketing_version>"
+'''
+run = 'mise run deploy:macos "${usage_build_number}" "${usage_marketing_version}"'
+
+[tasks."calculator:pkg"]
+alias = "calculator:notarize"
+description = "Create a ZIP of the notarized Calculator macOS app"
+dir = "Fixtures/Xcode/Calculator"
+usage = '''
+arg "<build_number>"
+arg "<marketing_version>"
+'''
+run = 'mise run pkg "${usage_build_number}" "${usage_marketing_version}"'
+
 [tasks.fixtures_generate]
 description = "Regenerate the Xcode fixture projects from their project.yml"
 tools = { xcodegen = "2.44.1" }

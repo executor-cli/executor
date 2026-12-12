@@ -46,15 +46,27 @@ struct CommandResult {
 struct Fixture {
     let directory: URL
 
-    init(_ relativePath: String) throws {
-        let source = Integration.packageRoot.appending(path: "Fixtures").appending(path: relativePath)
+    init(
+        _ relativePath: String,
+        fixturesRoot: URL = Integration.packageRoot.appending(path: "Fixtures")
+    ) throws {
+        let source = fixturesRoot.appending(path: relativePath)
         let parent = FileManager.default.temporaryDirectory
             .appending(path: "executor-fixtures")
             .appending(path: UUID().uuidString)
-        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
         self.directory = parent.appending(path: source.lastPathComponent)
-        try FileManager.default.copyItem(at: source, to: directory)
-        try? FileManager.default.removeItem(at: directory.appending(path: ".build"))
+        let manager = FileManager.default
+        if relativePath == "Xcode/Calculator" {
+            // Only stage the unsigned project and sources. Deployment credentials and archives stay local.
+            try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+            for input in ["Calculator.xcodeproj", "CalculatorApp", "CalculatorKit", "CalculatorKitTests"] {
+                try manager.copyItem(at: source.appending(path: input), to: directory.appending(path: input))
+            }
+        } else {
+            try manager.createDirectory(at: parent, withIntermediateDirectories: true)
+            try manager.copyItem(at: source, to: directory)
+            try? manager.removeItem(at: directory.appending(path: ".build"))
+        }
     }
 
     /// Line coverage report (`xccov`) of the only `.xcresult` under `relativePath`.

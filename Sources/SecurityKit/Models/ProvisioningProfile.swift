@@ -1,7 +1,7 @@
 import Foundation
 import Path
 
-/// Parsed view of a `.mobileprovision` file.
+/// Parsed view of a `.mobileprovision` or `.provisionprofile` file.
 ///
 /// The fields surfaced here are the minimum needed by
 /// ``XcodeDeploy/Deploy/DryRun`` to decide whether the local provisioning is
@@ -14,7 +14,7 @@ public struct ProvisioningProfile: Sendable, Equatable {
     public let uuid: String
     public let name: String
     public let teamIdentifier: String?
-    /// Raw `application-identifier` entitlement, e.g. `"TEAMID.com.example.app"`.
+    /// Raw application identifier entitlement, e.g. `"TEAMID.com.example.app"`.
     public let applicationIdentifier: String
     public let expirationDate: Date?
     /// DER-encoded certificates allowed to sign with this profile (`DeveloperCertificates`).
@@ -88,7 +88,9 @@ extension ProvisioningProfile {
         guard let uuid = dict["UUID"] as? String,
               let name = dict["Name"] as? String,
               let entitlements = dict["Entitlements"] as? [String: Any],
-              let appId = entitlements["application-identifier"] as? String
+              let appId = (entitlements["application-identifier"] ??
+                  entitlements["com.apple.application-identifier"]) as? String,
+              !appId.isEmpty
         else {
             throw ProvisioningProfileError.missingFields(path)
         }
