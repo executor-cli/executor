@@ -4,14 +4,6 @@ import Path
 import XCTest
 @testable import SecurityKit
 
-/// Tests for the result-struct shape of ``MatchServices/installProfiles(_:type:directory:)``.
-///
-/// We deliberately only exercise the empty-fetch path here: the real implementation moves
-/// files into `AbsolutePath.xcodeProfilesDirectory` (the user's real
-/// `~/Library/Developer/Xcode/UserData/Provisioning Profiles`), which would pollute the
-/// developer's machine if the test wrote real files. A refactor that lets the caller pass
-/// the destination directory is out of scope for this change; the full file-movement path
-/// is covered by `Scripts/check_match_dry_run.sh` and manual install verification.
 final class MatchServicesInstallProfilesTests: XCTestCase {
     func test_given_fetch_returns_empty_when_install_profiles_then_returns_empty_report() async throws {
         // GIVEN

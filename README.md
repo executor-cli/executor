@@ -140,6 +140,19 @@ mise run check_code           # assay linter code ./Sources --config-file .swift
 mise run check_documentation  # assay linter code ./Sources --config-file .swiftlint-missingdoc.yml
 ```
 
+## Secret Scanning
+
+[gitleaks](https://github.com/gitleaks/gitleaks), pinned in `mise.toml`, checks that no token, key or password is
+committed. Pull requests fail when the commits they add contain a secret:
+
+```bash
+mise run check_secrets                       # whole branch history + uncommitted changes
+mise run check_secrets --base origin/main    # only the commits after origin/main (what CI runs)
+```
+
+Rules and allowlisted test fixtures live in `.gitleaks.toml`. Findings that are already published and handled are
+listed by fingerprint in `.gitleaksignore`.
+
 ## CI Checks & Release
 
 The `check-ci` and `release` commands live in [ci-release](https://github.com/executor-cli/semantic-release-cli), with the same names and options.
@@ -168,6 +181,7 @@ GitHub Actions workflows (`.github/workflows/`) reuse [ci-shared](https://github
 | `ci.yml` | push / pull request on `main` | Tests on macOS and Linux, lint on pull requests |
 | `release-binaries.yml` | manual (dry run by default) | Semantic release, binaries for macOS and Linux, multi-arch image on ghcr.io |
 | `pages.yaml` | push on `main` | Builds and publishes DocC documentation to GitHub Pages |
+| `secrets.yml` | push / pull request on `main` | Fails when the new commits contain a secret (gitleaks) |
 
 ## Contributing
 

@@ -25,10 +25,12 @@ struct MatchSourceRemoteStorageDryRunTests {
         )
 
         // WHEN
+        let directory = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory.path) }
         let report = try await sut.dryRunCertificates(
             appName: nil,
             type: .appstore,
-            into: AbsolutePath(validating: "/tmp/match-dryrun"),
+            into: directory,
             platforms: [.iOS],
             formats: [.cer]
         )
@@ -42,7 +44,7 @@ struct MatchSourceRemoteStorageDryRunTests {
             "match/profiles/AppStore/com.example/foo.mobileprovision"
         ]))
         #expect(report.localFiles.map(\.pathString) == [
-            "/tmp/match-dryrun/match/certs/distribution/AppStore.cer"
+            "\(directory.pathString)/match/certs/distribution/AppStore.cer"
         ])
     }
 
@@ -67,10 +69,12 @@ struct MatchSourceRemoteStorageDryRunTests {
         )
 
         // WHEN
+        let directory = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory.path) }
         let report = try await sut.dryRunProfiles(
             appName: "com.example",
             type: .appstore,
-            into: AbsolutePath(validating: "/tmp/match-dryrun"),
+            into: directory,
             formats: [.mobileProvision]
         )
 
@@ -106,10 +110,12 @@ struct MatchSourceRemoteStorageDryRunTests {
         )
 
         // WHEN
+        let directory = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory.path) }
         let report = try await sut.dryRunCertificates(
             appName: nil,
             type: .appstore,
-            into: AbsolutePath(validating: "/tmp/match-dryrun"),
+            into: directory,
             platforms: [.iOS],
             formats: [.cer]
         )
@@ -137,10 +143,12 @@ struct MatchSourceRemoteStorageDryRunTests {
         )
 
         // WHEN
+        let directory = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory.path) }
         let report = try await sut.dryRunProfiles(
             appName: "com.missing",
             type: .appstore,
-            into: AbsolutePath(validating: "/tmp/match-dryrun"),
+            into: directory,
             formats: [.mobileProvision]
         )
 
@@ -167,10 +175,12 @@ struct MatchSourceRemoteStorageDryRunTests {
         )
 
         // WHEN
+        let directory = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory.path) }
         let report = try await sut.dryRunCertificates(
             appName: nil,
             type: .appstore,
-            into: AbsolutePath(validating: "/tmp/match-dryrun"),
+            into: directory,
             platforms: [.iOS],
             formats: [.cer]
         )
@@ -199,10 +209,12 @@ struct MatchSourceRemoteStorageDryRunTests {
         )
 
         // WHEN
+        let directory = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory.path) }
         let report = try await sut.dryRunCertificates(
             appName: nil,
             type: .development,
-            into: AbsolutePath(validating: "/tmp/match-dryrun"),
+            into: directory,
             platforms: [.iOS],
             formats: [.cer]
         )

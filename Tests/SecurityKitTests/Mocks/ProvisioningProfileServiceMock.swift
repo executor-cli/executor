@@ -3,6 +3,14 @@ import Path
 @testable import SecurityKit
 
 final class ProvisioningProfileServiceMock: ProvisioningProfileService, @unchecked Sendable {
+    func decodeProfile(at path: AbsolutePath) throws -> ProvisioningProfile {
+        guard let profile = listReturnValue.first(where: { $0.path == path }) else {
+            throw ProvisioningProfileError.invalidPlist(path)
+        }
+
+        return profile
+    }
+
     // MARK: - list
 
     var listCallsCount = 0

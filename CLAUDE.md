@@ -465,6 +465,8 @@ the mise tasks above (keep the task names stable: `test`, `test-coverage`, `lint
    linux-x86_64/arm64 from its own matrix, then publishes the
    multi-arch image `ghcr.io/executor-cli/executor:<version>` (+ `<major>.<minor>`, `<major>`, `latest`).
 3. **`pages.yaml`** — on push to `main`: builds DocC and publishes to GitHub Pages.
+4. **`secrets.yml`** — on push / pull request to `main`: `mise run check_secrets --base <ref>` runs gitleaks
+   on the new commits only (config `.gitleaks.toml`, known findings in `.gitleaksignore`).
 
 ### Local CI Simulation
 
@@ -473,6 +475,7 @@ mise run lint                # Format check + code lint + documentation lint (as
 mise run check_format        # Format via assay, then git diff --exit-code
 mise run check_code          # Code linting
 mise run check_documentation # Documentation linting
+mise run check_secrets       # Secret scanning (gitleaks)
 ```
 
 ### Manual Release Verification (Smoke Scripts)

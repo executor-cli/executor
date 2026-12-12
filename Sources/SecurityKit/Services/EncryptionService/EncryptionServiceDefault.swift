@@ -3,11 +3,6 @@ import Foundation
 import LoggingKitWrapper
 import Path
 
-public protocol EncryptionService: Sendable {
-    func decrypt(path: AbsolutePath, using password: String?) async throws
-    func encrypt(path: AbsolutePath, using password: String?) async throws
-}
-
 public enum EncryptionServiceFactory: Sendable {
     public static func make(
         logger: any LoggerWrapper,
@@ -44,40 +39,56 @@ struct EncryptionServiceDefault: EncryptionService, Sendable {
 
     func encrypt(path: AbsolutePath, using password: String?) async throws {
         guard let password else {
+            logger.error(for: Self.self, message: "Not found password to encrypt")
             throw SecurityError.notFoundEncryptionPassword
         }
 
         if fileManager.isDirectory(at: path.path) {
-            logger.debug(for: Self.self, message: "Encrypting path: \(path) is folder")
+            if verbose {
+                logger.debug(for: Self.self, message: "Encrypting path: \(path) is folder")
+            }
+
             let files = files(at: path)
             for file in files {
-                logger.debug(for: Self.self, message: "- \(file)")
+                if verbose {
+                    logger.debug(for: Self.self, message: "- \(file)")
+                }
                 try await encrypt(path: file, using: password)
             }
         } else {
-            logger.debug(for: Self.self, message: "Encrypting path: \(path)")
+            if verbose {
+                logger.debug(for: Self.self, message: "Encrypting path: \(path)")
+            }
             try await encrypt(file: path, password: password)
-            logger.debug(for: Self.self, message: "Encrypted path \(path)")
+            if verbose {
+                logger.debug(for: Self.self, message: "Encrypted path \(path)")
+            }
         }
     }
 
     func decrypt(path: AbsolutePath, using password: String?) async throws {
         guard let password else {
-            logger.trace(for: Self.self, message: "No found password")
+            logger.error(for: Self.self, message: "No found password")
             throw SecurityError.notFoundEncryptionPassword
         }
 
         if fileManager.isDirectory(at: path.path) {
-            logger.debug(for: Self.self, message: "Decrypting path: \(path) is folder")
+            if verbose {
+                logger.debug(for: Self.self, message: "Decrypting path: \(path) is folder")
+            }
             let files = files(at: path)
             for file in files {
                 logger.debug(for: Self.self, message: "- \(file)")
                 try await decrypt(path: file, using: password)
             }
         } else {
-            logger.debug(for: Self.self, message: "Decrypting path: \(path) is file")
+            if verbose {
+                logger.debug(for: Self.self, message: "Decrypting path: \(path) is file")
+            }
             try await decrypt(file: path, password: password)
-            logger.debug(for: Self.self, message: "Decrypted path: \(path)")
+            if verbose {
+                logger.debug(for: Self.self, message: "Decrypted path: \(path)")
+            }
         }
     }
 

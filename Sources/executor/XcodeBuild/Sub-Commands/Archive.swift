@@ -24,28 +24,8 @@ struct Archive: AsyncParsableCommand {
     )
     var verbose: Bool = false
 
-    @Option(
-        name: [.customLong("keychain")],
-        help: ArgumentHelp(
-            "Name (without `.keychain-db`) of an existing keychain that holds the signing certs.",
-            discussion: """
-            When set, the keychain is unlocked and prepended to the user search list for the \
-            duration of the deploy, then the original search list is restored. Use this when \
-            certs were previously installed via `executor security match install --keychain <name>`. \
-            When omitted, the deploy behaves exactly as before (uses the default keychain).
-            """
-        )
-    )
-    var keychain: String?
-
-    @Option(
-        name: [.customLong("keychain-password")],
-        help: """
-        Password for the keychain specified by --keychain. When omitted, falls back to the \
-        KEY_PASSWORD environment variable. Required (via flag or env var) when --keychain is set.
-        """
-    )
-    var keychainPassword: String?
+    @OptionGroup
+    var signing: SigningKeychainOptions
 
     func run() async throws {
         let parameters = try XcodeBuildParametersFactory.build(
@@ -58,11 +38,15 @@ struct Archive: AsyncParsableCommand {
             arguments: arguments,
             output: options.output.settings
         )
-        try await XcodeBuild.run(
-            forType: .archive,
-            parameters: parameters,
-            verbose: verbose,
-            xcodeBuildServices: XcodeBuildServicesFactory.makeXcodeCommandForArchive()
-        )
+        try await signing.withSigningKeychain(command: "archive", verbose: verbose) { path in
+            try await XcodeBuild.run(
+                forType: .archive,
+                parameters: parameters,
+                verbose: verbose,
+                xcodeBuildServices: XcodeBuildServicesFactory.makeXcodeCommandForArchive(
+                    signingKeychainPath: path
+                )
+            )
+        }
     }
 }

@@ -23,6 +23,10 @@ struct OpenSSLServiceEncExtension: OpenSSLService, Sendable {
         self.openSSLCommand = openSSLCommand
     }
 
+    func signingCertificate(at file: AbsolutePath, password: String) async throws -> Data {
+        try await openSSLCommand.signingCertificate(at: file, password: password)
+    }
+
     // MARK: - Cert inspection
 
     func extractCommonName(fromCer file: AbsolutePath) async throws -> String {

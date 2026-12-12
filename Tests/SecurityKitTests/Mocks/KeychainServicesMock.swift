@@ -13,10 +13,10 @@ final class KeychainServicesMock: KeychainServices, @unchecked Sendable {
 
     @discardableResult
     func createKeychain(name: String, using password: String) throws -> AbsolutePath {
+        createKeychainCallsCount += 1
         if let error = createKeychainThrowableError {
             throw error
         }
-        createKeychainCallsCount += 1
         createKeychainReceivedArguments = (name, password)
         createKeychainReceivedInvocations.append((name, password))
         return createKeychainReturnValue
@@ -374,6 +374,20 @@ final class KeychainServicesMock: KeychainServices, @unchecked Sendable {
         listCertificatesCallsCount += 1
         listCertificatesReceivedInvocations.append(keychain)
         return try listCertificatesClosure.map { try $0(keychain) } ?? listCertificatesReturnValue
+    }
+
+    var signingIdentities: IdentityListing = .empty
+
+    func listSigningIdentities(in keychain: AbsolutePath) throws -> IdentityListing {
+        signingIdentities
+    }
+
+    // MARK: - certificatesBySHA1
+
+    var certificatesBySHA1ReturnValue: [String: Data] = [:]
+
+    func certificatesBySHA1(in keychain: AbsolutePath) throws -> [String: Data] {
+        certificatesBySHA1ReturnValue
     }
 
     // MARK: - setDefaultKeychain

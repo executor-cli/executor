@@ -3,6 +3,12 @@ import Path
 @testable import SecurityKit
 
 final class OpenSSLServiceMock: OpenSSLService, @unchecked Sendable {
+    var signingCertificateResult: Result<Data, SecurityError> = .failure(.missingSigningP12)
+
+    func signingCertificate(at file: AbsolutePath, password: String) throws -> Data {
+        try signingCertificateResult.get()
+    }
+
     // MARK: - extractCommonName(fromCer:)
 
     var extractCommonNameFromCerCallsCount = 0

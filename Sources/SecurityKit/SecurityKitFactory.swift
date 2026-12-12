@@ -219,13 +219,15 @@ public enum SecurityKitFactory: Sendable {
         logger: any LoggerWrapper,
         openSSLService: any OpenSSLService,
         matchService: any MatchServices,
-        keychainService: any KeychainServices
+        keychainService: any KeychainServices,
+        verbose: Bool = false
     ) -> any OrchestratorMatch {
         MatchOrchestratorDefault(
             source: source,
             logger: logger,
             matchDryRunPrinter: .default,
             openSSLService: openSSLService,
+            profileService: makeProvisioningProfileService(logger: logger, verbose: verbose),
             matchService: matchService,
             keychainService: keychainService
         )

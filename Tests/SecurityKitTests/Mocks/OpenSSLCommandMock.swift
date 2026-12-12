@@ -2,6 +2,10 @@ import Foundation
 @testable import SecurityKit
 
 final class OpenSSLCommandMock: OpenSSLCommand, @unchecked Sendable {
+    func inspect(using arguments: [String], input: Data) throws -> Data {
+        throw SecurityError.invalidSigningAsset("unexpected inspection")
+    }
+
     // MARK: - runOpenSSL
 
     var runOpenSSLUsingThrowableError: Error?

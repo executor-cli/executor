@@ -22,6 +22,7 @@ protocol XcodeBuildRunnerConfiguring: ArgumentConfigurator, EnvironmentConfigura
     func skipPackagePluginValidation(parameters: XcodeBuildParameters) -> Self
     func skipMacroValidation(parameters: XcodeBuildParameters) -> Self
     func setArguments(parameters: XcodeBuildParameters) -> Self
+    func setSigningKeychain(_ keychain: AbsolutePath?) -> Self
     func setDerivedData(parameters: XcodeBuildParameters) -> Self
     func setXcodeSummary(parameters: XcodeBuildParameters) -> Self
     func setAutomaticPackageResolution(_ configuratorFlag: ConfiguratorFlag) -> Self

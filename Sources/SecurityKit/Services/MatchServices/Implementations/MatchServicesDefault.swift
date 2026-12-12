@@ -9,6 +9,8 @@ struct MatchServicesDefault: MatchServices, Sendable {
     private let openSSL: any OpenSSLService
     private let verbose: Bool
     private let fileManager: FileManagerProtocol
+    private let profilesDirectory: AbsolutePath
+    private let profileService: any ProvisioningProfileService
     private let logger: any LoggerWrapper
 
     init(
@@ -17,8 +19,12 @@ struct MatchServicesDefault: MatchServices, Sendable {
         openSSL: any OpenSSLService,
         fileManager: FileManagerProtocol,
         logger: any LoggerWrapper,
-        verbose: Bool
+        verbose: Bool,
+        profilesDirectory: AbsolutePath,
+        profileService: any ProvisioningProfileService
     ) {
+        self.profilesDirectory = profilesDirectory
+        self.profileService = profileService
         self.keychainService = keychainService
         self.matchSource = matchSource
         self.openSSL = openSSL
@@ -33,59 +39,56 @@ struct MatchServicesDefault: MatchServices, Sendable {
         directory: Path.AbsolutePath,
         formats: Set<ProvisioningProfileFormat>
     ) async throws -> MatchInstalledProfiles {
+        let staging = directory.appending(component: "executor-\(UUID().uuidString)")
+        try fileManager.createDirectory(
+            at: staging.path, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
+        )
+        defer {
+            do {
+                try fileManager.removeItem(at: staging.path)
+            } catch {
+                logger.error(
+                    for: Self.self,
+                    message: "Failed to remove staged profiles at \(staging): \(error)"
+                )
+            }
+        }
         let localFilesPath = try await matchSource.fetchProfiles(
             appName: appName,
             type: type,
-            into: directory,
+            into: staging,
             formats: formats
         )
 
-        let provisioningProfileDirectory = AbsolutePath.xcodeProfilesDirectory
-
-        try fileManager
-            .createDirectory(
-                atPath: provisioningProfileDirectory.pathString,
-                withIntermediateDirectories: true,
-                attributes: nil
-            )
-
-        logger.debug(
-            for: Self.self,
-            message: "Create folder at \(provisioningProfileDirectory.pathString)"
-        )
-
-        var installed: [AbsolutePath] = []
-        var replaced: [AbsolutePath] = []
-
-        for profileFile in localFilesPath {
-            let destination = provisioningProfileDirectory.appending(component: profileFile.basename)
-            let path = destination.pathString
-            if fileManager.fileExists(atPath: path) {
-                logger.debug(for: Self.self, message: "remove item: \(path)")
-                try fileManager.removeItem(atPath: path)
-                logger.debug(for: Self.self, message: "removed item: \(path)")
-                replaced.append(destination)
-            }
-            logger.debug(
-                for: Self.self,
-                message: "Copy file: \(profileFile.basename) at folder at \(provisioningProfileDirectory.pathString)"
-            )
-            try fileManager.moveItem(
-                atPath: profileFile.pathString,
-                toPath: path
-            )
-            logger.debug(
-                for: Self.self,
-                message: "Copied file: \(profileFile.basename) at folder at \(provisioningProfileDirectory.pathString)"
-            )
-            installed.append(destination)
+        var profiles: [ProvisioningProfile] = []
+        for path in localFilesPath {
+            try await profiles.append(profileService.decodeProfile(at: path))
         }
+        let batch = try ProfileInstallation(profiles)
+        try SigningCompatibility.checkMetadata(
+            profiles: profiles, bundleIdentifier: appName, teamIdentifier: nil, type: type
+        )
+        return try installProfiles(batch: batch)
+    }
 
-        return MatchInstalledProfiles(installed: installed, replaced: replaced)
+    private var profileStore: ProfileStore {
+        ProfileStore(directory: profilesDirectory, fileManager: fileManager)
+    }
+
+    func installProfiles(batch: ProfileInstallation) throws -> MatchInstalledProfiles {
+        let report = try profileStore.install(batch)
+        if let journal = report.journal {
+            logger.debug(for: Self.self, message: "Profile recovery journal: \(journal.pathString)")
+        }
+        return report
+    }
+
+    func restoreProfiles(installationID: UUID) throws {
+        try profileStore.restore(installationID)
     }
 
     func deleteProfiles() throws {
-        let profiles: AbsolutePath = .xcodeProfilesDirectory
+        let profiles = profilesDirectory
         let files = try fileManager.contentsOfDirectory(
             at: profiles.path,
             includingPropertiesForKeys: nil,
@@ -119,6 +122,20 @@ struct MatchServicesDefault: MatchServices, Sendable {
             platforms: platforms,
             formats: formats
         )
+        return try await installCertificates(
+            files: localFilesPath,
+            keychain: keychain,
+            keychainPassword: keychainPassword,
+            p12Password: p12Password
+        )
+    }
+
+    func installCertificates(
+        files localFilesPath: [AbsolutePath],
+        keychain: String?,
+        keychainPassword: String,
+        p12Password: String?
+    ) async throws -> MatchInstalledCertificates {
         // Sort `.cer` before `.p12` so `.p12` (cert + private key = identity) is the last
         // writer. The two share a Common Name; processing `.p12` last means its identity
         // wins the final keychain state — which is what code signing needs.
@@ -190,7 +207,9 @@ struct MatchServicesDefault: MatchServices, Sendable {
 
         return MatchInstalledCertificates(keychain: keychainPath, imported: imported, skipped: skipped)
     }
+}
 
+extension MatchServicesDefault {
     // MARK: - Private steps
 
     private func fetchCertificateFiles(

@@ -69,6 +69,14 @@ struct MatchRegexFastlane: MatchRegex, Sendable {
 }
 
 struct MatchRegexOptimized: MatchRegex, Sendable {
+    /// Optimized keys may have an outer folder or a profiles subdirectory.
+    private func prefix(for teamID: String?) -> String {
+        guard let teamID else { return ".*/" }
+
+        let team = NSRegularExpression.escapedPattern(for: teamID)
+        return "^(?:.*/)?\(team)/(?:.*/)?"
+    }
+
     func profiles(
         type: MatchCertType,
         appName: String,
@@ -76,7 +84,8 @@ struct MatchRegexOptimized: MatchRegex, Sendable {
         formats: Set<ProvisioningProfileFormat>
     ) -> String {
         let fileExtensions = formats.map(\.fileExtension).joined(separator: "|")
-        return ".*/\(type.rawValue)/\(appName)/[^/]+\\.(\(fileExtensions))$"
+        let app = NSRegularExpression.escapedPattern(for: appName)
+        return "\(prefix(for: teamID))\(type.rawValue)/\(app)/[^/]+\\.(\(fileExtensions))$"
     }
 
     func certs(
@@ -87,7 +96,8 @@ struct MatchRegexOptimized: MatchRegex, Sendable {
     ) -> String {
         let fileExtensions = formats.map(\.fileExtension).joined(separator: "|")
         let certificateTypes = Array(Set(platforms.flatMap { type.certificateTypes(usingPlatform: $0) }))
-        return ".*/certs/\(type.certificateFolder)/(\(certificateTypes.joined(separator: "|")))\\.(\(fileExtensions))$"
+        let kinds = certificateTypes.joined(separator: "|")
+        return "\(prefix(for: teamID))certs/\(type.certificateFolder)/(\(kinds))\\.(\(fileExtensions))$"
     }
 }
 

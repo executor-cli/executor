@@ -18,21 +18,37 @@ struct OpenSSLCommandDefault: OpenSSLCommand, Sendable {
         self.verbose = verbose
     }
 
+    func inspect(using arguments: [String], input: Data) async throws -> Data {
+        let command = try CommandRunner.Command(
+            fileManager.searchPathForCLI(withName: "openssl"),
+            arguments: arguments,
+            standardInput: .data(input)
+        )
+        return try await CommandRunner.run(command).stdout
+    }
+
     /// Single point of entry for `openssl`: callers pass openssl's argv tail and this helper resolves
     /// the binary, so every invocation flows through the same code.
     func runOpenSSL(using parameters: [String]) async throws {
         let command = try CommandRunner.Command(
             fileManager.searchPathForCLI(withName: "openssl"),
-            arguments: verbose ? parameters + ["-v"] : parameters
+            arguments: parameters
         )
+
         if verbose {
-            print(command.redactedCommandLine)
+            logger.info(
+                for: Self.self,
+                message: "[openssl] \(command.redactedCommandLine)"
+            )
         }
 
         let result = try await CommandRunner.run(command)
-        logger.debug(
-            for: Self.self,
-            message: CommandOutputHandlerString().handleOutput(result.stdout).message
-        )
+
+        if verbose {
+            logger.debug(
+                for: Self.self,
+                message: CommandOutputHandlerString().handleOutput(result.stdout).message
+            )
+        }
     }
 }

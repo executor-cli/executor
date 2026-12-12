@@ -8,7 +8,7 @@ import Path
 /// archive-ready: identity (`uuid`, `name`), targeting (`bundleIdentifier`,
 /// `teamIdentifier`), and freshness (`expirationDate`). We deliberately do
 /// **not** model the full plist — additional keys (entitlements,
-/// devices, certs) can be added when a real use case appears.
+/// devices) can be added when a real use case appears.
 public struct ProvisioningProfile: Sendable, Equatable {
     public let path: AbsolutePath
     public let uuid: String
@@ -17,6 +17,10 @@ public struct ProvisioningProfile: Sendable, Equatable {
     /// Raw `application-identifier` entitlement, e.g. `"TEAMID.com.example.app"`.
     public let applicationIdentifier: String
     public let expirationDate: Date?
+    /// DER-encoded certificates allowed to sign with this profile (`DeveloperCertificates`).
+    public let developerCertificates: [Data]
+    /// iOS App Store profiles exclude device lists, enterprise coverage and debugging.
+    public let allowsAppStoreDistribution: Bool
 
     public init(
         path: AbsolutePath,
@@ -24,7 +28,9 @@ public struct ProvisioningProfile: Sendable, Equatable {
         name: String,
         teamIdentifier: String?,
         applicationIdentifier: String,
-        expirationDate: Date?
+        expirationDate: Date?,
+        developerCertificates: [Data] = [],
+        allowsAppStoreDistribution: Bool = false
     ) {
         self.path = path
         self.uuid = uuid
@@ -32,6 +38,8 @@ public struct ProvisioningProfile: Sendable, Equatable {
         self.teamIdentifier = teamIdentifier
         self.applicationIdentifier = applicationIdentifier
         self.expirationDate = expirationDate
+        self.developerCertificates = developerCertificates
+        self.allowsAppStoreDistribution = allowsAppStoreDistribution
     }
 
     /// `application-identifier` with the leading team-id prefix stripped.
@@ -93,7 +101,11 @@ extension ProvisioningProfile {
             name: name,
             teamIdentifier: team,
             applicationIdentifier: appId,
-            expirationDate: expiry
+            expirationDate: expiry,
+            developerCertificates: dict["DeveloperCertificates"] as? [Data] ?? [],
+            allowsAppStoreDistribution: dict["ProvisionedDevices"] == nil &&
+                (dict["ProvisionsAllDevices"] as? Bool ?? false) == false &&
+                (entitlements["get-task-allow"] as? Bool) == false
         )
     }
 }

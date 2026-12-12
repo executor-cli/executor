@@ -9,6 +9,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
     private let securityCommand: any SecurityCommand
     private let identitiesUseCase: any SecurityIdentitiesUseCase
     private let keychainsDirectory: AbsolutePath
+    private let profilesDirectory: AbsolutePath
     private let fileManager: any FileManagerProtocol
 
     init(
@@ -17,6 +18,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         securityCommand: any SecurityCommand,
         identitiesUseCase: any SecurityIdentitiesUseCase = SecurityIdentitiesUseCaseDefault(),
         keychainsDirectory: AbsolutePath,
+        profilesDirectory: AbsolutePath = .xcodeProfilesDirectory,
         fileManager: any FileManagerProtocol = FileManager.default
     ) {
         self.logger = logger
@@ -24,6 +26,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         self.securityCommand = securityCommand
         self.identitiesUseCase = identitiesUseCase
         self.keychainsDirectory = keychainsDirectory
+        self.profilesDirectory = profilesDirectory
         self.fileManager = fileManager
     }
 
@@ -74,7 +77,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         let arguments = [
             "set-keychain-settings",
             "-t", "\(timeout)",
-            "-l", keychainPath.pathString
+            "-l", "-u", keychainPath.pathString
         ]
 
         let result = try await securityCommand.runSecurityReturnString(using: arguments)
@@ -101,20 +104,44 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
     }
 
     func deleteKeychain(name: String) async throws {
-        // Safety: never delete the user's default keychain (typically the login
-        // keychain). macOS `security delete-keychain` will gladly destroy it,
-        // which would wipe credentials shared with the rest of the system.
         if try isDefaultKeychain(name: name) {
-            logger.error(
-                for: Self.self,
-                message: "Refusing to delete default keychain \"\(name)\""
-            )
+            throw SecurityError.cannotDeleteDefaultKeychain(name: name)
+        }
+        let keychainPath = try keychainPath(name: BuildKeychain.name(name))
+        try BuildKeychain.validateDestination(keychainPath)
+        let current = try await defaultKeychain(keychainDomain: .user, specifiedKeychains: nil, folder: nil)
+        guard !BuildKeychain.samePath(keychainPath, current) else {
             throw SecurityError.cannotDeleteDefaultKeychain(name: name)
         }
 
-        let keychainPath = keychainsDirectory.appending(
-            component: formatKeychain(name: name)
-        )
+        let session = ProfileSession(keychain: keychainPath)
+        let hasSession = session.exists
+        var deletionFailure: (any Error)?
+        // A previous attempt may have removed the keychain but encountered a profile conflict.
+        if !hasSession || exists(name: name) {
+            do {
+                try await removeKeychainFile(keychainPath)
+            } catch {
+                deletionFailure = error
+            }
+        }
+        if hasSession {
+            do {
+                try session.restore(in: profilesDirectory)
+            } catch {
+                logger.error(
+                    for: Self.self,
+                    message: "Profile cleanup failed for \(session.marker): \(error)"
+                )
+                throw deletionFailure ?? error
+            }
+        }
+        if let deletionFailure {
+            throw deletionFailure
+        }
+    }
+
+    private func removeKeychainFile(_ keychainPath: AbsolutePath) async throws {
         logger.debug(for: Self.self, message: "Removing Keychain \(keychainPath)")
 
         let arguments = [
@@ -128,18 +155,11 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         logger
             .info(
                 for: Self.self,
-                message: "Removed Keychain: \(formatKeychain(name: name)) at: \(keychainPath)"
+                message: "Removed keychain at \(keychainPath)"
             )
-
-        try await setDefaultLoginKeychain()
     }
 
     func isDefaultKeychain(name: String) throws -> Bool {
-        // The macOS "login" keychain is always named "login" — hardcoded by the OS.
-        // A dynamic `security default-keychain -d user` query is unreliable on CI:
-        // macOS can silently promote a freshly-created build keychain to the system
-        // default, causing the next run to skip delete+recreate and accumulate stale
-        // certificates.
         name.lowercased() == .defaultKeychainName
     }
 
@@ -157,9 +177,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
             let keychains = specifiedKeychains.map {
                 keychainFolder.appending(component: formatKeychain(name: $0))
             }
-            arguments.append(
-                contentsOf: keychains.flatMap { ["-s", $0.pathString] }
-            )
+            arguments += ["-s"] + keychains.map(\.pathString)
         }
         logger.debug(for: Self.self, message: "Listing Keychains for domain: \(keychainDomain.rawValue)")
         let result = try await securityCommand.runSecurityReturnStrings(
@@ -170,10 +188,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         }
         logger.info(for: Self.self, message: "Listed Keychains for domain: \(keychainDomain.rawValue)")
 
-        return result.map {
-            $0.trimmingCharacters(in: .whitespacesAndNewlines)
-                .replacingOccurrences(of: "\"", with: "")
-        }
+        return try result.map { try BuildKeychain.parse($0).pathString }
     }
 
     func defaultKeychain(
@@ -199,10 +214,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
             using: arguments
         )
         logger.info(for: Self.self, message: "Default Keychains for domain: \(keychainDomain.rawValue)")
-        return try AbsolutePath(
-            validating: result.trimmingCharacters(in: .whitespacesAndNewlines)
-                .replacingOccurrences(of: "\"", with: "")
-        )
+        return try BuildKeychain.parse(result)
     }
 
     func setDefaultLoginKeychain() async throws {
@@ -410,26 +422,11 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         into domain: KeychainDomain,
         folder: AbsolutePath?
     ) async throws {
-        var arguments = [
-            "list-keychains",
-            "-d", domain.rawValue
-        ]
-        guard !name.isEmpty else {
-            logger.error(for: Self.self, message: "The keychain name is empty")
-            throw SecurityFailure.emptyKeychainName()
-        }
+        guard !name.isEmpty else { throw SecurityFailure.emptyKeychainName() }
 
-        var specifiedKeychains = try await listKeychains(for: domain)
-        let keychainFolder = folder ?? keychainsDirectory
-        let keychainPath = keychainFolder.appending(component: formatKeychain(name: name))
-        specifiedKeychains.insert(keychainPath.pathString, at: 0)
-        arguments += ["-s"] + specifiedKeychains
-
-        let result = try await securityCommand.runSecurityReturnStrings(using: arguments)
-
-        for keychain in result {
-            logger.info(for: Self.self, message: "--> \(keychain)")
-        }
+        let target = (folder ?? keychainsDirectory).appending(component: formatKeychain(name: name))
+        let paths = try await listKeychains(for: domain).map { try AbsolutePath(validating: $0) }
+        try await setSearchList(BuildKeychain.prepending(target, to: paths), domain: domain)
     }
 
     private func runDeleteCommand(
@@ -493,22 +490,63 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
     }
 
     func listCertificates(in keychain: AbsolutePath) async throws -> IdentityListing {
-        logger.debug(for: Self.self, message: "Listing identities in keychain \(keychain.pathString)")
-        // Intentionally omit `-v` so self-signed and not-yet-trusted entries are surfaced.
-        // The post-install summary should match `find-certificate -a` reality, not
-        // `find-identity -v`'s stricter trust-validated subset. See protocol doc-comment.
-        let arguments = [
-            "find-identity",
-            "-p", "basic",
-            keychain.pathString
-        ]
+        try await identities(in: keychain, policy: "basic")
+    }
+
+    func listSigningIdentities(in keychain: AbsolutePath) async throws -> IdentityListing {
+        try await identities(in: keychain, policy: "codesigning")
+    }
+
+    private func identities(in keychain: AbsolutePath, policy: String) async throws -> IdentityListing {
+        logger.debug(
+            for: Self.self,
+            message: "[keychain] listing \(policy) identities in \(keychain.pathString)"
+        )
+        // The parser needs both section headers, which -v suppresses.
+        let arguments = ["find-identity", "-p", policy, keychain.pathString]
         let result = try await securityCommand.runSecurityReturnString(using: arguments)
         let listing = try identitiesUseCase.parseIdentities(from: result)
         logger.debug(
             for: Self.self,
-            message: "Listed \(listing.matching.count) matching / \(listing.valid.count) valid identit(y/ies) in keychain \(keychain.pathString)"
+            message: "[keychain] \(policy) identities: \(listing.matching.count) matching, \(listing.valid.count) valid"
         )
         return listing
+    }
+
+    func certificatesBySHA1(in keychain: AbsolutePath) async throws -> [String: Data] {
+        logger.debug(for: Self.self, message: "Reading certificates in keychain \(keychain.pathString)")
+        let output = try await securityCommand.runSecurityReturnString(
+            using: ["find-certificate", "-a", "-Z", "-p", keychain.pathString]
+        )
+        let certificates = Self.parseCertificatesBySHA1(output)
+        logger.debug(
+            for: Self.self,
+            message: "Read \(certificates.count) certificate(s) in keychain \(keychain.pathString)"
+        )
+        return certificates
+    }
+
+    static func parseCertificatesBySHA1(_ output: String) -> [String: Data] {
+        var certificates: [String: Data] = [:]
+        var sha1: String?
+        var pemBody: [String]?
+        for rawLine in output.components(separatedBy: .newlines) {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("SHA-1 hash:") {
+                sha1 = line.dropFirst("SHA-1 hash:".count).trimmingCharacters(in: .whitespaces).uppercased()
+            } else if line == "-----BEGIN CERTIFICATE-----" {
+                pemBody = []
+            } else if line == "-----END CERTIFICATE-----" {
+                if let sha1, let body = pemBody, let der = Data(base64Encoded: body.joined()) {
+                    certificates[sha1] = der
+                }
+                sha1 = nil
+                pemBody = nil
+            } else if pemBody != nil {
+                pemBody?.append(line)
+            }
+        }
+        return certificates
     }
 
     func listKeychains(for domain: KeychainDomain) async throws -> [String] {
@@ -523,7 +561,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         result.forEach {
             logger.debug(for: Self.self, message: "--> Keychain: \($0)")
         }
-        return result
+        return try result.map { try BuildKeychain.parse($0).pathString }
     }
 }
 

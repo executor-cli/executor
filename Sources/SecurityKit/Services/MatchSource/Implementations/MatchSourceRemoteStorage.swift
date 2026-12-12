@@ -31,6 +31,53 @@ struct MatchSourceRemoteStorage: MatchSource, Sendable {
         self.teamID = teamID
     }
 
+    func fetchSigningAssets(
+        _ request: MatchAssetRequest,
+        into directory: AbsolutePath
+    ) async throws -> (certificates: [AbsolutePath], profiles: [AbsolutePath]) {
+        let selection = try await selectAssets(request)
+        let certificates = selection.certificates.matched
+        let profiles = selection.profiles.matched
+        guard !certificates.isEmpty else { throw SecurityError.notFoundCert }
+        guard certificates.contains(where: { $0.lowercased().hasSuffix(".p12") }) else {
+            throw SecurityError.missingSigningP12
+        }
+        guard !profiles.isEmpty else { throw SecurityError.missingProvisioningProfiles }
+
+        // Finish the entire download before decrypting any file.
+        let files = try await materialize(keys: certificates + profiles, into: directory)
+        return (Array(files.prefix(certificates.count)), Array(files.dropFirst(certificates.count)))
+    }
+
+    func dryRunSigningAssets(
+        _ request: MatchAssetRequest,
+        into directory: AbsolutePath
+    ) async throws -> (certificates: DryRunReport, profiles: DryRunReport) {
+        let selection = try await selectAssets(request)
+        let profiles = try await audit(selection.profiles, kind: .profiles, into: directory)
+        let certificates = try await audit(selection.certificates, kind: .certificates, into: directory)
+        return (certificates, profiles)
+    }
+
+    private func selectAssets(
+        _ request: MatchAssetRequest
+    ) async throws -> (certificates: Selection, profiles: Selection) {
+        let keys = try await listKeys()
+        let certificates = matchRegex.certs(
+            type: request.type,
+            platforms: request.platforms,
+            teamID: teamID,
+            formats: request.certificateFormats
+        )
+        let profiles = matchRegex.profiles(
+            type: request.type,
+            appName: request.appName,
+            teamID: teamID,
+            formats: request.profileFormats
+        )
+        return (Selection(keys, pattern: certificates), Selection(keys, pattern: profiles))
+    }
+
     func fetchCertificates(
         appName: String?,
         type: MatchCertType,
@@ -44,10 +91,10 @@ struct MatchSourceRemoteStorage: MatchSource, Sendable {
             teamID: teamID,
             formats: formats
         )
-        let (_, matched, _) = try await classify(pattern: pattern)
-        logger.debug(for: Self.self, message: "⚙ Certs :")
-        logger.debug(for: Self.self, message: matched.joined(separator: ", ").message)
-        return try await materialize(keys: matched, into: directory)
+        let selection = try await Selection(listKeys(), pattern: pattern)
+        guard !selection.matched.isEmpty else { throw SecurityError.notFoundCert }
+
+        return try await materialize(keys: selection.matched, into: directory)
     }
 
     func fetchProfiles(
@@ -57,17 +104,10 @@ struct MatchSourceRemoteStorage: MatchSource, Sendable {
         formats: Set<ProvisioningProfileFormat>
     ) async throws -> [AbsolutePath] {
         let regex = matchRegex.profiles(type: type, appName: appName, teamID: teamID, formats: formats)
-        let (all, matched, _) = try await classify(pattern: regex)
-        logger.debug(for: Self.self, message: "the regex is \(regex)")
+        let selection = try await Selection(listKeys(), pattern: regex)
+        guard !selection.matched.isEmpty else { throw SecurityError.emptyFile }
 
-        guard !matched.isEmpty else {
-            logger.trace(for: Self.self, message: "Empty file in: \(all) using the regex")
-            throw SecurityError.emptyFile
-        }
-
-        logger.debug(for: Self.self, message: "⚙ Profiles :")
-        matched.forEach { logger.debug(for: Self.self, message: $0.message) }
-        return try await materialize(keys: matched, into: directory)
+        return try await materialize(keys: selection.matched, into: directory)
     }
 
     func dryRunCertificates(
@@ -83,16 +123,7 @@ struct MatchSourceRemoteStorage: MatchSource, Sendable {
             teamID: teamID,
             formats: formats
         )
-        let (_, matched, unmatched) = try await classify(pattern: pattern)
-        logger.debug(for: Self.self, message: "⚙ Dry-run certs regex: \(pattern)")
-        let local = try await materialize(keys: matched, into: directory)
-        return DryRunReport(
-            kind: .certificates,
-            pattern: pattern,
-            matched: matched,
-            unmatched: unmatched,
-            localFiles: local
-        )
+        return try await audit(Selection(listKeys(), pattern: pattern), kind: .certificates, into: directory)
     }
 
     func dryRunProfiles(
@@ -102,65 +133,77 @@ struct MatchSourceRemoteStorage: MatchSource, Sendable {
         formats: Set<ProvisioningProfileFormat>
     ) async throws -> DryRunReport {
         let pattern = matchRegex.profiles(type: type, appName: appName, teamID: teamID, formats: formats)
-        let (_, matched, unmatched) = try await classify(pattern: pattern)
-        logger.debug(for: Self.self, message: "⚙ Dry-run profiles regex: \(pattern)")
-        let local = try await materialize(keys: matched, into: directory)
-        return DryRunReport(
-            kind: .profiles,
-            pattern: pattern,
-            matched: matched,
-            unmatched: unmatched,
-            localFiles: local
-        )
+        return try await audit(Selection(listKeys(), pattern: pattern), kind: .profiles, into: directory)
     }
 
-    /// Lists every key in the bucket and partitions it into matched/unmatched against `pattern`.
-    private func classify(
-        pattern: String
-    ) async throws -> (all: [String], matched: [String], unmatched: [String]) {
-        let files = try await s3Storage.ls(key: "")
+    private struct Selection {
+        let pattern: String
         var matched: [String] = []
         var unmatched: [String] = []
-        for file in files {
-            if file.range(of: pattern, options: .regularExpression) != nil {
-                matched.append(file)
-            } else {
-                unmatched.append(file)
+
+        init(_ keys: [String], pattern: String) {
+            self.pattern = pattern
+            for key in keys {
+                if key.range(of: pattern, options: .regularExpression) != nil {
+                    matched.append(key)
+                } else {
+                    unmatched.append(key)
+                }
             }
         }
-        return (files, matched, unmatched)
     }
 
-    /// Downloads `keys` into `directory`, decrypts each, returns the local absolute paths.
-    private func materialize(
-        keys: [String],
+    private func listKeys() async throws -> [String] {
+        logger.debug(for: Self.self, message: "[match-source] listing remote signing assets")
+        let keys = try await s3Storage.ls(key: "")
+        logger.debug(for: Self.self, message: "[match-source] listed \(keys.count) objects")
+        return keys
+    }
+
+    private func audit(
+        _ selection: Selection,
+        kind: DryRunReport.Kind,
         into directory: AbsolutePath
-    ) async throws -> [AbsolutePath] {
-        logger.debug(for: Self.self, message: "⚙ Fetching all files...")
-
-        for file in keys {
-            try await s3Storage.get(key: file, into: directory.pathString)
-        }
-
-        logger.debug(
-            for: Self.self,
-            message: "⚙ Fetched all files successfully! in \(directory.pathString)"
+    ) async throws -> DryRunReport {
+        let files = try await materialize(keys: selection.matched, into: directory)
+        return DryRunReport(
+            kind: kind,
+            pattern: selection.pattern,
+            matched: selection.matched,
+            unmatched: selection.unmatched,
+            localFiles: files
         )
+    }
 
-        let localFilesPath = try keys.compactMap {
-            try AbsolutePath(validating: $0, relativeTo: directory)
+    private func materialize(keys: [String], into directory: AbsolutePath) async throws -> [AbsolutePath] {
+        let destinations = try keys.map { key -> AbsolutePath in
+            let components = key.split(separator: "/", omittingEmptySubsequences: false)
+            guard !components.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }) else {
+                throw SecurityError.invalidSigningAsset(key)
+            }
+
+            return try directory.appending(RelativePath(validating: key))
         }
 
-        logger.debug(for: Self.self, message: "⚙ locale files:")
-        localFilesPath.map(\.pathString).forEach {
-            logger.debug(for: Self.self, message: $0.message)
-        }
+        logger.debug(for: Self.self, message: "[match-source] downloading \(keys.count) objects")
+        for (key, destination) in zip(keys, destinations) {
+            // The directory overload treats a key as a prefix and issues another ListObjects request.
+            let data = try await s3Storage.get(key: key)
+            guard !data.isEmpty else { throw SecurityError.invalidSigningAsset(key) }
 
-        for localFile in localFilesPath {
-            try await encryptionService.decrypt(path: localFile, using: password)
+            try FileManager.default.createDirectory(
+                at: destination.parentDirectory.path,
+                withIntermediateDirectories: true
+            )
+            try data.write(to: destination.path, options: .atomic)
         }
+        logger.debug(for: Self.self, message: "[match-source] downloaded \(keys.count) objects")
 
-        logger.debug(for: Self.self, message: "⚙ Decrypted all files successfully!")
-        return localFilesPath
+        logger.debug(for: Self.self, message: "[match-source] decrypting signing assets")
+        for file in destinations {
+            try await encryptionService.decrypt(path: file, using: password)
+        }
+        logger.debug(for: Self.self, message: "[match-source] decrypted signing assets")
+        return destinations
     }
 }

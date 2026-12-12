@@ -6,6 +6,8 @@ import LoggingKitWrapper
 import Path
 
 struct MatchSourceAppleDeveloperAPI: MatchSource, Sendable {
+    // The developer API exports public certificates. The signing key may already be local.
+    let requiresSigningP12 = false
     private let exporter: any BundleArtifactsExporter
     private let logger: any LoggerWrapper
     private let verbose: Bool
