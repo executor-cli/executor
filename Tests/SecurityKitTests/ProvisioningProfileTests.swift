@@ -15,6 +15,7 @@ final class ProvisioningProfileTests: XCTestCase {
         name: String? = "Match Development com.example.app",
         team: [String]? = ["TEAM12345"],
         appIdentifier: String? = "TEAM12345.com.example.app",
+        identifierKey: String = "application-identifier",
         expiration: Date? = Date(timeIntervalSinceNow: 60 * 60 * 24 * 30)
     ) throws -> Data {
         var dict: [String: Any] = [:]
@@ -28,7 +29,7 @@ final class ProvisioningProfileTests: XCTestCase {
             dict["TeamIdentifier"] = team
         }
         if let appIdentifier {
-            dict["Entitlements"] = ["application-identifier": appIdentifier]
+            dict["Entitlements"] = [identifierKey: appIdentifier]
         }
         if let expiration {
             dict["ExpirationDate"] = expiration
@@ -59,6 +60,24 @@ final class ProvisioningProfileTests: XCTestCase {
         XCTAssertEqual(profile.applicationIdentifier, "TEAMABCDEF.com.foo.bar")
         XCTAssertEqual(profile.expirationDate, expiry)
         XCTAssertEqual(profile.bundleIdentifier, "com.foo.bar")
+    }
+
+    func test_parse_accepts_macOS_application_identifier() throws {
+        let data = try Self.plistData(identifierKey: "com.apple.application-identifier")
+        let profile = try ProvisioningProfile.parse(plistData: data, path: Self.path("mac.provisionprofile"))
+
+        XCTAssertEqual(profile.applicationIdentifier, "TEAM12345.com.example.app")
+        XCTAssertTrue(profile.matches(bundleID: "com.example.app"))
+        XCTAssertFalse(profile.matches(bundleID: "com.example.other"))
+    }
+
+    func test_parse_rejects_empty_macOS_application_identifier() throws {
+        let data = try Self.plistData(appIdentifier: "", identifierKey: "com.apple.application-identifier")
+        let path = Self.path("mac.provisionprofile")
+
+        XCTAssertThrowsError(try ProvisioningProfile.parse(plistData: data, path: path)) { error in
+            XCTAssertEqual(error as? ProvisioningProfileError, .missingFields(path))
+        }
     }
 
     func test_parse_accepts_missing_team_and_expiration() throws {
