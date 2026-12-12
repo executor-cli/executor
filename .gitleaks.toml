@@ -1,0 +1,12 @@
+title = "executor secret scanning"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Truncated PEM fixtures in tests and the PEM header stripping helper (not valid keys)"
+targetRules = ["private-key", "generic-api-key"]
+paths = [
+    '''^Tests/.+\.swift$''',
+    '''^Sources/DeployKit/Extensions/String\+Extensions\.swift$''',
+]

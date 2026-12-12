@@ -9,6 +9,7 @@ struct MatchServicesDefault: MatchServices, Sendable {
     private let openSSL: any OpenSSLService
     private let verbose: Bool
     private let fileManager: FileManagerProtocol
+    private let profilesDirectory: AbsolutePath
     private let logger: any LoggerWrapper
 
     init(
@@ -17,8 +18,10 @@ struct MatchServicesDefault: MatchServices, Sendable {
         openSSL: any OpenSSLService,
         fileManager: FileManagerProtocol,
         logger: any LoggerWrapper,
-        verbose: Bool
+        verbose: Bool,
+        profilesDirectory: AbsolutePath = .xcodeProfilesDirectory
     ) {
+        self.profilesDirectory = profilesDirectory
         self.keychainService = keychainService
         self.matchSource = matchSource
         self.openSSL = openSSL
@@ -40,7 +43,11 @@ struct MatchServicesDefault: MatchServices, Sendable {
             formats: formats
         )
 
-        let provisioningProfileDirectory = AbsolutePath.xcodeProfilesDirectory
+        return try installProfiles(files: localFilesPath)
+    }
+
+    func installProfiles(files localFilesPath: [AbsolutePath]) throws -> MatchInstalledProfiles {
+        let provisioningProfileDirectory = profilesDirectory
 
         try fileManager
             .createDirectory(
@@ -85,7 +92,7 @@ struct MatchServicesDefault: MatchServices, Sendable {
     }
 
     func deleteProfiles() throws {
-        let profiles: AbsolutePath = .xcodeProfilesDirectory
+        let profiles = profilesDirectory
         let files = try fileManager.contentsOfDirectory(
             at: profiles.path,
             includingPropertiesForKeys: nil,
@@ -119,6 +126,20 @@ struct MatchServicesDefault: MatchServices, Sendable {
             platforms: platforms,
             formats: formats
         )
+        return try await installCertificates(
+            files: localFilesPath,
+            keychain: keychain,
+            keychainPassword: keychainPassword,
+            p12Password: p12Password
+        )
+    }
+
+    func installCertificates(
+        files localFilesPath: [AbsolutePath],
+        keychain: String?,
+        keychainPassword: String,
+        p12Password: String?
+    ) async throws -> MatchInstalledCertificates {
         // Sort `.cer` before `.p12` so `.p12` (cert + private key = identity) is the last
         // writer. The two share a Common Name; processing `.p12` last means its identity
         // wins the final keychain state — which is what code signing needs.
@@ -190,7 +211,9 @@ struct MatchServicesDefault: MatchServices, Sendable {
 
         return MatchInstalledCertificates(keychain: keychainPath, imported: imported, skipped: skipped)
     }
+}
 
+extension MatchServicesDefault {
     // MARK: - Private steps
 
     private func fetchCertificateFiles(

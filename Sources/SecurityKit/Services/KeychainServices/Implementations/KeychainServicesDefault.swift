@@ -493,22 +493,63 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
     }
 
     func listCertificates(in keychain: AbsolutePath) async throws -> IdentityListing {
-        logger.debug(for: Self.self, message: "Listing identities in keychain \(keychain.pathString)")
-        // Intentionally omit `-v` so self-signed and not-yet-trusted entries are surfaced.
-        // The post-install summary should match `find-certificate -a` reality, not
-        // `find-identity -v`'s stricter trust-validated subset. See protocol doc-comment.
-        let arguments = [
-            "find-identity",
-            "-p", "basic",
-            keychain.pathString
-        ]
+        try await identities(in: keychain, policy: "basic")
+    }
+
+    func listSigningIdentities(in keychain: AbsolutePath) async throws -> IdentityListing {
+        try await identities(in: keychain, policy: "codesigning")
+    }
+
+    private func identities(in keychain: AbsolutePath, policy: String) async throws -> IdentityListing {
+        logger.debug(
+            for: Self.self,
+            message: "[keychain] listing \(policy) identities in \(keychain.pathString)"
+        )
+        // The parser needs both section headers, which -v suppresses.
+        let arguments = ["find-identity", "-p", policy, keychain.pathString]
         let result = try await securityCommand.runSecurityReturnString(using: arguments)
         let listing = try identitiesUseCase.parseIdentities(from: result)
         logger.debug(
             for: Self.self,
-            message: "Listed \(listing.matching.count) matching / \(listing.valid.count) valid identit(y/ies) in keychain \(keychain.pathString)"
+            message: "[keychain] \(policy) identities: \(listing.matching.count) matching, \(listing.valid.count) valid"
         )
         return listing
+    }
+
+    func certificatesBySHA1(in keychain: AbsolutePath) async throws -> [String: Data] {
+        logger.debug(for: Self.self, message: "Reading certificates in keychain \(keychain.pathString)")
+        let output = try await securityCommand.runSecurityReturnString(
+            using: ["find-certificate", "-a", "-Z", "-p", keychain.pathString]
+        )
+        let certificates = Self.parseCertificatesBySHA1(output)
+        logger.debug(
+            for: Self.self,
+            message: "Read \(certificates.count) certificate(s) in keychain \(keychain.pathString)"
+        )
+        return certificates
+    }
+
+    static func parseCertificatesBySHA1(_ output: String) -> [String: Data] {
+        var certificates: [String: Data] = [:]
+        var sha1: String?
+        var pemBody: [String]?
+        for rawLine in output.components(separatedBy: .newlines) {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("SHA-1 hash:") {
+                sha1 = line.dropFirst("SHA-1 hash:".count).trimmingCharacters(in: .whitespaces).uppercased()
+            } else if line == "-----BEGIN CERTIFICATE-----" {
+                pemBody = []
+            } else if line == "-----END CERTIFICATE-----" {
+                if let sha1, let body = pemBody, let der = Data(base64Encoded: body.joined()) {
+                    certificates[sha1] = der
+                }
+                sha1 = nil
+                pemBody = nil
+            } else if pemBody != nil {
+                pemBody?.append(line)
+            }
+        }
+        return certificates
     }
 
     func listKeychains(for domain: KeychainDomain) async throws -> [String] {

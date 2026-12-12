@@ -43,6 +43,70 @@ struct SecurityCommandsTests {
     }
 
 #if os(macOS)
+    @Test(arguments: [
+        ("expired", "is expired"),
+        ("missing-cert", "No matching certificates"),
+        ("missing-profile", "No provisioning profiles")
+    ])
+    func remoteInstallAuditsButRejectsInvalidBatchBeforeKeychainCreation(
+        scenario: String,
+        expectedError: String
+    ) throws {
+        let fixture = try Fixture("Signing")
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let server = Process()
+        server.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        server.arguments = ["expired_profile_server.py", scenario]
+        server.currentDirectoryURL = fixture.directory
+        let portPipe = Pipe()
+        server.standardOutput = portPipe
+        server.standardError = FileHandle.nullDevice
+        try server.run()
+        defer {
+            if server.isRunning {
+                server.terminate()
+            }
+            server.waitUntilExit()
+        }
+        let port = String(decoding: portPipe.fileHandleForReading.availableData, as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let endpoint = try #require(Int(port))
+        let name = "executor-preflight-\(UUID().uuidString)"
+        let args = [
+            "security", "match", "install", "remote-storage", "com.example.app",
+            "--type", "AppStore", "--platform", "iOS", "--keychain", name,
+            "--directory", fixture.directory.path, "--endpoint", "http://127.0.0.1:\(endpoint)"
+        ]
+        let environment: [String: String?] = [
+            "AWS_ACCESS_KEY_ID": "fixture", "AWS_SECRET_ACCESS_KEY": "fixture",
+            "AWS_BUCKET_NAME": "fixture", "AWS_REGION": "us-west-2",
+            "KEYCHAIN_PASSWORD": "fixture", "P12_PASSWORD": "fixture", "ENCRYPTION_SECRET": "fixture"
+        ]
+        let before = try userKeychainSearchList(fixture)
+        let security = URL(fileURLWithPath: "/usr/bin/security")
+        let defaultArgs = ["default-keychain", "-d", "user"]
+        let originalDefault = try fixture.run(security, defaultArgs).output
+        let audit = try fixture.executor(args + ["--dry-run"], environment: environment)
+        #expect(audit.status == 0, "\(audit.output)")
+        let count = scenario == "expired" ? 2 : 1
+        #expect(audit.output.contains("\(count) file(s) fetched"), "\(audit.output)")
+        let auditRequests = ["LIST"] + Array(repeating: "GET", count: count)
+        #expect(fixture.contents("requests.txt").components(separatedBy: "\n")
+            .dropLast() == auditRequests[...])
+
+        let install = try fixture.executor(args, environment: environment)
+        #expect(install.status != 0)
+        #expect(install.output.contains(expectedError), "\(install.output)")
+        let installRequests = scenario == "expired" ? ["LIST", "GET", "GET"] : ["LIST"]
+        let requests = fixture.contents("requests.txt").split(separator: "\n").map(String.init)
+        #expect(requests == auditRequests + installRequests)
+        #expect(try userKeychainSearchList(fixture) == before)
+        #expect(try fixture.run(security, defaultArgs).output == originalDefault)
+        let path = FileManager.default.homeDirectoryForCurrentUser
+            .appending(path: "Library/Keychains/\(name).keychain-db")
+        #expect(!FileManager.default.fileExists(atPath: path.path))
+    }
+
     /// Creates a throwaway keychain and checks the user's keychain search list is left as it was.
     @Test
     func keychainLifecycle() throws {

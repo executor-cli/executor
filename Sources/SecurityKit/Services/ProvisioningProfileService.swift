@@ -17,6 +17,9 @@ public protocol ProvisioningProfileService: Sendable {
     /// doesn't block the diagnostic.
     func list() async throws -> [ProvisioningProfile]
 
+    /// Strict decoding for staged profiles. Any CMS or plist error stops installation.
+    func decodeProfile(at path: AbsolutePath) async throws -> ProvisioningProfile
+
     func deleteProfiles() throws
 }
 
@@ -39,6 +42,11 @@ struct ProvisioningProfileServiceDefault: ProvisioningProfileService {
         self.verbose = verbose
         self.directories = directories ?? Self.defaultDirectories
         self.fileManager = fileManager
+    }
+
+    func decodeProfile(at path: AbsolutePath) async throws -> ProvisioningProfile {
+        let data = try await Self.extractPlist(from: path, verbose: verbose)
+        return try ProvisioningProfile.parse(plistData: data, path: path)
     }
 
     func list() async throws -> [ProvisioningProfile] {
@@ -76,16 +84,7 @@ struct ProvisioningProfileServiceDefault: ProvisioningProfileService {
             )
             for path in profilePaths {
                 do {
-                    let plistData = try await Self.extractPlist(
-                        from: path,
-                        verbose: verbose
-                    )
-                    try profiles.append(
-                        ProvisioningProfile.parse(
-                            plistData: plistData,
-                            path: path
-                        )
-                    )
+                    try await profiles.append(decodeProfile(at: path))
                 } catch {
                     logger.error(
                         for: Self.self,
