@@ -3,8 +3,7 @@ import Path
 import Testing
 @testable import SecurityKit
 
-/// Real-openssl integration tests for `OpenSSLServiceDefault`. Shells out to
-/// the real `openssl` binary, one argument per token; the suite stays skipped on Linux CI.
+/// Tests for `OpenSSLServiceDefault`. P12 inspection runs against OpenSSL on macOS and Linux.
 @Suite("OpenSSLServiceDefault — real openssl")
 struct OpenSSLServiceDefaultTests {
     private let sut: any OpenSSLService = SecurityKitFactory.makeOpenSSLService(
@@ -399,6 +398,7 @@ struct OpenSSLServiceDefaultTests {
         ])
         return try Fixture(directory: directory, path: AbsolutePath(validating: cerPath))
     }
+#endif
 
     /// Generates a self-signed cert + `.p12` archive at a unique temp path.
     private func makeP12Fixture(commonName: String, password: String) throws -> Fixture {
@@ -451,5 +451,4 @@ struct OpenSSLServiceDefaultTests {
             )
         }
     }
-#endif
 }
