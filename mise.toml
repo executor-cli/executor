@@ -12,6 +12,8 @@ swift = "6.4.3"
 # Last released executor: release, check_merge_request_title, test-coverage, build_documentations.
 # 0.28.5 ships no linux-arm64 archive: skip it there (that runner only runs build-release).
 "github:executor-cli/executor" = { version = "0.28.5", os = ["macos", "linux/x64"] }
+# Secret scanning (check_secrets).
+gitleaks = "8.30.1"
 
 [env]
 # Per-user install prefix (no sudo). Override with INSTALL_DIR=...
@@ -355,4 +357,28 @@ target="Sources/executor/Documentation.docc/Article/cli-reference.md"
 } > "$target"
 rm -rf Sources/executor/executor.docc
 echo "Generated $target"
+'''
+
+[tasks.check_secrets]
+description = "Scan commits and uncommitted changes for leaked secrets (gitleaks)"
+usage = '''
+flag "--base <ref>" help="Scan only the commits after this ref (pull requests: origin/main). Empty = whole branch history." default=""
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+base="${usage_base:-}"
+# A push that creates a branch reports an all-zero "before" sha: scan the whole history then.
+if [[ "$base" =~ ^0+$ ]]; then
+    base=""
+fi
+range="HEAD"
+if [[ -n "$base" ]]; then
+    range="$base..HEAD"
+fi
+echo "Scanning commits: $range"
+gitleaks git --no-banner --redact --log-opts="$range" .
+echo "Scanning uncommitted changes"
+gitleaks git --no-banner --redact --pre-commit .
+gitleaks git --no-banner --redact --staged .
 '''

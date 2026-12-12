@@ -1,0 +1,3 @@
+# Findings already published in history; rewriting them out is not possible without a force push.
+# AWS access key id (no secret) left in the Xcode scheme of the GitLab import; the key must be deactivated.
+8497b305dedf7624d6f4a9f190fb0b781305e0f9:.swiftpm/xcode/xcshareddata/xcschemes/executor.xcscheme:aws-access-token:285
