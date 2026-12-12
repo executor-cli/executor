@@ -44,6 +44,10 @@ final class XcbeautifyFormatter: OutputLineHandler {
     }
 
     private struct Stream {
+        /// xcbeautify shares lazily compiled XCRegex instances across all parsers.
+        /// Concurrent first use can release the same Foundation regex twice on Linux.
+        private static let parserLock = NSLock()
+
         let queue = LineQueue()
         let beautifier: XCBeautifier
 
@@ -61,7 +65,8 @@ final class XcbeautifyFormatter: OutputLineHandler {
             var formatted: [String] = []
             while queue.lines.count > kept, let line = queue.pop() {
                 queue.prepare(for: line)
-                if let output = beautifier.format(line: line) {
+                let output = Self.parserLock.withLock { beautifier.format(line: line) }
+                if let output {
                     formatted.append(output)
                 }
             }
