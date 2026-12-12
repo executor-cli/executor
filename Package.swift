@@ -121,6 +121,8 @@ let package = Package(
                 .target(name: "SecurityKit"),
                 .target(name: "DeployKit"),
                 .product(name: "LoggingKitWrapper", package: "swift-logger-kit"),
+                .product(name: "LoggerKit", package: "swift-logger-kit"),
+                .product(name: "LoggerKitStderr", package: "swift-logger-kit"),
                 .product(name: "DependenciesGraphCore", package: "swift-dependencies-graph")
             ],
             swiftSettings: [
@@ -355,6 +357,7 @@ let package = Package(
         .testTarget(
             name: "ArchiveKitTests",
             dependencies: [
+                .product(name: "LoggerKit", package: "swift-logger-kit"),
                 .product(name: "LoggingKitWrapper", package: "swift-logger-kit"),
                 .target(name: "ArchiveKit")
             ]

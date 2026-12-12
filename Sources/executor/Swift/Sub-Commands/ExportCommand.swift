@@ -1,7 +1,6 @@
 import ArchiveKit
 import ArgumentParser
 import ExecutorCore
-import LoggingKitWrapper
 import SwiftPackage
 
 struct ExportCommand: AsyncParsableCommand {
@@ -97,7 +96,7 @@ struct ExportCommand: AsyncParsableCommand {
         var verbose: Bool = false
 
         func run() async throws {
-            let logger = try? LoggerWrapperFactory.makeLoggerKitForCLI(for: "swift-export", verbose: verbose)
+            let logger = SwiftCommandLog.make(for: "swift-export", verbose: verbose)
             let runner = SwiftCliBuildRunner.Factory.makeRunnerDefault(
                 swiftReleaseUseCase: SwiftCliBuildRunner.Factory.makeSwiftReleaseUseCase(
                     platform: options.platform

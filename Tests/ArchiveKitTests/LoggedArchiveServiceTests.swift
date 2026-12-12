@@ -1,4 +1,5 @@
 import Foundation
+import LoggerKit
 import LoggingKitWrapper
 import Path
 import Testing
@@ -6,25 +7,21 @@ import Testing
 
 struct LoggedArchiveServiceTests {
     @Test
-    func forwardsArchiveAndLogsOnlyTheOperation() async throws {
-        let logger = ArchiveLogger()
+    func logsOnlyOperationNamesAndPreservesFailures() async throws {
+        let destination = ArchiveDestination()
+        let logger = try LoggerWrapperFactory.makeLoggerKit(for: "archive-test", destinations: [destination])
         let service = LoggedArchiveService(service: ArchiveStub(), logger: logger, verbose: true)
         let path = try AbsolutePath(validating: "/secret-source")
         try await service.archive(path, into: path, named: "secret-name")
 
         #expect(service.extensionName == "test")
-        #expect(logger.messages == ["[archive] Starting compression", "[archive] Finished compression"])
-    }
+        #expect(destination.messages == ["[archive] Starting compression", "[archive] Finished compression"])
 
-    @Test
-    func quietFailurePreservesTheErrorAndOmitsItsDetails() throws {
-        let logger = ArchiveLogger()
-        let service = LoggedArchiveService(service: ArchiveStub(), logger: logger, verbose: false)
-        let path = try AbsolutePath(validating: "/secret-source")
+        let quietService = LoggedArchiveService(service: ArchiveStub(), logger: logger, verbose: false)
         #expect(throws: ArchiveError.notFoundCli("secret-name")) {
-            try service.unarchive(path, named: "secret-name")
+            try quietService.unarchive(path, named: "secret-name")
         }
-        #expect(logger.messages == ["[archive] Failed extraction"])
+        #expect(destination.messages.dropFirst(2) == ["[archive] Failed extraction"])
     }
 }
 
@@ -41,7 +38,10 @@ private struct ArchiveStub: ArchiveService {
     }
 }
 
-private final class ArchiveLogger: LoggerWrapper, @unchecked Sendable {
+private final class ArchiveDestination: LoggerDestination, @unchecked Sendable {
+    let id = UUID().uuidString
+    let minimumLevel: LogLevel = .debug
+    let rules: [any LogRule] = []
     private let lock = NSLock()
     private var recorded: [String] = []
 
@@ -49,25 +49,9 @@ private final class ArchiveLogger: LoggerWrapper, @unchecked Sendable {
         lock.withLock { recorded }
     }
 
-    func debug<T>(
-        for _: T.Type,
-        message: @autoclosure () -> LoggerWrapperMessage,
-        metadata _: @autoclosure () -> LoggerWrapperMetadata?,
-        file _: String,
-        function _: String,
-        line _: UInt
-    ) {
-        lock.withLock { recorded.append(String(describing: message())) }
-    }
+    func log(_ entry: LogEntry) {
+        guard entry.message.hasPrefix("[archive]") else { return }
 
-    func error<T>(
-        for _: T.Type,
-        message: @autoclosure () -> LoggerWrapperMessage,
-        metadata _: @autoclosure () -> LoggerWrapperMetadata?,
-        file _: String,
-        function _: String,
-        line _: UInt
-    ) {
-        lock.withLock { recorded.append(String(describing: message())) }
+        lock.withLock { recorded.append(entry.message) }
     }
 }

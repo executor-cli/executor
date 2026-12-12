@@ -1,6 +1,5 @@
 import ArgumentParser
 import ExecutorCore
-import LoggingKitWrapper
 import SwiftPackage
 
 struct SwiftTest: AsyncParsableCommand {
@@ -23,7 +22,7 @@ struct SwiftTest: AsyncParsableCommand {
 
     func run() async throws {
         let verbose = arguments.contains("--verbose")
-        let logger = try? LoggerWrapperFactory.makeLoggerKitForCLI(for: "swift-test", verbose: verbose)
+        let logger = SwiftCommandLog.make(for: "swift-test", verbose: verbose)
         try await SwiftPackage.test(
             parameters: arguments,
             creationLogsPath: creationLogsPath,
