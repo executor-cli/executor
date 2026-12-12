@@ -1,0 +1,130 @@
+import DestinationDevices
+import ExecutorCore
+import Foundation
+import Testing
+import XcodeBuild
+@testable import DeployKit
+
+struct DeployCleanupTests {
+    enum Failure: Error, CaseIterable {
+        case version
+        case archive
+        case export
+        case upload
+        case none
+    }
+
+    private struct Tools: AgvToolOperation, XcodeBuildServices, ITuneTransporter {
+        let failure: Failure
+
+        func setNewVersion(_ newVersion: String) async throws {
+            if failure == .version {
+                throw failure
+            }
+        }
+
+        func setNewMarketingVersion(_ newMarketingVersion: String) async throws {}
+
+        func build(
+            forType type: XcodeBuildType,
+            parameters: XcodeBuildParameters,
+            verbose: Bool
+        ) async throws {
+            if type == .archive, failure == .archive {
+                throw failure
+            }
+            if type == .exportArchive, failure == .export {
+                throw failure
+            }
+        }
+
+        func altoolValidateApp(
+            file: AbsolutePath, platform: Platform, auth: XcodeAuth, buildNumber: String,
+            marketingVersion: String
+        ) async throws {
+            #expect(try Data(contentsOf: auth.authKeyP8File.path) == Data("fixture".utf8))
+        }
+
+        func altoolUploadApp(file: AbsolutePath, platform: Platform, auth: XcodeAuth) async throws {
+            if failure == .upload {
+                throw failure
+            }
+        }
+
+        func uploadHostedContent(
+            file: AbsolutePath, platform: Platform, auth: XcodeAuth, bundleID: String,
+            appleID: String, ascPublicID: String, buildNumber: String, tag: String, sku: String
+        ) async throws {
+            throw Failure.none
+        }
+
+        func listApplications(auth: XcodeAuth) async throws -> ListAppModel {
+            throw Failure.none
+        }
+
+        func altoolListProviders(auth: XcodeAuth) async throws -> ListProvider {
+            throw Failure.none
+        }
+    }
+
+    private let json = #"{"key_id":"FIXTURE","issuer_id":"ID","key":"fixture","duration":1200,"in_house":false}"#
+
+    @Test(arguments: Failure.allCases)
+    func preservesInputsAndRemovesSessionFiles(_ failure: Failure) async throws {
+        let root = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root.path, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root.path) }
+        let input = root.appending(component: "fastlane.json")
+        let existing = root.appending(component: "AuthKey_FIXTURE.p8")
+        try Data(json.utf8).write(to: input.path)
+        try Data([1]).write(to: existing.path)
+        try Data().write(to: root.appending(component: "App.ipa").path)
+        let token = AppleAPITokenOperationFactory.make(directory: root)
+        let tools = Tools(failure: failure)
+        let service = DeployServiceDefault(
+            deployOperation: tools, appleAPITokenOperation: token, archiveServices: tools,
+            exportArchiveServices: tools, version: tools, sentryOperation: nil, verbose: false
+        )
+        let options = DeployServiceParameters(
+            buildNumber: "1", tag: "1.0", scheme: "App", platform: .iOS,
+            archivePath: root, exportArchivePath: root, exportOptionsPlist: nil,
+            sentryProjectId: nil, enableClining: false
+        )
+        if failure == .none {
+            try await service.deploy(options: options)
+        } else {
+            await #expect(throws: failure) { try await service.deploy(options: options) }
+        }
+        #expect(!FileManager.default.fileExists(atPath: token.directory.pathString))
+        #expect(try Data(contentsOf: input.path) == Data(json.utf8))
+        #expect(try Data(contentsOf: existing.path) == Data([1]))
+    }
+
+    @Test
+    func cleanupDoesNotRereadJSON() throws {
+        let root = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root.path, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root.path) }
+        let input = root.appending(component: "fastlane.json")
+        try Data(json.utf8).write(to: input.path)
+        let token = AppleAPITokenOperationFactory.make(directory: root)
+        try token.loadFastlaneAPIToken()
+        let key = token.directory.appending(component: "AuthKey_FIXTURE.p8")
+        let attributes = try FileManager.default.attributesOfItem(atPath: key.pathString)
+        #expect(attributes[.posixPermissions] as? Int == 0o600)
+        try FileManager.default.removeItem(at: input.path)
+        try token.unloadFastlaneAPIToken()
+        try token.unloadFastlaneAPIToken()
+        #expect(!FileManager.default.fileExists(atPath: token.directory.pathString))
+    }
+
+    @Test
+    func failedKeyWriteStopsDeployment() {
+        let manager = FileManagerInMemoryStub()
+        manager.failCreation = true
+        let token = AppleAPITokenOperationFactory.make(
+            fileManager: manager, environment: { ["FASTLANE_API_TOKEN_JSON": json] }
+        )
+        #expect(throws: AppleAPITokenError.keyCreationFailed) { try token.loadFastlaneAPIToken() }
+    }
+}

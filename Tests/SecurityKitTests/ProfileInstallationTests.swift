@@ -126,4 +126,46 @@ struct ProfileInstallationTests {
         let journal = try #require(report.journal)
         #expect(FileManager.default.fileExists(atPath: journal.pathString))
     }
+
+    @Test(arguments: [true, false])
+    func deletionAndProfileRecoveryAreIndependent(_ deletionFails: Bool) async throws {
+        defer { try? FileManager.default.removeItem(at: root.path) }
+        let created = try profile(1)
+        let edited = try profile(2)
+        let target = root.appending(component: "build.keychain-db")
+        try Data().write(to: target.path)
+        let store = ProfileStore(directory: directory, fileManager: FileManager.default)
+        let report = try store.install(ProfileInstallation([created, edited]))
+        let session = ProfileSession(keychain: target)
+        try session.record(#require(report.installationID))
+        let security = SecurityCommandMock()
+        security.runSecurityReturnStringUsingClosure = { args in
+            if args.first == "delete-keychain" {
+                if deletionFails {
+                    throw SecurityError.emptyFile
+                }
+                try FileManager.default.removeItem(at: target.path)
+                return ""
+            }
+            return "/tmp/custom.keychain-db"
+        }
+        let service = KeychainServicesDefault(
+            logger: NoopLoggerWrapper(), verbose: false, securityCommand: security,
+            keychainsDirectory: root, profilesDirectory: directory
+        )
+        if !deletionFails {
+            try Data([9]).write(to: destination(edited))
+        }
+        await #expect(throws: SecurityError.self) { try await service.deleteKeychain(name: "build") }
+        #expect(!FileManager.default.fileExists(atPath: destination(created).path))
+        #expect(FileManager.default.fileExists(atPath: target.pathString) == deletionFails)
+        #expect(session.exists == !deletionFails)
+        if !deletionFails {
+            #expect(try Data(contentsOf: destination(edited)) == Data([9]))
+            try Data([2]).write(to: destination(edited))
+            try await service.deleteKeychain(name: "build")
+            #expect(!session.exists)
+        }
+        #expect(!FileManager.default.fileExists(atPath: destination(edited).path))
+    }
 }

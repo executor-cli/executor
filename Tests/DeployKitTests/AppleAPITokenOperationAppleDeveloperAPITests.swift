@@ -37,7 +37,7 @@ struct AppleAPITokenOperationAppleDeveloperAPITests {
         #expect(token.issuerID == "override-issuer")
         #expect(token.key == Self.samplePEM)
         #expect(fileManager.createdFiles.count == 1)
-        let createdPath = Self.workingDirectory.appending(component: "AuthKey_override-key.p8").pathString
+        let createdPath = operation.directory.appending(component: "AuthKey_override-key.p8").pathString
         #expect(fileManager.createdFiles.first?.path == createdPath)
         #expect(fileManager.createdFiles.first?.contents == Self.samplePEM.data(using: .utf8))
     }

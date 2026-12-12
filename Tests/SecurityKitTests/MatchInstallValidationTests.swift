@@ -137,10 +137,27 @@ struct MatchInstallValidationTests {
         }
 
         #expect(keychain.setDefaultKeychainCallsCount == 0)
+        let session = ProfileSession(keychain: target)
+        #expect(session.exists == [.success, .existing].contains(scenario))
         #expect(source.fetchCertificatesCallsCount == 1)
         let staging = try #require(source.fetchCertificatesReceivedArguments?.directory)
         #expect(!FileManager.default.fileExists(atPath: staging.pathString))
         #expect(try Data(contentsOf: installed.path) ==
             Data(([.success, .existing].contains(scenario) ? "new" : "original").utf8))
+        if session.exists {
+            let security = SecurityCommandMock()
+            security.runSecurityReturnStringUsingReturnValue = original[0].pathString
+            let cleanup = KeychainServicesDefault(
+                logger: logger, verbose: false, securityCommand: security,
+                keychainsDirectory: root, profilesDirectory: destination
+            )
+            try Data().write(to: target.path)
+            try await cleanup.deleteKeychain(name: "fixture")
+            #expect(security.runSecurityReturnStringUsingReceivedInvocations.last == [
+                "delete-keychain", target.pathString
+            ])
+            #expect(try Data(contentsOf: installed.path) == Data("original".utf8))
+            #expect(!session.exists)
+        }
     }
 }

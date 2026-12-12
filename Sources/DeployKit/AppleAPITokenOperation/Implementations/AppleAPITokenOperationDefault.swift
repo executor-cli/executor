@@ -4,54 +4,34 @@ import Path
 import SecurityKit
 
 struct AppleAPITokenOperationDefault: AppleAPITokenOperation, Sendable {
-    let directory: AbsolutePath
+    let inputDirectory: AbsolutePath
+    private let uploadKey = UploadKey()
+    var directory: AbsolutePath {
+        uploadKey.directory
+    }
+
     let fileManager: FileManagerProtocol
     let verbose: Bool
     let jsonDecoder: JSONDecoder
     let environment: @Sendable () -> [String: String]
 
     private var fastlaneFile: AbsolutePath {
-        directory.appending(component: "fastlane.json")
+        inputDirectory.appending(component: "fastlane.json")
     }
 
     @discardableResult
     func loadFastlaneAPIToken() throws -> FastlaneAPITokenJSONModel {
         let jsonModel = try loadJSONFile()
-
-        // apiKey. Required for JWT authentication (in lieu of username/password).
-        // This option will search the following directories in sequence for a private key file
-        // with the name of 'AuthKey_<api_key>.p8': './private_keys', '~/private_keys', '~/.private_keys',
-        // and '~/.appstoreconnect/private_keys'. Additionally, you can set environment variable
-        // $API_PRIVATE_KEYS_DIR
-        // or a user default API_PRIVATE_KEYS_DIR to specify the directory where your AuthKey file is located.
-
-        let keyData = jsonModel.key.data(using: .utf8)
-        let keyP8 = directory.appending(component: "AuthKey_\(jsonModel.keyID).p8")
-        fileManager.createFile(atPath: keyP8.pathString, contents: keyData, attributes: nil)
-        if verbose {
-            print("Created \(keyP8)")
-        }
+        try uploadKey.write(jsonModel, using: fileManager)
         return jsonModel
     }
 
     func unloadFastlaneAPIToken() throws {
-        let jsonModel = try loadJSONFile()
-        let keyP8 = directory.appending(component: "AuthKey_\(jsonModel.keyID).p8")
-        if fileManager.fileExists(atPath: keyP8.pathString) {
-            try fileManager.removeItem(atPath: keyP8.pathString)
-        }
-        if verbose {
-            print("Removed \(keyP8)")
-        }
+        try uploadKey.remove(using: fileManager)
     }
 
     func deleteFastlaneAPITokenFile() throws {
-        if fileManager.fileExists(atPath: fastlaneFile.pathString) {
-            try fileManager.removeItem(atPath: fastlaneFile.pathString)
-            if verbose {
-                print("Removed \(fastlaneFile)")
-            }
-        }
+        // Input credentials belong to the caller. Executor never creates fastlane.json.
     }
 
     private func loadJSONFile() throws -> FastlaneAPITokenJSONModel {

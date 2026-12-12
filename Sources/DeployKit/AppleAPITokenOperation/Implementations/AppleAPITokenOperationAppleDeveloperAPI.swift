@@ -42,20 +42,23 @@ public struct AppleAPICredentialOverrides: Sendable {
 /// credentials source. The default ``AppleAPITokenOperationDefault`` is preserved unchanged for
 /// the legacy `fastlane` source.
 struct AppleAPITokenOperationAppleDeveloperAPI: AppleAPITokenOperation, Sendable {
-    let directory: AbsolutePath
+    private let uploadKey = UploadKey()
+    var directory: AbsolutePath {
+        uploadKey.directory
+    }
+
     let fileManager: FileManagerProtocol
     let verbose: Bool
     let overrides: AppleAPICredentialOverrides
     let environment: @Sendable () -> [String: String]
 
     init(
-        directory: AbsolutePath = .currentWorkingDirectory,
+        directory _: AbsolutePath = .currentWorkingDirectory,
         fileManager: FileManagerProtocol = FileManager.default,
         verbose: Bool = false,
         overrides: AppleAPICredentialOverrides = .none,
         environment: @Sendable @escaping () -> [String: String] = { ProcessInfo.processInfo.environment }
     ) {
-        self.directory = directory
         self.fileManager = fileManager
         self.verbose = verbose
         self.overrides = overrides
@@ -65,28 +68,16 @@ struct AppleAPITokenOperationAppleDeveloperAPI: AppleAPITokenOperation, Sendable
     @discardableResult
     func loadFastlaneAPIToken() throws -> FastlaneAPITokenJSONModel {
         let jsonModel = try resolveAppleAPIToken()
-        let keyData = jsonModel.key.data(using: .utf8)
-        let keyP8 = directory.appending(component: "AuthKey_\(jsonModel.keyID).p8")
-        fileManager.createFile(atPath: keyP8.pathString, contents: keyData, attributes: nil)
-        if verbose {
-            print("Created \(keyP8)")
-        }
+        try uploadKey.write(jsonModel, using: fileManager)
         return jsonModel
     }
 
     func unloadFastlaneAPIToken() throws {
-        let jsonModel = try resolveAppleAPIToken()
-        let keyP8 = directory.appending(component: "AuthKey_\(jsonModel.keyID).p8")
-        if fileManager.fileExists(atPath: keyP8.pathString) {
-            try fileManager.removeItem(atPath: keyP8.pathString)
-        }
-        if verbose {
-            print("Removed \(keyP8)")
-        }
+        try uploadKey.remove(using: fileManager)
     }
 
     func deleteFastlaneAPITokenFile() throws {
-        // No-op: this implementation never creates a `fastlane.json` file.
+        // Input credentials belong to the caller. Executor never creates fastlane.json.
     }
 
     func resolveAppleAPIToken() throws -> FastlaneAPITokenJSONModel {

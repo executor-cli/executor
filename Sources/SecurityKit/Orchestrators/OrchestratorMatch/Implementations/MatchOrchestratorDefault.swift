@@ -84,6 +84,11 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
             let profilesReport = try installProfiles(batch)
             installationID = profilesReport.installationID
             try await registerKeychain(target, original: original)
+            if let installationID {
+                logger.debug(for: Self.self, message: "[match-install] recording profile recovery journal")
+                try ProfileSession(keychain: target).record(installationID)
+                logger.debug(for: Self.self, message: "[match-install] recorded profile recovery journal")
+            }
             await printReports(certsReport: certsReport, profilesReport: profilesReport)
         } catch {
             logger.error(
@@ -253,7 +258,7 @@ extension MatchOrchestratorDefault {
         let paths = try await keychainService.userSearchList()
         logger.debug(for: Self.self, message: "[match-install] captured original user search list")
         let remaining = paths.filter { !BuildKeychain.samePath(path, $0) }
-        if keychainService.exists(name: name) {
+        if keychainService.exists(name: name) || ProfileSession(keychain: path).exists {
             logger.debug(for: Self.self, message: "[match-install] removing previous build keychain \(path)")
             try await keychainService.deleteKeychain(name: name)
             logger.debug(for: Self.self, message: "[match-install] removed previous build keychain")

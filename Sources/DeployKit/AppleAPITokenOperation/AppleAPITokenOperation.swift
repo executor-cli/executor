@@ -12,6 +12,8 @@ public enum AppleAPITokenEnvironmentVariable {
 
 public enum AppleAPITokenError: Error, Equatable, Sendable {
     case fastlaneFileNotFound
+    case invalidKeyID
+    case keyCreationFailed
 }
 
 public enum AppleAPITokenOperationFactory: Sendable {
@@ -23,7 +25,7 @@ public enum AppleAPITokenOperationFactory: Sendable {
         environment: @Sendable @escaping () -> [String: String] = { ProcessInfo.processInfo.environment }
     ) -> any AppleAPITokenOperation {
         AppleAPITokenOperationDefault(
-            directory: directory,
+            inputDirectory: directory,
             fileManager: fileManager,
             verbose: verbose,
             jsonDecoder: jsonDecoder,

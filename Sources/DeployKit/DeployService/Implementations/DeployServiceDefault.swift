@@ -15,6 +15,22 @@ struct DeployServiceDefault: DeployService, Sendable {
     func deploy(
         options: DeployServiceParameters
     ) async throws {
+        do {
+            try await performDeployment(options: options)
+        } catch {
+            let deploymentError = error
+            do {
+                try appleAPITokenOperation.unloadFastlaneAPIToken()
+            } catch {
+                let message = "Deployment credential cleanup failed: \(error.localizedDescription)\n"
+                FileHandle.standardError.write(Data(message.utf8))
+            }
+            throw deploymentError
+        }
+        try appleAPITokenOperation.unloadFastlaneAPIToken()
+    }
+
+    private func performDeployment(options: DeployServiceParameters) async throws {
         try await version
             .setNewVersion(options.buildNumber)
 
@@ -42,11 +58,6 @@ struct DeployServiceDefault: DeployService, Sendable {
             parameters: parameters,
             verbose: verbose
         )
-
-        defer {
-            try? appleAPITokenOperation.unloadFastlaneAPIToken()
-            try? appleAPITokenOperation.deleteFastlaneAPITokenFile()
-        }
 
         let appleAPIToken = try appleAPITokenOperation
             .loadFastlaneAPIToken()
