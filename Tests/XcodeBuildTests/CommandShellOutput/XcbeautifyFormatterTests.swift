@@ -17,6 +17,20 @@ struct XcbeautifyFormatterTests {
         return printer.lines
     }
 
+    @Test
+    func concurrentFormattersKeepDiagnosticsIndependent() async {
+        await withTaskGroup(of: Void.self) { group in
+            for index in 0 ..< 32 {
+                group.addTask {
+                    let path = "/project/File\(index).swift"
+                    let output = format([["\(path):21:30: error: failure"]], renderer: .gitHubActions)
+                    #expect(output.count == 1)
+                    #expect(output.first?.contains("::error file=\(path),line=21,col=30::") == true)
+                }
+            }
+        }
+    }
+
     /// The source line and caret after a diagnostic must survive any chunking.
     @Test
     func oneLinePerBatchGivesTheSameOutputAsOneBatch() throws {
