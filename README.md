@@ -31,7 +31,7 @@ Add this package to your Package.swift as dependency and to your target.
 dependencies: [
     .package(
         url: "https://github.com/executor-cli/executor.git",
-        from: "0.28.5"
+        from: "1.0.0"
     )
 ],
 targets: [

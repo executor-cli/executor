@@ -1,3 +1,36 @@
+# [1.0.0](https://github.com/executor-cli/executor/compare/0.30.1...1.0.0) (2026-12-12)
+
+
+## Breaking Changes
+
+
+* Replace `executor version` with `executor --version` (#59) ([b3ad9da](https://github.com/executor-cli/executor/commit/b3ad9daa40310b0babd99758b442eb47e6dd1133))
+
+
+## Features
+
+
+* Add Calculator signing, TestFlight deployment and macOS notarization ([#60](https://github.com/executor-cli/executor/pull/60)).
+* log device discovery and version checks without raw inputs (#57) ([7bf39fe](https://github.com/executor-cli/executor/commit/7bf39fe187e112567c65e8b15e799621b39dc1a7))
+* log coverage and JUnit steps without exposing inputs (#56) ([02aaa0f](https://github.com/executor-cli/executor/commit/02aaa0f9f66e0d1a4e9e7338debb83d86743714b))
+* log build and archive steps without command details (#55) ([0f712f5](https://github.com/executor-cli/executor/commit/0f712f578f19e47b710d985f2c374e82b4cd86cf))
+* one output pipeline for xcodebuild and docc (decorator chain) (#41) ([142dd3f](https://github.com/executor-cli/executor/commit/142dd3f078c52295917daf67726f7bf19ec5ce47))
+* readable output with summary, CI annotations, --quiet and one log (#43) ([b45f454](https://github.com/executor-cli/executor/commit/b45f45407d72bd7593ab3c0c8eb0a3932a005e6b))
+
+
+## Bug Fixes
+
+
+* Prevent concurrent Xcode log formatters from crashing during regex initialization.
+* persist command logs before exit and use the release token (#61) ([665e19f](https://github.com/executor-cli/executor/commit/665e19f117512ec8759c7683352459fa9e80d9c5))
+* log deployment steps and failures with redacted secrets (#50) ([ff1a447](https://github.com/executor-cli/executor/commit/ff1a447e7e91473d2ceeff6b0cfc6b0625b60721))
+* edit only the build keychain entry in the search list (#49) ([bf03ffe](https://github.com/executor-cli/executor/commit/bf03ffe7895ee2de1646baf1e84cdb4df37f7158))
+* restore installed profiles when the build keychain is deleted (#48) ([56c33cc](https://github.com/executor-cli/executor/commit/56c33cc9be39137ad694f97fadb8122dbd43d395))
+* xcode build and keychain add list (#47) ([beb6369](https://github.com/executor-cli/executor/commit/beb636912ec9bb08aeb6aa190df401f9eaf7a6e7))
+* install profiles by uuid with rollback journal (#46) ([5743591](https://github.com/executor-cli/executor/commit/5743591c23d81cb2d9c40def14d1fc1c6b92c4ec))
+* validate signing assets before touching the keychain (#45) ([b371b2f](https://github.com/executor-cli/executor/commit/b371b2f7781e401b0e4ab50fa25e724f708a9f87))
+
+
 # [0.30.1](https://github.com/executor-cli/executor/compare/0.30.0...0.30.1) (2026-11-29)
 
 
