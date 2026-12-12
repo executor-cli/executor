@@ -21,11 +21,13 @@ final class CommandFileLog: LoggerDestination {
         guard descriptor >= 0 else {
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
-        handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+
+        self.handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
     }
 
     func log(_ entry: LogEntry) {
         guard shouldLog(entry) else { return }
+
         let line = Data((formatter.format(entry) + "\n").utf8)
         lock.withLock {
             try? handle.write(contentsOf: line)
