@@ -30,7 +30,8 @@ jobs:
       release-args: ${{ inputs.dry_run && '--dry-run --write-change-log' || '--write-change-log' }}
       enable-linux: false
       enable-macos: false
-    secrets: inherit
+    secrets:
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
 
   # ci-shared exposes no outputs: find the tag this run released, empty when nothing was releasable
   # (the latest release would otherwise be rebuilt, e.g. one older than the integration suite).

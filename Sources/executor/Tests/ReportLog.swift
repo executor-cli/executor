@@ -15,9 +15,7 @@ final class ReportLog {
         var destinations: [any LoggerDestination] = [
             LoggerFactory.stderrLoggerDestination(minimumLevel: verbose ? .debug : .error)
         ]
-        let file = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            .appendingPathComponent("app.log")
-        if let destination = try? LoggerFactory.fileLoggerDestination(fileURL: file, fileOverride: false) {
+        if let destination = try? CommandFileLog() {
             destinations.append(destination)
         }
         self.logger = try? LoggerWrapperFactory.makeLoggerKit(for: component, destinations: destinations)
