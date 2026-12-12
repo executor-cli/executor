@@ -2,7 +2,11 @@
 
 ## Overview
 
-The command line to test project using `xcodebuild destination`
+Use `xcodebuild destination` to inspect devices and runtimes. Device discovery
+and version checks append step diagnostics to `app.log` in the current directory
+when it is writable. Use `--verbose` on `device` or `runtime` to see progress on
+stderr. The result table stays on stdout. Logs omit device names, version
+inputs, command arguments and raw tool output.
 
 ## Description
 

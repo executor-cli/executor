@@ -34,7 +34,8 @@ private struct SimulatorRunner: AsyncParsableCommand {
     var destinationPlatform: DestinationPlatformOptions
 
     func run() async throws {
-        let destinationSimulator = DestinationDevicesFactory.makeDestinationSimulator()
+        let log = DestinationLog.make()
+        let destinationSimulator = DestinationDevicesFactory.makeDestinationSimulator(log: log)
         let destinationDevice = DestinationDevicesFactory.makePlatformDestinationUseCase(
             destinationSimulator: destinationSimulator
         )
@@ -48,7 +49,7 @@ private struct SimulatorRunner: AsyncParsableCommand {
         )
         // Print the simulator that was picked, not the (often omitted) filters.
         let names: (device: String, runtime: String)? = if id.hasPrefix("id=") {
-            try await DestinationDevicesFactory.makeDestinationDevices()
+            try await DestinationDevicesFactory.makeDestinationDevices(log: log)
                 .simulatorNames(udid: String(id.dropFirst(3)))
         } else {
             nil
@@ -89,7 +90,9 @@ private struct DevicesRunner: AsyncParsableCommand {
     var verbose: Bool = false
 
     func run() async throws {
-        let destinationSimulator = DestinationDevicesFactory.makeDestinationDevices()
+        let destinationSimulator = DestinationDevicesFactory.makeDestinationDevices(
+            log: DestinationLog.make(verbose: verbose)
+        )
         let printer = DestinationDevicesFactory.makeDestinationPrinter(type: .table)()
         if all {
             let result = try await destinationSimulator.getDevices(productFamily: family)
@@ -129,7 +132,10 @@ private struct RuntimeRunner: AsyncParsableCommand {
     var verbose: Bool = false
 
     func run() async throws {
-        let destinationDevice = DestinationDevicesFactory.makeDestinationDevices(verbose: verbose)
+        let destinationDevice = DestinationDevicesFactory.makeDestinationDevices(
+            verbose: verbose,
+            log: DestinationLog.make(verbose: verbose)
+        )
         let printer = DestinationDevicesFactory.makeDestinationPrinter(type: .table)()
 
         if all {

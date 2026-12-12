@@ -1,4 +1,5 @@
 import CommandLineKit
+import ExecutorCore
 import Foundation
 
 enum DeviceTypeQuery: String {
@@ -17,8 +18,19 @@ protocol DevicesService: Sendable {
 struct DevicesServiceDefault: DevicesService {
     private let verbose: Bool
 
-    init(verbose: Bool) {
+    private let log: ServiceLog
+    private let output: @Sendable (CommandRunner.Command) async throws -> Data
+
+    init(
+        verbose: Bool,
+        log: ServiceLog = ServiceLog(),
+        output: @escaping @Sendable (CommandRunner.Command) async throws -> Data = {
+            try await CommandRunner.run($0).stdout
+        }
+    ) {
         self.verbose = verbose
+        self.log = log
+        self.output = output
     }
 
     func fetchDeviceList(arguments: [String]) async throws -> DeviceList {
@@ -64,23 +76,30 @@ struct DevicesServiceDefault: DevicesService {
 
     func getRunnerOsVersion() async throws -> String {
         let command = CommandRunner.Command("/usr/bin/sw_vers", arguments: ["--productVersion"])
-        echo(command)
-        let result = try await CommandRunner.run(command)
-        return CommandOutputHandlerString().handleOutput(result.stdout)
+        log.debug("[destination] Reading runner version")
+        do {
+            let data = try await output(command)
+            log.debug("[destination] Read runner version")
+            return CommandOutputHandlerString().handleOutput(data)
+        } catch {
+            log.error("[destination] Failed to read runner version")
+            throw error
+        }
     }
 
     private func decode<Model: Decodable & Sendable>(
         _ type: Model.Type,
         from command: CommandRunner.Command
     ) async throws -> Model {
-        echo(command)
-        let result = try await CommandRunner.run(command)
-        return try CommandOutputHandlerCodable(type: type).handleOutput(result.stdout)
-    }
-
-    private func echo(_ command: CommandRunner.Command) {
-        guard verbose else { return }
-
-        print(([command.executable] + command.arguments).joined(separator: " "))
+        log.debug("[destination] Querying simulator inventory")
+        do {
+            let data = try await output(command)
+            let result = try CommandOutputHandlerCodable(type: type).handleOutput(data)
+            log.debug("[destination] Loaded simulator inventory")
+            return result
+        } catch {
+            log.error("[destination] Failed to load simulator inventory")
+            throw error
+        }
     }
 }

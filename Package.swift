@@ -121,6 +121,8 @@ let package = Package(
                 .target(name: "SecurityKit"),
                 .target(name: "DeployKit"),
                 .product(name: "LoggingKitWrapper", package: "swift-logger-kit"),
+                .product(name: "LoggerKit", package: "swift-logger-kit"),
+                .product(name: "LoggerKitStderr", package: "swift-logger-kit"),
                 .product(name: "DependenciesGraphCore", package: "swift-dependencies-graph")
             ],
             swiftSettings: [
@@ -183,6 +185,7 @@ let package = Package(
         .target(
             name: "DestinationDevices",
             dependencies: [
+                .target(name: "ExecutorCore"),
                 .target(name: "SemanticVersionKit"),
                 .product(name: "CommandLineKit", package: "swift-command-line-kit"),
                 .target(name: "CommandLineKitExtensions"),
@@ -192,6 +195,8 @@ let package = Package(
         .testTarget(
             name: "DestinationDevicesTests",
             dependencies: [
+                .target(name: "ExecutorCore"),
+                .target(name: "SemanticVersionKit"),
                 .target(name: "DestinationDevices")
             ],
             resources: [
