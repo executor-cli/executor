@@ -1,6 +1,10 @@
 name: Release Binaries
 
 on:
+  # A release prepared through a protected-branch PR already has its commit and tag.
+  # Releases created by the dispatch job's GITHUB_TOKEN do not trigger this event.
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -18,6 +22,7 @@ jobs:
   # ci-shared cuts the release (tag, CHANGELOG.md, GitHub release). Its own build step is disabled:
   # it archives only the binary, while executor also needs executor_XcodeBuild.bundle / .resources.
   release-binaries:
+    if: github.event_name == 'workflow_dispatch'
     needs: integration
     permissions:
       contents: write
@@ -35,8 +40,11 @@ jobs:
   # ci-shared exposes no outputs: find the tag this run released, empty when nothing was releasable
   # (the latest release would otherwise be rebuilt, e.g. one older than the integration suite).
   released:
-    needs: release-binaries
-    if: ${{ !inputs.dry_run }}
+    needs: [integration, release-binaries]
+    if: >-
+      ${{ !cancelled() && needs.integration.result == 'success' &&
+          (github.event_name == 'release' ||
+          (!inputs.dry_run && needs.release-binaries.result == 'success')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -49,6 +57,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            # Older releases must not replace the floating image tags.
+            latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+            [[ "$GITHUB_REF_NAME" == "$latest" && "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           started=$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json createdAt -q .createdAt)
           read -r tag created < <(gh release view --repo "$GITHUB_REPOSITORY" --json tagName,createdAt -q '"\(.tagName) \(.createdAt)"')
           if [[ "$created" > "$started" ]]; then echo "tag=$tag" >> "$GITHUB_OUTPUT"; else echo "No release published by this run (latest: $tag)"; fi
@@ -56,7 +71,7 @@ jobs:
   binaries:
     name: Build ${{ matrix.target }}
     needs: released
-    if: ${{ needs.released.outputs.tag != '' }}
+    if: ${{ !cancelled() && needs.released.result == 'success' && needs.released.outputs.tag != '' }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -105,7 +120,7 @@ jobs:
   image:
     name: Build image (${{ matrix.arch }})
     needs: released
-    if: ${{ needs.released.outputs.tag != '' }}
+    if: ${{ !cancelled() && needs.released.result == 'success' && needs.released.outputs.tag != '' }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -148,6 +163,7 @@ jobs:
   image-manifest:
     name: Publish multi-arch image
     needs: image
+    if: ${{ !cancelled() && needs.image.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       packages: write
