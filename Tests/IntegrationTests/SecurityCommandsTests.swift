@@ -45,6 +45,7 @@ struct SecurityCommandsTests {
 #if os(macOS)
     @Test(arguments: [
         ("expired", "is expired"),
+        ("invalid-uuid", "Invalid UUID"),
         ("missing-cert", "No matching certificates"),
         ("missing-profile", "No provisioning profiles")
     ])
@@ -88,7 +89,7 @@ struct SecurityCommandsTests {
         let originalDefault = try fixture.run(security, defaultArgs).output
         let audit = try fixture.executor(args + ["--dry-run"], environment: environment)
         #expect(audit.status == 0, "\(audit.output)")
-        let count = scenario == "expired" ? 2 : 1
+        let count = scenario.hasPrefix("missing-") ? 1 : 2
         #expect(audit.output.contains("\(count) file(s) fetched"), "\(audit.output)")
         let auditRequests = ["LIST"] + Array(repeating: "GET", count: count)
         #expect(fixture.contents("requests.txt").components(separatedBy: "\n")
@@ -97,9 +98,23 @@ struct SecurityCommandsTests {
         let install = try fixture.executor(args, environment: environment)
         #expect(install.status != 0)
         #expect(install.output.contains(expectedError), "\(install.output)")
-        let installRequests = scenario == "expired" ? ["LIST", "GET", "GET"] : ["LIST"]
+        let installRequests = count == 2 ? auditRequests : ["LIST"]
         let requests = fixture.contents("requests.txt").split(separator: "\n").map(String.init)
         #expect(requests == auditRequests + installRequests)
+        if scenario == "invalid-uuid" {
+            let profiles = [
+                "security", "match", "profiles", "remote-storage", "com.example.app",
+                "--type", "AppStore", "--platform", "iOS", "--directory", fixture.directory.path,
+                "--endpoint", "http://127.0.0.1:\(endpoint)"
+            ]
+            let preview = try fixture.executor(profiles + ["--dry-run"], environment: environment)
+            #expect(preview.status == 0, "\(preview.output)")
+            let result = try fixture.executor(profiles, environment: environment)
+            #expect(result.status != 0)
+            #expect(result.output.contains(expectedError), "\(result.output)")
+            let files = try FileManager.default.contentsOfDirectory(atPath: fixture.directory.path)
+            #expect(!files.contains { $0.hasPrefix("executor-") })
+        }
         #expect(try userKeychainSearchList(fixture) == before)
         #expect(try fixture.run(security, defaultArgs).output == originalDefault)
         let path = FileManager.default.homeDirectoryForCurrentUser

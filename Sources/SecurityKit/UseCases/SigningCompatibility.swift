@@ -15,6 +15,30 @@ enum SigningCompatibility {
             throw SecurityError.noValidSigningIdentity
         }
 
+        try checkMetadata(
+            profiles: profiles,
+            bundleIdentifier: bundleIdentifier,
+            teamIdentifier: teamIdentifier,
+            type: type,
+            now: now
+        )
+        for profile in profiles {
+            guard profile.developerCertificates.contains(where: signingCertificates.contains) else {
+                throw SecurityError.provisioningProfileCertificateMismatch(
+                    name: profile.name,
+                    path: profile.path.pathString
+                )
+            }
+        }
+    }
+
+    static func checkMetadata(
+        profiles: [ProvisioningProfile],
+        bundleIdentifier: String,
+        teamIdentifier: String?,
+        type: MatchCertType,
+        now: Date = Date()
+    ) throws {
         let expectedTeam = teamIdentifier ?? profiles.first?.teamIdentifier
         for profile in profiles {
             guard let expiration = profile.expirationDate else {
@@ -47,12 +71,6 @@ enum SigningCompatibility {
                 throw SecurityError.invalidProfile(
                     name: profile.name,
                     reason: "Expected App Store distribution."
-                )
-            }
-            guard profile.developerCertificates.contains(where: signingCertificates.contains) else {
-                throw SecurityError.provisioningProfileCertificateMismatch(
-                    name: profile.name,
-                    path: profile.path.pathString
                 )
             }
         }

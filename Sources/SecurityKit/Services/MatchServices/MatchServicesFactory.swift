@@ -10,7 +10,8 @@ public enum MatchServicesFactory: Sendable {
         logger: any LoggerWrapper,
         verbose: Bool = false,
         openSSL: any OpenSSLService,
-        profilesDirectory: AbsolutePath = .xcodeProfilesDirectory
+        profilesDirectory: AbsolutePath = .xcodeProfilesDirectory,
+        profileService: (any ProvisioningProfileService)? = nil
     ) -> any MatchServices {
         MatchServicesDefault(
             keychainService: keychainService,
@@ -19,7 +20,10 @@ public enum MatchServicesFactory: Sendable {
             fileManager: fileManager,
             logger: logger,
             verbose: verbose,
-            profilesDirectory: profilesDirectory
+            profilesDirectory: profilesDirectory,
+            profileService: profileService ?? SecurityKitFactory.makeProvisioningProfileService(
+                logger: logger, verbose: verbose
+            )
         )
     }
 }

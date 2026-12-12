@@ -35,6 +35,15 @@ public enum MatchInstallPrinter {
                 emit("    → \(path.pathString)")
             }
         }
+        if !profiles.reused.isEmpty {
+            emit("  Reused unchanged (\(profiles.reused.count)):")
+            for path in profiles.reused {
+                emit("    - \(path.basename)")
+            }
+        }
+        if let journal = profiles.journal {
+            emit("  Profile recovery journal: \(journal.pathString)")
+        }
         if !profiles.replaced.isEmpty {
             emit("  Replaced (\(profiles.replaced.count)):")
             for path in profiles.replaced.sorted(by: { $0.pathString < $1.pathString }) {

@@ -21,7 +21,7 @@ openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=Fixture",
 p12 = openssl("pkcs12", "-export", "-inkey", "key.pem", "-in", "cert.pem", "-passout", "pass:fixture")
 profile = plistlib.dumps({
     "Name": "Expired fixture",
-    "UUID": "00000000-0000-0000-0000-000000000001",
+    "UUID": "invalid" if "invalid-uuid" in sys.argv else "00000000-0000-0000-0000-000000000001",
     "TeamIdentifier": ["TEAM"],
     "Entitlements": {"application-identifier": "TEAM.com.example.app", "get-task-allow": False},
     "ExpirationDate": datetime.datetime(2000, 1, 1),
