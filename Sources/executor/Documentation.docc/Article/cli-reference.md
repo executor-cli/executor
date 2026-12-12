@@ -7,8 +7,13 @@ Every `executor` command, sub-command, argument and option.
 A Swift command-line tool
 
 ```
-executor [--help]
+executor [--version] [--help]
 ```
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -20,8 +25,13 @@ executor [--help]
 Coverage tools
 
 ```
-executor coverage [--help]
+executor coverage [--version] [--help]
 ```
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -33,7 +43,7 @@ executor coverage [--help]
 Code coverage for Swift Package Manager tests.
 
 ```
-executor coverage swift [--current-directory=<current-directory>] [--derived-data=<derived-data>] [--ignore-filename-regex=<ignore-filename-regex>] [--output-formatter=<output-formatter>] [--type=<type>] [--verbose] [--help]
+executor coverage swift [--current-directory=<current-directory>] [--derived-data=<derived-data>] [--ignore-filename-regex=<ignore-filename-regex>] [--output-formatter=<output-formatter>] [--type=<type>] [--verbose] [--version] [--help]
 ```
 
 **--current-directory=\<current-directory\>:**
@@ -71,6 +81,11 @@ Possible value are (llvm-cov, codecov), default is codecov,*
 *See some additional information*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -85,7 +100,7 @@ Possible value are (llvm-cov, codecov), default is codecov,*
 Generate a shell completion script (zsh, bash, fish).
 
 ```
-executor completion <shell> [--help]
+executor completion <shell> [--version] [--help]
 ```
 
 Prints the completion script for the chosen shell to stdout. Pipe the
@@ -101,6 +116,11 @@ Examples:
 *Target shell (zsh, bash, fish).*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -113,7 +133,7 @@ Examples:
 Generate a Mermaid diagram of the package dependencies.
 
 ```
-executor dgraph [<path>] [--add-to-readme] [--include-product] [--strip-transitive] [--help]
+executor dgraph [<path>] [--add-to-readme] [--include-product] [--strip-transitive] [--version] [--help]
 ```
 
 This command reads the dependencies from the Package.swift file and generates a Mermaid diagram. By default, it creates a PackageDependencies.md file in the project root directory. If the --add-to-readme flag is set, it adds the Mermaid diagram to the README.md file instead.
@@ -138,6 +158,11 @@ This command reads the dependencies from the Package.swift file and generates a 
 *Strip transitive dependencies to avoid redundant arrows*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -150,8 +175,13 @@ This command reads the dependencies from the Package.swift file and generates a 
 A subcommand to install a provisioning and certificate.
 
 ```
-executor security [--help]
+executor security [--version] [--help]
 ```
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -163,7 +193,7 @@ executor security [--help]
 Install provisioning profiles and certificates.
 
 ```
-executor security push <filename> [--directory=<directory>] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--team-id=<team-id>] [--type=<type>] [--verbose] [--help]
+executor security push <filename> [--directory=<directory>] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--team-id=<team-id>] [--type=<type>] [--verbose] [--version] [--help]
 ```
 
 **filename:**
@@ -221,6 +251,11 @@ executor security push <filename> [--directory=<directory>] --endpoint=<endpoint
 *See some additional information*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -233,7 +268,7 @@ executor security push <filename> [--directory=<directory>] --endpoint=<endpoint
 Encrypt a file
 
 ```
-executor security encrypt <path> [--password=<password>] [--verbose] [--enable-enc-extension] [--help]
+executor security encrypt <path> [--password=<password>] [--verbose] [--enable-enc-extension] [--version] [--help]
 ```
 
 **path:**
@@ -254,6 +289,11 @@ executor security encrypt <path> [--password=<password>] [--verbose] [--enable-e
 **--enable-enc-extension:**
 
 *Enable `.enc` extension when create a new encryption, for decrypt it use the `.enc` file to decrypt content.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -268,7 +308,7 @@ executor security encrypt <path> [--password=<password>] [--verbose] [--enable-e
 Decrypt a file
 
 ```
-executor security decrypt <path> [--password=<password>] [--verbose] [--enable-enc-extension] [--help]
+executor security decrypt <path> [--password=<password>] [--verbose] [--enable-enc-extension] [--version] [--help]
 ```
 
 **path:**
@@ -291,6 +331,11 @@ executor security decrypt <path> [--password=<password>] [--verbose] [--enable-e
 *Enable `.enc` extension when create a new encryption, for decrypt it use the `.enc` file to decrypt content.*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -303,8 +348,13 @@ executor security decrypt <path> [--password=<password>] [--verbose] [--enable-e
 A subcommand to install a provisioning and certificate.
 
 ```
-executor security match [--help]
+executor security match [--version] [--help]
 ```
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -316,10 +366,15 @@ executor security match [--help]
 Install certificates.
 
 ```
-executor security match certs [--help]
+executor security match certs [--version] [--help]
 ```
 
 Pick a source: `remote-storage` (default) or `apple-developer-api`.
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -331,7 +386,7 @@ Pick a source: `remote-storage` (default) or `apple-developer-api`.
 Install certificates from the AWS S3 backend (default).
 
 ```
-executor security match certs remote-storage [<app-name>] [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--system-type=<system-type>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--help]
+executor security match certs remote-storage [<app-name>] [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--system-type=<system-type>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--version] [--help]
 ```
 
 **app-name:**
@@ -402,18 +457,18 @@ If it's empty the cli check `AWS_BUCKET_NAME`*
 
 **--keychain=\<keychain\>:**
 
-*Name (without `.keychain-db`) of the keychain to install certificates into. When omitted, the user's default keychain is used.*
+*Name without extension. Full install deletes and recreates this build keychain. Login is protected. The certs command alone can use the default when omitted.*
 
 
 **--keychain-password=\<keychain-password\>:**
 
-*Password for --keychain. When the named keychain does not exist, it is created with this password. Resolution order: this flag → KEYCHAIN_PASSWORD env → KEY_PASSWORD env. Required (via flag or env var) when --keychain refers to a missing keychain.*
+*Full install creates the dedicated keychain with this password or KEYCHAIN_PASSWORD.*
 
 
 **--p12-password=\<p12-password\>:**
 
 *Password for p12 file. Resolution order: this flag → P12_PASSWORD.
-This password is used to install p12/private certificate into the keychain to be able to distribute an app into AppStore or Notarize the app. *
+This password is used to install p12/private certificate into the keychain to be able to distribute an app into AppStore or Notarize the app.*
 
 
 **--verbose:**
@@ -424,6 +479,11 @@ This password is used to install p12/private certificate into the keychain to be
 **--dry-run:**
 
 *Dry-run mode: fetch certificates into --directory and list every fetched file, without importing certificates into the keychain.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -438,7 +498,7 @@ This password is used to install p12/private certificate into the keychain to be
 Install certificates from App Store Connect.
 
 ```
-executor security match certs apple-developer-api <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--help]
+executor security match certs apple-developer-api <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--version] [--help]
 ```
 
 **app-name:**
@@ -493,18 +553,18 @@ executor security match certs apple-developer-api <app-name> [--directory=<direc
 
 **--keychain=\<keychain\>:**
 
-*Name (without `.keychain-db`) of the keychain to install certificates into. When omitted, the user's default keychain is used.*
+*Name without extension. Full install deletes and recreates this build keychain. Login is protected. The certs command alone can use the default when omitted.*
 
 
 **--keychain-password=\<keychain-password\>:**
 
-*Password for --keychain. When the named keychain does not exist, it is created with this password. Resolution order: this flag → KEYCHAIN_PASSWORD env → KEY_PASSWORD env. Required (via flag or env var) when --keychain refers to a missing keychain.*
+*Full install creates the dedicated keychain with this password or KEYCHAIN_PASSWORD.*
 
 
 **--p12-password=\<p12-password\>:**
 
 *Password for p12 file. Resolution order: this flag → P12_PASSWORD.
-This password is used to install p12/private certificate into the keychain to be able to distribute an app into AppStore or Notarize the app. *
+This password is used to install p12/private certificate into the keychain to be able to distribute an app into AppStore or Notarize the app.*
 
 
 **--verbose:**
@@ -515,6 +575,11 @@ This password is used to install p12/private certificate into the keychain to be
 **--dry-run:**
 
 *Dry-run mode: fetch certificates into --directory and list every fetched file, without importing certificates into the keychain.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -531,10 +596,15 @@ This password is used to install p12/private certificate into the keychain to be
 Install provisioning profiles.
 
 ```
-executor security match profiles [--help]
+executor security match profiles [--version] [--help]
 ```
 
 Pick a source: `remote-storage` (default) or `apple-developer-api`.
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -546,7 +616,7 @@ Pick a source: `remote-storage` (default) or `apple-developer-api`.
 Install provisioning profiles from the AWS S3 backend (default).
 
 ```
-executor security match profiles remote-storage <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--system-type=<system-type>] [--verbose] [--dry-run] [--help]
+executor security match profiles remote-storage <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--system-type=<system-type>] [--verbose] [--dry-run] [--version] [--help]
 ```
 
 **app-name:**
@@ -625,6 +695,11 @@ If it's empty the cli check `AWS_BUCKET_NAME`*
 *Dry-run mode: fetch profiles into --directory and list every fetched file, without moving profiles into ~/Library/MobileDevice/Provisioning Profiles.*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -637,7 +712,7 @@ If it's empty the cli check `AWS_BUCKET_NAME`*
 Install provisioning profiles from App Store Connect.
 
 ```
-executor security match profiles apple-developer-api <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--verbose] [--dry-run] [--help]
+executor security match profiles apple-developer-api <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--verbose] [--dry-run] [--version] [--help]
 ```
 
 **app-name:**
@@ -698,6 +773,11 @@ executor security match profiles apple-developer-api <app-name> [--directory=<di
 **--dry-run:**
 
 *Dry-run mode: fetch profiles into --directory and list every fetched file, without moving profiles into ~/Library/MobileDevice/Provisioning Profiles.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -714,10 +794,15 @@ executor security match profiles apple-developer-api <app-name> [--directory=<di
 Install certificates and provisioning profiles.
 
 ```
-executor security match install [--help]
+executor security match install [--version] [--help]
 ```
 
 Pick a source: `remote-storage` (default) or `apple-developer-api`.
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -729,7 +814,7 @@ Pick a source: `remote-storage` (default) or `apple-developer-api`.
 Install certs + profiles from the AWS S3 backend (default).
 
 ```
-executor security match install remote-storage <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--system-type=<system-type>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--help]
+executor security match install remote-storage <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--system-type=<system-type>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--version] [--help]
 ```
 
 **app-name:**
@@ -800,18 +885,18 @@ If it's empty the cli check `AWS_BUCKET_NAME`*
 
 **--keychain=\<keychain\>:**
 
-*Name (without `.keychain-db`) of the keychain to install certificates into. When omitted, the user's default keychain is used.*
+*Name without extension. Full install deletes and recreates this build keychain. Login is protected. The certs command alone can use the default when omitted.*
 
 
 **--keychain-password=\<keychain-password\>:**
 
-*Password for --keychain. When the named keychain does not exist, it is created with this password. Resolution order: this flag → KEYCHAIN_PASSWORD env → KEY_PASSWORD env. Required (via flag or env var) when --keychain refers to a missing keychain.*
+*Full install creates the dedicated keychain with this password or KEYCHAIN_PASSWORD.*
 
 
 **--p12-password=\<p12-password\>:**
 
 *Password for p12 file. Resolution order: this flag → P12_PASSWORD.
-This password is used to install p12/private certificate into the keychain to be able to distribute an app into AppStore or Notarize the app. *
+This password is used to install p12/private certificate into the keychain to be able to distribute an app into AppStore or Notarize the app.*
 
 
 **--verbose:**
@@ -822,6 +907,11 @@ This password is used to install p12/private certificate into the keychain to be
 **--dry-run:**
 
 *Dry-run mode: fetch certificates and profiles into --directory and list every fetched file, without importing certificates into the keychain or moving profiles into ~/Library/MobileDevice/Provisioning Profiles.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -836,7 +926,7 @@ This password is used to install p12/private certificate into the keychain to be
 Install certs + profiles from App Store Connect.
 
 ```
-executor security match install apple-developer-api <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--help]
+executor security match install apple-developer-api <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--version] [--help]
 ```
 
 **app-name:**
@@ -891,18 +981,18 @@ executor security match install apple-developer-api <app-name> [--directory=<dir
 
 **--keychain=\<keychain\>:**
 
-*Name (without `.keychain-db`) of the keychain to install certificates into. When omitted, the user's default keychain is used.*
+*Name without extension. Full install deletes and recreates this build keychain. Login is protected. The certs command alone can use the default when omitted.*
 
 
 **--keychain-password=\<keychain-password\>:**
 
-*Password for --keychain. When the named keychain does not exist, it is created with this password. Resolution order: this flag → KEYCHAIN_PASSWORD env → KEY_PASSWORD env. Required (via flag or env var) when --keychain refers to a missing keychain.*
+*Full install creates the dedicated keychain with this password or KEYCHAIN_PASSWORD.*
 
 
 **--p12-password=\<p12-password\>:**
 
 *Password for p12 file. Resolution order: this flag → P12_PASSWORD.
-This password is used to install p12/private certificate into the keychain to be able to distribute an app into AppStore or Notarize the app. *
+This password is used to install p12/private certificate into the keychain to be able to distribute an app into AppStore or Notarize the app.*
 
 
 **--verbose:**
@@ -913,6 +1003,11 @@ This password is used to install p12/private certificate into the keychain to be
 **--dry-run:**
 
 *Dry-run mode: fetch certificates and profiles into --directory and list every fetched file, without importing certificates into the keychain or moving profiles into ~/Library/MobileDevice/Provisioning Profiles.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -929,7 +1024,7 @@ This password is used to install p12/private certificate into the keychain to be
 Delete every installed provisioning profile from the user library.
 
 ```
-executor security match delete-profiles [--verbose] [--dry-run] [--help]
+executor security match delete-profiles [--verbose] [--dry-run] [--version] [--help]
 ```
 
 **--verbose:**
@@ -940,6 +1035,11 @@ executor security match delete-profiles [--verbose] [--dry-run] [--help]
 **--dry-run:**
 
 *Dry-run mode: list what would be deleted without touching disk.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -956,10 +1056,15 @@ executor security match delete-profiles [--verbose] [--dry-run] [--help]
 Manage macOS keychains: create, unlock, lock, import certificates, find, list-certs, delete.
 
 ```
-executor security keychain [--help]
+executor security keychain [--version] [--help]
 ```
 
 Thin wrapper around the `security` binary via `KeychainServices`. Useful for ad-hoc keychain debugging and for end-to-end smoke testing the wrapper itself (see Scripts/check_keychain.sh).
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -971,7 +1076,7 @@ Thin wrapper around the `security` binary via `KeychainServices`. Useful for ad-
 Create a new keychain at ~/Library/Keychains/<name>.keychain-db.
 
 ```
-executor security keychain create <name> --password=<password> [--verbose] [--help]
+executor security keychain create <name> --password=<password> [--verbose] [--version] [--help]
 ```
 
 **name:**
@@ -989,6 +1094,11 @@ executor security keychain create <name> --password=<password> [--verbose] [--he
 *Enable verbose logging.*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1001,7 +1111,7 @@ executor security keychain create <name> --password=<password> [--verbose] [--he
 Unlock an existing keychain.
 
 ```
-executor security keychain unlock <name> --password=<password> [--verbose] [--help]
+executor security keychain unlock <name> --password=<password> [--verbose] [--version] [--help]
 ```
 
 **name:**
@@ -1019,6 +1129,11 @@ executor security keychain unlock <name> --password=<password> [--verbose] [--he
 *Enable verbose logging.*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1031,7 +1146,7 @@ executor security keychain unlock <name> --password=<password> [--verbose] [--he
 Lock an existing keychain.
 
 ```
-executor security keychain lock <name> [--verbose] [--help]
+executor security keychain lock <name> [--verbose] [--version] [--help]
 ```
 
 **name:**
@@ -1042,6 +1157,11 @@ executor security keychain lock <name> [--verbose] [--help]
 **--verbose:**
 
 *Enable verbose logging.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -1056,7 +1176,7 @@ executor security keychain lock <name> [--verbose] [--help]
 Delete an existing keychain from ~/Library/Keychains/.
 
 ```
-executor security keychain delete <name> [--verbose] [--help]
+executor security keychain delete <name> [--verbose] [--version] [--help]
 ```
 
 **name:**
@@ -1067,6 +1187,11 @@ executor security keychain delete <name> [--verbose] [--help]
 **--verbose:**
 
 *Enable verbose logging.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -1081,7 +1206,7 @@ executor security keychain delete <name> [--verbose] [--help]
 Import a certificate file (.cer/.p12) into a keychain.
 
 ```
-executor security keychain import <name> --cert=<cert> --password=<password> [--verbose] [--help]
+executor security keychain import <name> --cert=<cert> --password=<password> [--verbose] [--version] [--help]
 ```
 
 The certificate is granted access to /usr/bin/codesign and /usr/bin/security so signing operations can use the private key without password prompts.
@@ -1106,6 +1231,11 @@ The certificate is granted access to /usr/bin/codesign and /usr/bin/security so 
 *Enable verbose logging.*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1118,7 +1248,7 @@ The certificate is granted access to /usr/bin/codesign and /usr/bin/security so 
 Check whether a certificate with the given common name exists in a keychain.
 
 ```
-executor security keychain find <name> --cert-name=<cert-name> [--verbose] [--help]
+executor security keychain find <name> --cert-name=<cert-name> [--verbose] [--version] [--help]
 ```
 
 Exits 0 when the certificate is present, exits 1 when it is missing. Suitable for shell conditionals: `if executor security keychain find <name> --cert-name <cn>; then ...`.
@@ -1138,6 +1268,11 @@ Exits 0 when the certificate is present, exits 1 when it is missing. Suitable fo
 *Enable verbose logging.*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1150,7 +1285,7 @@ Exits 0 when the certificate is present, exits 1 when it is missing. Suitable fo
 List code-signing identities present in a given keychain.
 
 ```
-executor security keychain list-certs <name> [--keychain-password=<keychain-password>] [--verbose] [--help]
+executor security keychain list-certs <name> [--keychain-password=<keychain-password>] [--verbose] [--version] [--help]
 ```
 
 Wraps `security find-identity -p basic <keychain>` and prints identities in the same `1) <SHA1>  "<name>"` shape as the underlying tool. Self-signed entries and not-yet-trusted certs are intentionally included — this command is for inspection, not signing validation. When `--keychain-password` (or env `KEYCHAIN_PASSWORD` / `KEY_PASSWORD`) is provided the keychain is unlocked first; otherwise the keychain is expected to be unlocked already (e.g. immediately after `security match install`) — a locked keychain returns zero identities with a hint.
@@ -1170,6 +1305,11 @@ Wraps `security find-identity -p basic <keychain>` and prints identities in the 
 *Enable verbose logging.*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1186,20 +1326,25 @@ Wraps `security find-identity -p basic <keychain>` and prints identities in the 
 Swift command line to extract useful informations.
 
 ```
-executor swift [--help]
+executor swift [--version] [--help]
 ```
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
 *Show help information.*
 
 
-### executor.swift.test
+### executor.swift.build
 
-Test swift code using custom cli.
+Build a swift package (arguments are passed to `swift build`).
 
 ```
-executor swift test [<arguments>...] [--creation-logs-path=<creation-logs-path>] [--help]
+executor swift build [<arguments>...] [--creation-logs-path=<creation-logs-path>] [--version] [--help]
 ```
 
 **arguments:**
@@ -1208,6 +1353,39 @@ executor swift test [<arguments>...] [--creation-logs-path=<creation-logs-path>]
 **--creation-logs-path=\<creation-logs-path\>:**
 
 *The path where the log file will be created.*
+
+
+**--version:**
+
+*Show the version.*
+
+
+**--help:**
+
+*Show help information.*
+
+
+
+
+### executor.swift.test
+
+Test swift code using custom cli.
+
+```
+executor swift test [<arguments>...] [--creation-logs-path=<creation-logs-path>] [--version] [--help]
+```
+
+**arguments:**
+
+
+**--creation-logs-path=\<creation-logs-path\>:**
+
+*The path where the log file will be created.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -1222,8 +1400,13 @@ executor swift test [<arguments>...] [--creation-logs-path=<creation-logs-path>]
 Create a new executable for the spm cli
 
 ```
-executor swift export [--help]
+executor swift export [--version] [--help]
 ```
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -1235,7 +1418,7 @@ executor swift export [--help]
 Create a new executable for the spm cli
 
 ```
-executor swift export executable <tag> [--bundle-id=<bundle-id>] --scheme=<scheme> [--export-archive-path=<export-archive-path>] [--enable-clining] [--archs=<archs>...] [--platform=<platform>] [--verbose] [--help]
+executor swift export executable <tag> [--bundle-id=<bundle-id>] --scheme=<scheme> [--export-archive-path=<export-archive-path>] [--enable-clining] [--archs=<archs>...] [--platform=<platform>] [--verbose] [--version] [--help]
 ```
 
 **tag:**
@@ -1282,6 +1465,11 @@ The default value depend on which platform you will run the command.*
 *See some additional information*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1298,8 +1486,13 @@ The default value depend on which platform you will run the command.*
 A dedicated tests sub-command tools
 
 ```
-executor test [--help]
+executor test [--version] [--help]
 ```
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -1311,7 +1504,7 @@ executor test [--help]
 A reporting tool used to extract some useful data.
 
 ```
-executor test report [--report-for-type=<report-for-type>] <report-path> [--format=<format>] [--project-root=<project-root>] [--output-path=<output-path>] [--name=<name>] [--screenshot-path=<screenshot-path>] [--help]
+executor test report [--report-for-type=<report-for-type>] <report-path> [--format=<format>] [--project-root=<project-root>] [--output-path=<output-path>] [--name=<name>] [--screenshot-path=<screenshot-path>] [--verbose] [--version] [--help]
 ```
 
 **--report-for-type=\<report-for-type\>:**
@@ -1350,31 +1543,21 @@ executor test report [--report-for-type=<report-for-type>] <report-path> [--form
 *The screenshot path, if it is empty the screenshot will be saved inside in project root path*
 
 
-**--help:**
-
-*Show help information.*
-
-
-
-
-
-
-## executor.version
-
-The tool version number
-
-```
-executor version [--verbose] [--help]
-```
-
 **--verbose:**
 
-*See some additional information*
+*Show report generation steps on stderr.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
 
 *Show help information.*
+
+
 
 
 
@@ -1384,40 +1567,70 @@ executor version [--verbose] [--help]
 Xcode command line to build, test and generate documentation.
 
 ```
-executor xcodebuild [--help]
+executor xcodebuild [--version] [--help]
 ```
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
 *Show help information.*
 
 
-### executor.xcodebuild.test
+### executor.xcodebuild.build
 
-Test swift code using custom cli.
+Build swift code without running the tests.
 
 ```
-executor xcodebuild test [--help]
+executor xcodebuild build [--version] [--help]
 ```
 
-This is a test command. can work with swift package manager or Xcode project.
+Works with a swift package (spm) or an Xcode project/workspace (xcode).
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
 *Show help information.*
 
 
-#### executor.xcodebuild.test.spm
+#### executor.xcodebuild.build.spm
 
-Test swift code using custom cli.
+Build swift code without running the tests.
 
 ```
-executor xcodebuild test spm [<path>] [--scheme=<scheme>] [--configuration=<configuration>] [--platform=<platform>] [--device-name=<device-name>] [--runtime-name=<runtime-name>] [--derived-data=<derived-data>] [--enable-code-coverage] [--enable-clining] [--enable-automatic-package-resolution] [--no-enable-automatic-package-resolution] [<arguments>...] [--verbose] [--help]
+executor xcodebuild build spm [--renderer=<renderer>] [--quiet] [--quieter] [--log-path=<log-path>] [<path>] [--scheme=<scheme>] [--configuration=<configuration>] [--platform=<platform>] [--device-name=<device-name>] [--runtime-name=<runtime-name>] [--derived-data=<derived-data>] [--enable-code-coverage] [--enable-clining] [--enable-automatic-package-resolution] [--no-enable-automatic-package-resolution] [<arguments>...] [--verbose] [--version] [--help]
 ```
+
+**--renderer=\<renderer\>:**
+
+*How the output is printed: auto (GitHub Actions, Azure DevOps or TeamCity annotations when detected, the terminal otherwise), terminal, github-actions, teamcity, azure-devops. Colors on a terminal and on GitLab CI, never with NO_COLOR.*
+
+
+**--quiet:**
+
+*Print only warnings, errors and test failures (the full output stays in the log).*
+
+
+**--quieter:**
+
+*Print only errors and test failures (the full output stays in the log).*
+
+
+**--log-path=\<log-path\>:**
+
+*The unformatted log of stdout and stderr, replaced on each run (default: ./xcbuild.log).*
+
 
 **path:**
 
-*The path to the workspace or project. When not passed, it defaults to any workspace or project in the current directory.*
+*The Swift package directory (containing Package.swift). Defaults to the current directory.*
 
 
 **--scheme=\<scheme\>:**
@@ -1478,6 +1691,11 @@ executor xcodebuild test spm [<path>] [--scheme=<scheme>] [--configuration=<conf
 *See some additional information*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1485,13 +1703,33 @@ executor xcodebuild test spm [<path>] [--scheme=<scheme>] [--configuration=<conf
 
 
 
-#### executor.xcodebuild.test.xcode
+#### executor.xcodebuild.build.xcode
 
-Test swift code using custom cli.
+Build swift code without running the tests.
 
 ```
-executor xcodebuild test xcode [<path>] [--scheme=<scheme>] [--configuration=<configuration>] [--platform=<platform>...] [--derived-data=<derived-data>] [<arguments>...] [--enable-code-coverage] [--enable-clining] [--enable-automatic-package-resolution] [--no-enable-automatic-package-resolution] [--allow-provisioning-updates] [--verbose] [--help]
+executor xcodebuild build xcode [--renderer=<renderer>] [--quiet] [--quieter] [--log-path=<log-path>] [<path>] [--scheme=<scheme>] [--configuration=<configuration>] [--platform=<platform>...] [--derived-data=<derived-data>] [<arguments>...] [--enable-code-coverage] [--enable-clining] [--enable-automatic-package-resolution] [--no-enable-automatic-package-resolution] [--allow-provisioning-updates] [--verbose] [--version] [--help]
 ```
+
+**--renderer=\<renderer\>:**
+
+*How the output is printed: auto (GitHub Actions, Azure DevOps or TeamCity annotations when detected, the terminal otherwise), terminal, github-actions, teamcity, azure-devops. Colors on a terminal and on GitLab CI, never with NO_COLOR.*
+
+
+**--quiet:**
+
+*Print only warnings, errors and test failures (the full output stays in the log).*
+
+
+**--quieter:**
+
+*Print only errors and test failures (the full output stays in the log).*
+
+
+**--log-path=\<log-path\>:**
+
+*The unformatted log of stdout and stderr, replaced on each run (default: ./xcbuild.log).*
+
 
 **path:**
 
@@ -1551,6 +1789,234 @@ executor xcodebuild test xcode [<path>] [--scheme=<scheme>] [--configuration=<co
 *See some additional information*
 
 
+**--version:**
+
+*Show the version.*
+
+
+**--help:**
+
+*Show help information.*
+
+
+
+
+
+
+### executor.xcodebuild.test
+
+Test swift code using custom cli.
+
+```
+executor xcodebuild test [--version] [--help]
+```
+
+This is a test command. can work with swift package manager or Xcode project.
+
+**--version:**
+
+*Show the version.*
+
+
+**--help:**
+
+*Show help information.*
+
+
+#### executor.xcodebuild.test.spm
+
+Test swift code using custom cli.
+
+```
+executor xcodebuild test spm [--renderer=<renderer>] [--quiet] [--quieter] [--log-path=<log-path>] [<path>] [--scheme=<scheme>] [--configuration=<configuration>] [--platform=<platform>] [--device-name=<device-name>] [--runtime-name=<runtime-name>] [--derived-data=<derived-data>] [--enable-code-coverage] [--enable-clining] [--enable-automatic-package-resolution] [--no-enable-automatic-package-resolution] [<arguments>...] [--verbose] [--version] [--help]
+```
+
+**--renderer=\<renderer\>:**
+
+*How the output is printed: auto (GitHub Actions, Azure DevOps or TeamCity annotations when detected, the terminal otherwise), terminal, github-actions, teamcity, azure-devops. Colors on a terminal and on GitLab CI, never with NO_COLOR.*
+
+
+**--quiet:**
+
+*Print only warnings, errors and test failures (the full output stays in the log).*
+
+
+**--quieter:**
+
+*Print only errors and test failures (the full output stays in the log).*
+
+
+**--log-path=\<log-path\>:**
+
+*The unformatted log of stdout and stderr, replaced on each run (default: ./xcbuild.log).*
+
+
+**path:**
+
+*The Swift package directory (containing Package.swift). Defaults to the current directory.*
+
+
+**--scheme=\<scheme\>:**
+
+*The scheme*
+
+
+**--configuration=\<configuration\>:**
+
+*The configuration*
+
+
+**--platform=\<platform\>:**
+
+*The devices type, default is iOS. You can chose between iOS, iPadOS, watchOS, tvOS, macOS. This option accept many device type if needed.*
+
+
+**--device-name=\<device-name\>:**
+
+*The device name *
+
+
+**--runtime-name=\<runtime-name\>:**
+
+*The runtime name, example "iOS 26.1", "iOS 18.1" for iOS, for macOS is "26.1" or "15.3" *
+
+
+**--derived-data=\<derived-data\>:**
+
+*The derivedData*
+
+
+**--enable-code-coverage:**
+
+*The enableCodeCoverage*
+
+
+**--enable-clining:**
+
+*The enableClining*
+
+
+**--enable-automatic-package-resolution:**
+
+*Enable automatic package resolution, this flag fix an issue with Tuist, when the project contain a local SPM dependency contain remote dependencies.*
+
+
+**--no-enable-automatic-package-resolution:**
+
+*Enable automatic package resolution, this flag fix an issue with Tuist, when the project contain a local SPM dependency contain remote dependencies.*
+
+
+**arguments:**
+
+
+**--verbose:**
+
+*See some additional information*
+
+
+**--version:**
+
+*Show the version.*
+
+
+**--help:**
+
+*Show help information.*
+
+
+
+
+#### executor.xcodebuild.test.xcode
+
+Test swift code using custom cli.
+
+```
+executor xcodebuild test xcode [--renderer=<renderer>] [--quiet] [--quieter] [--log-path=<log-path>] [<path>] [--scheme=<scheme>] [--configuration=<configuration>] [--platform=<platform>...] [--derived-data=<derived-data>] [<arguments>...] [--enable-code-coverage] [--enable-clining] [--enable-automatic-package-resolution] [--no-enable-automatic-package-resolution] [--allow-provisioning-updates] [--verbose] [--version] [--help]
+```
+
+**--renderer=\<renderer\>:**
+
+*How the output is printed: auto (GitHub Actions, Azure DevOps or TeamCity annotations when detected, the terminal otherwise), terminal, github-actions, teamcity, azure-devops. Colors on a terminal and on GitLab CI, never with NO_COLOR.*
+
+
+**--quiet:**
+
+*Print only warnings, errors and test failures (the full output stays in the log).*
+
+
+**--quieter:**
+
+*Print only errors and test failures (the full output stays in the log).*
+
+
+**--log-path=\<log-path\>:**
+
+*The unformatted log of stdout and stderr, replaced on each run (default: ./xcbuild.log).*
+
+
+**path:**
+
+*The path to the workspace or project. When not passed, it defaults to any workspace or project in the current directory.*
+
+
+**--scheme=\<scheme\>:**
+
+*The scheme*
+
+
+**--configuration=\<configuration\>:**
+
+*The configuration*
+
+
+**--platform=\<platform\>:**
+
+*The devices type, default is iOS. You can chose between iOS, iPadOS, watchOS, tvOS, macOS. This option accept many device type if needed.*
+
+
+**--derived-data=\<derived-data\>:**
+
+*The derivedData*
+
+
+**arguments:**
+
+
+**--enable-code-coverage:**
+
+*The enableCodeCoverage*
+
+
+**--enable-clining:**
+
+*The enableClining*
+
+
+**--enable-automatic-package-resolution:**
+
+*Enable automatic package resolution, this flag fix an issue with Tuist, when the project contain a local SPM dependency contain remote dependencies.*
+
+
+**--no-enable-automatic-package-resolution:**
+
+*Enable automatic package resolution, this flag fix an issue with Tuist, when the project contain a local SPM dependency contain remote dependencies.*
+
+
+**--allow-provisioning-updates:**
+
+*Enable provisiong profile update, this flag fix auto update for provisiong profile.*
+
+
+**--verbose:**
+
+*See some additional information*
+
+
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1565,7 +2031,7 @@ executor xcodebuild test xcode [<path>] [--scheme=<scheme>] [--configuration=<co
 Fetch all scheme names.
 
 ```
-executor xcodebuild scheme [<path>] [--verbose] [--help]
+executor xcodebuild scheme [<path>] [--verbose] [--version] [--help]
 ```
 
 This command will print all scheme names of the specified device type.
@@ -1580,6 +2046,11 @@ This command will print all scheme names of the specified device type.
 *See some additional information*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1592,8 +2063,13 @@ This command will print all scheme names of the specified device type.
 Test swift code using custom cli.
 
 ```
-executor xcodebuild destination [--help]
+executor xcodebuild destination [--version] [--help]
 ```
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -1605,7 +2081,7 @@ executor xcodebuild destination [--help]
 Fetch the first available device.
 
 ```
-executor xcodebuild destination simulator [--platform=<platform>] [--device-name=<device-name>] [--runtime-name=<runtime-name>] [--help]
+executor xcodebuild destination simulator [--platform=<platform>] [--device-name=<device-name>] [--runtime-name=<runtime-name>] [--version] [--help]
 ```
 
 This will print the id of the first available simulator. This result will be used when you will run the test.
@@ -1625,6 +2101,11 @@ This will print the id of the first available simulator. This result will be use
 *The runtime name, example "iOS 26.1", "iOS 18.1" for iOS, for macOS is "26.1" or "15.3" *
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1637,7 +2118,7 @@ This will print the id of the first available simulator. This result will be use
 Fetch devices.
 
 ```
-executor xcodebuild destination device [--family=<family>] [--all] [--verbose] [--help]
+executor xcodebuild destination device [--family=<family>] [--all] [--verbose] [--version] [--help]
 ```
 
 **--family=\<family\>:**
@@ -1655,6 +2136,11 @@ executor xcodebuild destination device [--family=<family>] [--all] [--verbose] [
 *The verbose output*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1667,7 +2153,7 @@ executor xcodebuild destination device [--family=<family>] [--all] [--verbose] [
 Get all available runtime versions.
 
 ```
-executor xcodebuild destination runtime [--family=<family>] [--all] [--verbose] [--help]
+executor xcodebuild destination runtime [--family=<family>] [--all] [--verbose] [--version] [--help]
 ```
 
 **--family=\<family\>:**
@@ -1686,6 +2172,11 @@ The possible solution is appleTV, appleVision, appleWatch, iPad, iPhone, macOS*
 *The verbose output*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1700,8 +2191,28 @@ The possible solution is appleTV, appleVision, appleWatch, iPad, iPhone, macOS*
 Generate documentation using custom cli.
 
 ```
-executor xcodebuild docc [<path>] [--scheme=<scheme>] [--configuration=<configuration>] [--platform=<platform>...] [--derived-data=<derived-data>] [<arguments>...] [--enable-code-coverage] [--enable-clining] [--enable-automatic-package-resolution] [--no-enable-automatic-package-resolution] [--allow-provisioning-updates] [--output-path=<output-path>] [--hosting-base-path=<hosting-base-path>] [--filter-scheme=<filter-scheme>...] [--exclude-scheme=<exclude-scheme>...] [--filter-type=<filter-type>] [--experimental-documentation] [--verbose] [--help]
+executor xcodebuild docc [--renderer=<renderer>] [--quiet] [--quieter] [--log-path=<log-path>] [<path>] [--scheme=<scheme>] [--configuration=<configuration>] [--platform=<platform>...] [--derived-data=<derived-data>] [<arguments>...] [--enable-code-coverage] [--enable-clining] [--enable-automatic-package-resolution] [--no-enable-automatic-package-resolution] [--allow-provisioning-updates] [--output-path=<output-path>] [--hosting-base-path=<hosting-base-path>] [--filter-scheme=<filter-scheme>...] [--exclude-scheme=<exclude-scheme>...] [--filter-type=<filter-type>] [--experimental-documentation] [--verbose] [--version] [--help]
 ```
+
+**--renderer=\<renderer\>:**
+
+*How the output is printed: auto (GitHub Actions, Azure DevOps or TeamCity annotations when detected, the terminal otherwise), terminal, github-actions, teamcity, azure-devops. Colors on a terminal and on GitLab CI, never with NO_COLOR.*
+
+
+**--quiet:**
+
+*Print only warnings, errors and test failures (the full output stays in the log).*
+
+
+**--quieter:**
+
+*Print only errors and test failures (the full output stays in the log).*
+
+
+**--log-path=\<log-path\>:**
+
+*The unformatted log of stdout and stderr, replaced on each run (default: ./xcbuild.log).*
+
 
 **path:**
 
@@ -1791,6 +2302,11 @@ For example, to deploy your site to 'example.com/my_name/my_project/documentatio
 **--verbose:**
 
 *See some additional information*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -1805,8 +2321,28 @@ For example, to deploy your site to 'example.com/my_name/my_project/documentatio
 Generate multi-platform documentation using custom cli for iOS and macOS in same time
 
 ```
-executor xcodebuild docc-multiplatform [<path>] [--scheme=<scheme>] [--configuration=<configuration>] [--platform=<platform>...] [--derived-data=<derived-data>] [<arguments>...] [--enable-code-coverage] [--enable-clining] [--enable-automatic-package-resolution] [--no-enable-automatic-package-resolution] [--allow-provisioning-updates] [--output-path=<output-path>] [--hosting-base-path=<hosting-base-path>] [--filter-scheme=<filter-scheme>...] [--exclude-scheme=<exclude-scheme>...] [--filter-type=<filter-type>] [--experimental-documentation] [--verbose] [--help]
+executor xcodebuild docc-multiplatform [--renderer=<renderer>] [--quiet] [--quieter] [--log-path=<log-path>] [<path>] [--scheme=<scheme>] [--configuration=<configuration>] [--platform=<platform>...] [--derived-data=<derived-data>] [<arguments>...] [--enable-code-coverage] [--enable-clining] [--enable-automatic-package-resolution] [--no-enable-automatic-package-resolution] [--allow-provisioning-updates] [--output-path=<output-path>] [--hosting-base-path=<hosting-base-path>] [--filter-scheme=<filter-scheme>...] [--exclude-scheme=<exclude-scheme>...] [--filter-type=<filter-type>] [--experimental-documentation] [--verbose] [--version] [--help]
 ```
+
+**--renderer=\<renderer\>:**
+
+*How the output is printed: auto (GitHub Actions, Azure DevOps or TeamCity annotations when detected, the terminal otherwise), terminal, github-actions, teamcity, azure-devops. Colors on a terminal and on GitLab CI, never with NO_COLOR.*
+
+
+**--quiet:**
+
+*Print only warnings, errors and test failures (the full output stays in the log).*
+
+
+**--quieter:**
+
+*Print only errors and test failures (the full output stays in the log).*
+
+
+**--log-path=\<log-path\>:**
+
+*The unformatted log of stdout and stderr, replaced on each run (default: ./xcbuild.log).*
+
 
 **path:**
 
@@ -1898,6 +2434,11 @@ For example, to deploy your site to 'example.com/my_name/my_project/documentatio
 *See some additional information*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -1910,10 +2451,30 @@ For example, to deploy your site to 'example.com/my_name/my_project/documentatio
 Archive iOS, macOS, iPad and watchOS application using cli.
 
 ```
-executor xcodebuild archive [<path>] --scheme=<scheme> [--platform=<platform>...] [--derived-data=<derived-data>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--enable-clining] [--with-build-keychain] [--keep-keychain-on-failure] [--app-name=<app-name>] [--cert-type=<cert-type>] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--team-id=<team-id>] [--type=<type>] [--system-type=<system-type>] [--source=<source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [<arguments>...] [--verbose] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--help]
+executor xcodebuild archive [--renderer=<renderer>] [--quiet] [--quieter] [--log-path=<log-path>] [<path>] --scheme=<scheme> [--platform=<platform>...] [--derived-data=<derived-data>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--enable-clining] [--with-build-keychain] [--keep-keychain-on-failure] [--app-name=<app-name>] [--cert-type=<cert-type>] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--team-id=<team-id>] [--type=<type>] [--system-type=<system-type>] [--source=<source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [<arguments>...] [--verbose] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--version] [--help]
 ```
 
 You can use this command to archive iOS, macOS, iPad and watchOS application using cli. It's possible to generate many archive if you specify an array of platforms.
+
+**--renderer=\<renderer\>:**
+
+*How the output is printed: auto (GitHub Actions, Azure DevOps or TeamCity annotations when detected, the terminal otherwise), terminal, github-actions, teamcity, azure-devops. Colors on a terminal and on GitLab CI, never with NO_COLOR.*
+
+
+**--quiet:**
+
+*Print only warnings, errors and test failures (the full output stays in the log).*
+
+
+**--quieter:**
+
+*Print only errors and test failures (the full output stays in the log).*
+
+
+**--log-path=\<log-path\>:**
+
+*The unformatted log of stdout and stderr, replaced on each run (default: ./xcbuild.log).*
+
 
 **path:**
 
@@ -2053,14 +2614,17 @@ If it's empty the cli check `AWS_BUCKET_NAME`*
 
 **--keychain=\<keychain\>:**
 
-*Name (without `.keychain-db`) of an existing keychain that holds the signing certs.*
-
-When set, the keychain is unlocked and prepended to the user search list for the duration of the deploy, then the original search list is restored. Use this when certs were previously installed via `executor security match install --keychain <name>`. When omitted, the deploy behaves exactly as before (uses the default keychain).
+*Existing signing keychain name used by match install, without a path or extension.*
 
 
 **--keychain-password=\<keychain-password\>:**
 
-*Password for the keychain specified by --keychain. When omitted, falls back to the KEY_PASSWORD environment variable. Required (via flag or env var) when --keychain is set.*
+*Password for --keychain. Defaults to KEYCHAIN_PASSWORD, then KEY_PASSWORD.*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -2075,11 +2639,31 @@ When set, the keychain is unlocked and prepended to the user search list for the
 Export archive app into iPA or App using custom cli.
 
 ```
-executor xcodebuild exportArchive [<path>] --scheme=<scheme> [--platform=<platform>...] [--derived-data=<derived-data>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--enable-clining] [--with-build-keychain] [--keep-keychain-on-failure] [--app-name=<app-name>] [--cert-type=<cert-type>] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--team-id=<team-id>] [--type=<type>] [--system-type=<system-type>] [--source=<source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [<arguments>...] [--verbose] [--help]
+executor xcodebuild exportArchive [--renderer=<renderer>] [--quiet] [--quieter] [--log-path=<log-path>] [<path>] --scheme=<scheme> [--platform=<platform>...] [--derived-data=<derived-data>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--enable-clining] [--with-build-keychain] [--keep-keychain-on-failure] [--app-name=<app-name>] [--cert-type=<cert-type>] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--team-id=<team-id>] [--type=<type>] [--system-type=<system-type>] [--source=<source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [<arguments>...] [--verbose] [--version] [--help]
 ```
 
 This command line work for both iOS and macOS app's archive. you need run `archive` before execute this command.
 if you have a custom `exportOptionsPlist` file between iOS and macOS, you must run this cli independently for each platform.  
+
+**--renderer=\<renderer\>:**
+
+*How the output is printed: auto (GitHub Actions, Azure DevOps or TeamCity annotations when detected, the terminal otherwise), terminal, github-actions, teamcity, azure-devops. Colors on a terminal and on GitLab CI, never with NO_COLOR.*
+
+
+**--quiet:**
+
+*Print only warnings, errors and test failures (the full output stays in the log).*
+
+
+**--quieter:**
+
+*Print only errors and test failures (the full output stays in the log).*
+
+
+**--log-path=\<log-path\>:**
+
+*The unformatted log of stdout and stderr, replaced on each run (default: ./xcbuild.log).*
+
 
 **path:**
 
@@ -2217,6 +2801,11 @@ If it's empty the cli check `AWS_BUCKET_NAME`*
 *See some additional information*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -2229,10 +2818,30 @@ If it's empty the cli check `AWS_BUCKET_NAME`*
 Export xctrunner aar using custom cli.
 
 ```
-executor xcodebuild export-xctrunner [<path>] --scheme=<scheme> [--platform=<platform>...] [--derived-data=<derived-data>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--enable-clining] [--with-build-keychain] [--keep-keychain-on-failure] [--app-name=<app-name>] [--cert-type=<cert-type>] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--team-id=<team-id>] [--type=<type>] [--system-type=<system-type>] [--source=<source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [<arguments>...] [--verbose] --archive-name=<archive-name> [--help]
+executor xcodebuild export-xctrunner [--renderer=<renderer>] [--quiet] [--quieter] [--log-path=<log-path>] [<path>] --scheme=<scheme> [--platform=<platform>...] [--derived-data=<derived-data>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--enable-clining] [--with-build-keychain] [--keep-keychain-on-failure] [--app-name=<app-name>] [--cert-type=<cert-type>] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--team-id=<team-id>] [--type=<type>] [--system-type=<system-type>] [--source=<source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [<arguments>...] [--verbose] --archive-name=<archive-name> [--version] [--help]
 ```
 
 This command line work for iOS app's archive.
+
+**--renderer=\<renderer\>:**
+
+*How the output is printed: auto (GitHub Actions, Azure DevOps or TeamCity annotations when detected, the terminal otherwise), terminal, github-actions, teamcity, azure-devops. Colors on a terminal and on GitLab CI, never with NO_COLOR.*
+
+
+**--quiet:**
+
+*Print only warnings, errors and test failures (the full output stays in the log).*
+
+
+**--quieter:**
+
+*Print only errors and test failures (the full output stays in the log).*
+
+
+**--log-path=\<log-path\>:**
+
+*The unformatted log of stdout and stderr, replaced on each run (default: ./xcbuild.log).*
+
 
 **path:**
 
@@ -2375,6 +2984,11 @@ If it's empty the cli check `AWS_BUCKET_NAME`*
 *The archive name. can be the tag of release archive.*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -2389,8 +3003,13 @@ If it's empty the cli check `AWS_BUCKET_NAME`*
 A subcommand to install a provisioning and certificate.
 
 ```
-executor deploy [--help]
+executor deploy [--version] [--help]
 ```
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -2402,10 +3021,15 @@ executor deploy [--help]
 Update the Xcode Project version
 
 ```
-executor deploy version [--help]
+executor deploy version [--version] [--help]
 ```
 
 This command will update the Xcode Project version
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -2417,7 +3041,7 @@ This command will update the Xcode Project version
 Set the new build number
 
 ```
-executor deploy version new-build-number <version> [--verbose] [--help]
+executor deploy version new-build-number <version> [--verbose] [--version] [--help]
 ```
 
 This command will set the new build number for the current project.
@@ -2428,6 +3052,11 @@ This command will set the new build number for the current project.
 **--verbose:**
 
 *See some additional information*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -2442,7 +3071,7 @@ This command will set the new build number for the current project.
 Set the new marketing version
 
 ```
-executor deploy version new-marketing-version <version> [--verbose] [--help]
+executor deploy version new-marketing-version <version> [--verbose] [--version] [--help]
 ```
 
 This command will set the new marketing version for the current project.
@@ -2453,6 +3082,11 @@ This command will set the new marketing version for the current project.
 **--verbose:**
 
 *See some additional information*
+
+
+**--version:**
+
+*Show the version.*
 
 
 **--help:**
@@ -2467,7 +3101,7 @@ This command will set the new marketing version for the current project.
 ### executor.deploy.run
 
 ```
-executor deploy run <build-number> <tag> --scheme=<scheme> [--platform=<platform>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--enable-clining] [--verbose] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--help]
+executor deploy run <build-number> <tag> --scheme=<scheme> [--platform=<platform>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--enable-clining] [--verbose] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--version] [--help]
 ```
 
 **build-number:**
@@ -2489,7 +3123,7 @@ You can use this cli to know what is your scheme `xcodebuild -list -json`.*
 
 **--platform=\<platform\>:**
 
-*The devices type, default is iOS.
+*Target platform. Defaults to iOS for deployment and macOS for notarization.
 You can chose between iOS, iPadOS, watchOS, tvOS, macOS. This option accept device array.*
 
 
@@ -2539,14 +3173,12 @@ is available.*
 
 **--keychain=\<keychain\>:**
 
-*Name (without `.keychain-db`) of an existing keychain that holds the signing certs.*
-
-When set, the keychain is unlocked and prepended to the user search list for the duration of the deploy, then the original search list is restored. Use this when certs were previously installed via `executor security match install --keychain <name>`. When omitted, the deploy behaves exactly as before (uses the default keychain).
+*Existing signing keychain name used by match install, without a path or extension.*
 
 
 **--keychain-password=\<keychain-password\>:**
 
-*Password for the keychain specified by --keychain. When omitted, falls back to the KEY_PASSWORD environment variable. Required (via flag or env var) when --keychain is set.*
+*Password for --keychain. Defaults to KEYCHAIN_PASSWORD, then KEY_PASSWORD.*
 
 
 **--credentials-source=\<credentials-source\>:**
@@ -2569,6 +3201,11 @@ When set, the keychain is unlocked and prepended to the user search list for the
 *App Store Connect API private key override. Accepts either raw PEM (starts with `-----BEGIN`) or a base64-encoded PEM; the format is auto-detected. If empty the cli checks `APP_STORE_CONNECT_API_KEY_KEY` (base64-encoded, gated by `APP_STORE_CONNECT_API_KEY_IS_KEY_CONTENT_BASE64`), then `APP_STORE_CONNECT_PRIVATE_KEY` (raw PEM, legacy).*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -2581,11 +3218,16 @@ When set, the keychain is unlocked and prepended to the user search list for the
 This command will interact with sentry-cli
 
 ```
-executor deploy sentry [--help]
+executor deploy sentry [--version] [--help]
 ```
 
 Install sentry-cli with `brew install sentry-cli`. If it is missing, Executor logs
 an informational message and skips Sentry operations.
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -2597,7 +3239,7 @@ an informational message and skips Sentry operations.
 Create a new build version on sentry.
 
 ```
-executor deploy sentry new <build-number> <tag> [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--is-finalized] [--verbose] [--help]
+executor deploy sentry new <build-number> <tag> [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--is-finalized] [--verbose] [--version] [--help]
 ```
 
 **build-number:**
@@ -2640,6 +3282,11 @@ is available.*
 *See some additional information*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -2652,7 +3299,7 @@ is available.*
 Finalize a build version on sentry.
 
 ```
-executor deploy sentry finalise <build-number> <tag> [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--verbose] [--help]
+executor deploy sentry finalise <build-number> <tag> [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--verbose] [--version] [--help]
 ```
 
 **build-number:**
@@ -2690,6 +3337,11 @@ is available.*
 *See some additional information*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -2702,7 +3354,7 @@ is available.*
 Upload dSYMs to Sentry.
 
 ```
-executor deploy sentry upload-dsyms <archive-path> [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--dry-run] [--verbose] [--help]
+executor deploy sentry upload-dsyms <archive-path> [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--dry-run] [--verbose] [--version] [--help]
 ```
 
 **archive-path:**
@@ -2739,6 +3391,11 @@ is available.*
 *See some additional information*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -2753,10 +3410,15 @@ is available.*
 Test swift code using custom cli.
 
 ```
-executor deploy notarize [--help]
+executor deploy notarize [--version] [--help]
 ```
 
 This is a test command. can work with swift package manager or Xcode project.
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -2768,7 +3430,7 @@ This is a test command. can work with swift package manager or Xcode project.
 Notarize using xcode
 
 ```
-executor deploy notarize xcode <build-number> <tag> --scheme=<scheme> [--platform=<platform>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--enable-clining] [--verbose] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--help]
+executor deploy notarize xcode <build-number> <tag> --scheme=<scheme> [--platform=<platform>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--enable-clining] [--verbose] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--version] [--help]
 ```
 
 **build-number:**
@@ -2790,7 +3452,7 @@ You can use this cli to know what is your scheme `xcodebuild -list -json`.*
 
 **--platform=\<platform\>:**
 
-*The devices type, default is iOS.
+*Target platform. Defaults to iOS for deployment and macOS for notarization.
 You can chose between iOS, iPadOS, watchOS, tvOS, macOS. This option accept device array.*
 
 
@@ -2858,6 +3520,11 @@ is available.*
 *App Store Connect API private key override. Accepts either raw PEM (starts with `-----BEGIN`) or a base64-encoded PEM; the format is auto-detected. If empty the cli checks `APP_STORE_CONNECT_API_KEY_KEY` (base64-encoded, gated by `APP_STORE_CONNECT_API_KEY_IS_KEY_CONTENT_BASE64`), then `APP_STORE_CONNECT_PRIVATE_KEY` (raw PEM, legacy).*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -2870,7 +3537,7 @@ is available.*
 Notarize using xcode
 
 ```
-executor deploy notarize spm <build-number> <tag> [--bundle-id=<bundle-id>] --scheme=<scheme> [--export-archive-path=<export-archive-path>] [--enable-clining] [--verbose] [--archs=<archs>...] [--deploy-type=<deploy-type>] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--help]
+executor deploy notarize spm <build-number> <tag> [--bundle-id=<bundle-id>] --scheme=<scheme> [--export-archive-path=<export-archive-path>] [--enable-clining] [--verbose] [--archs=<archs>...] [--deploy-type=<deploy-type>] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--version] [--help]
 ```
 
 **build-number:**
@@ -2942,6 +3609,11 @@ But you can use zip type that need to work on macOS and linux.*
 *App Store Connect API private key override. Accepts either raw PEM (starts with `-----BEGIN`) or a base64-encoded PEM; the format is auto-detected. If empty the cli checks `APP_STORE_CONNECT_API_KEY_KEY` (base64-encoded, gated by `APP_STORE_CONNECT_API_KEY_IS_KEY_CONTENT_BASE64`), then `APP_STORE_CONNECT_PRIVATE_KEY` (raw PEM, legacy).*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -2956,10 +3628,15 @@ But you can use zip type that need to work on macOS and linux.*
 Debug helpers for the App Store Connect API credentials resolver.
 
 ```
-executor deploy apple-token [--help]
+executor deploy apple-token [--version] [--help]
 ```
 
 Drives the same credential resolution as `deploy run` / `deploy notarize` without performing any archive or upload work. Useful for smoke-testing the override flags and environment-variable fallbacks before a real deploy.
+
+**--version:**
+
+*Show the version.*
+
 
 **--help:**
 
@@ -2971,19 +3648,19 @@ Drives the same credential resolution as `deploy run` / `deploy notarize` withou
 Resolve App Store Connect API credentials and print the result.
 
 ```
-executor deploy apple-token resolve [--directory=<directory>] [--keep-files] [--verbose] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--help]
+executor deploy apple-token resolve [--directory=<directory>] [--keep-files] [--verbose] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--version] [--help]
 ```
 
-Writes `AuthKey_<keyID>.p8` to the chosen directory using the same logic as a real deploy. By default the file is removed before the command exits; pass `--keep-files` to inspect it manually.
+Creates a temporary upload key using the same logic as deploy. Use --keep-files to copy it to the chosen directory for inspection. Existing files are preserved.
 
 **--directory=\<directory\>:**
 
-*Directory in which `AuthKey_<keyID>.p8` (and any matching `fastlane.json`) is read or written. Defaults to the current working directory.*
+*Directory containing fastlane.json and the destination for --keep-files.*
 
 
 **--keep-files:**
 
-*Skip the unload step so `AuthKey_<keyID>.p8` (and any matching `fastlane.json`) are preserved for inspection.*
+*Keep a copy of the generated P8 for inspection. Refuses to overwrite existing files.*
 
 
 **--verbose:**
@@ -3011,6 +3688,11 @@ Writes `AuthKey_<keyID>.p8` to the chosen directory using the same logic as a re
 *App Store Connect API private key override. Accepts either raw PEM (starts with `-----BEGIN`) or a base64-encoded PEM; the format is auto-detected. If empty the cli checks `APP_STORE_CONNECT_API_KEY_KEY` (base64-encoded, gated by `APP_STORE_CONNECT_API_KEY_IS_KEY_CONTENT_BASE64`), then `APP_STORE_CONNECT_PRIVATE_KEY` (raw PEM, legacy).*
 
 
+**--version:**
+
+*Show the version.*
+
+
 **--help:**
 
 *Show help information.*
@@ -3027,10 +3709,15 @@ Writes `AuthKey_<keyID>.p8` to the chosen directory using the same logic as a re
 Show subcommand help information.
 
 ```
-executor help [<subcommands>...] 
+executor help [<subcommands>...]  [--version]
 ```
 
 **subcommands:**
+
+
+**--version:**
+
+*Show the version.*
 
 
 
