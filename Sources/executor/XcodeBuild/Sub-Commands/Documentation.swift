@@ -38,7 +38,8 @@ struct Documentation: AsyncParsableCommand {
             enableClining: options.enableClining,
             platforms: options.platform,
             derivedData: options.derivedData,
-            arguments: options.arguments
+            arguments: options.arguments,
+            output: options.output.settings
         )
         let documentationParameters = DocumentationParametersFactory.build(
             outputPath: documentationOptions.outputPath,
@@ -46,7 +47,8 @@ struct Documentation: AsyncParsableCommand {
             derivedData: options.derivedData,
             filterSchemes: documentationOptions.filterScheme,
             excludeSchemes: documentationOptions.excludeScheme,
-            filter: documentationOptions.filterType
+            filter: documentationOptions.filterType,
+            output: options.output.settings
         )
 
         let commands = XcodeBuildDocumentationServiceFactory.makeDocumentationCommandService(

@@ -35,7 +35,8 @@ struct Archive: AsyncParsableCommand {
             platforms: options.platform,
             derivedData: options.derivedData,
             archivePath: options.archivePath,
-            arguments: arguments
+            arguments: arguments,
+            output: options.output.settings
         )
         try await signing.withSigningKeychain(command: "archive", verbose: verbose) { path in
             try await XcodeBuild.run(

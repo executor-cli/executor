@@ -34,7 +34,8 @@ public enum DocumentationParametersFactory {
         derivedData: AbsolutePath? = nil,
         filterSchemes: [String] = [],
         excludeSchemes: [String] = [],
-        filter: FilterDoccArchiveType = .default
+        filter: FilterDoccArchiveType = .default,
+        output: XcodeBuildOutputSettings = .default
     ) -> XcodeBuildDocumentationParameters {
         let _derivedData = derivedData ?? XcodeBuildParametersFactory.defaultDerivedDataPath()
         var _outputPath = defaultOutputDataPath()
@@ -47,7 +48,8 @@ public enum DocumentationParametersFactory {
             hostingBasePath: hostingBasePath,
             filterSchemes: filterSchemes,
             excludeSchemes: excludeSchemes,
-            filter: filter
+            filter: filter,
+            output: output
         )
     }
 
@@ -110,7 +112,8 @@ public enum XcodeBuildParametersFactory {
         exportOptionsPlist: AbsolutePath? = nil,
         enableXcodeSummary: Bool = false,
         allowProvisioningUpdates: Bool = false,
-        arguments: [String] = []
+        arguments: [String] = [],
+        output: XcodeBuildOutputSettings = .default
     ) throws -> XcodeBuildParameters {
         let _projectPath = try findProjectPath(path: projectPath)
         let _derivedData = derivedData ?? defaultDerivedDataPath()
@@ -131,7 +134,8 @@ public enum XcodeBuildParametersFactory {
             enableXcodeSummary: enableXcodeSummary,
             enableAutomaticPackageResolution: enableAutomaticPackageResolution,
             arguments: arguments,
-            allowProvisioningUpdates: allowProvisioningUpdates
+            allowProvisioningUpdates: allowProvisioningUpdates,
+            output: output
         )
     }
 
@@ -167,7 +171,8 @@ public enum XcodeBuildParametersFactory {
         derivedData: AbsolutePath? = nil,
         enableXcodeSummary: Bool = false,
         arguments: [String] = [],
-        platformSpecifications: Set<XcodePlatformSpecification> = [.default(for: .iOS)]
+        platformSpecifications: Set<XcodePlatformSpecification> = [.default(for: .iOS)],
+        output: XcodeBuildOutputSettings = .default
     ) -> XcodeBuildParameters {
         let _derivedData = derivedData ?? defaultDerivedDataPath()
 
@@ -182,7 +187,8 @@ public enum XcodeBuildParametersFactory {
             enableXcodeSummary: enableXcodeSummary,
             enableAutomaticPackageResolution: .enable,
             arguments: arguments,
-            platformSpecifications: platformSpecifications
+            platformSpecifications: platformSpecifications,
+            output: output
         )
     }
 

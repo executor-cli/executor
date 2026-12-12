@@ -30,10 +30,8 @@ struct XcodeBuildServicesSPMBuild: XcodeBuildServices {
 
             let commandArguments = try configurator.build()
 
-            try await CommandRunner.stream(
+            try await XcodeBuildOutputFactory.make(settings: parameters.output).run(
                 .init("/usr/bin/xcrun", arguments: commandArguments),
-                outputHandler: CommandShellDataHandlerXcbeautify(),
-                errorHandler: CommandShellDataHandlerXcbeautify(preserveUnbeautifiedLines: true),
                 verbose: verbose
             )
         }

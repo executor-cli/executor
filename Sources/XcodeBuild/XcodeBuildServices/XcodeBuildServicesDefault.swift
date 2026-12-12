@@ -30,22 +30,8 @@ struct XcodeBuildServicesDefault: XcodeBuildServices {
 
         let commandArguments = try configurator.build()
 
-        let outputHandler = try CommandShellDataHandlerFileTee(
-            wrapping: CommandShellDataHandlerXcbeautify(),
-            fileURL: .currentWorkingDirectory.appending(component: "xcbuild.log")
-        )
-
-        let errorHandler = try CommandShellDataHandlerFileTee(
-            wrapping: CommandShellDataHandlerXcbeautify(
-                preserveUnbeautifiedLines: true
-            ),
-            fileURL: .currentWorkingDirectory.appending(component: "xcbuild-error.log")
-        )
-
-        try await CommandRunner.stream(
+        try await XcodeBuildOutputFactory.make(settings: parameters.output).run(
             .init("/usr/bin/xcrun", arguments: commandArguments),
-            outputHandler: outputHandler,
-            errorHandler: errorHandler,
             verbose: verbose
         )
     }

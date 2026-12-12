@@ -40,7 +40,8 @@ struct DocumentationMultiPlatform: AsyncParsableCommand {
             enableClining: options.enableClining,
             platforms: options.platform,
             derivedData: options.derivedData,
-            arguments: options.arguments
+            arguments: options.arguments,
+            output: options.output.settings
         )
 
         let documentationParameters = DocumentationParametersFactory.build(
@@ -49,7 +50,8 @@ struct DocumentationMultiPlatform: AsyncParsableCommand {
             derivedData: options.derivedData,
             filterSchemes: documentationOptions.filterScheme,
             excludeSchemes: documentationOptions.excludeScheme,
-            filter: documentationOptions.filterType
+            filter: documentationOptions.filterType,
+            output: options.output.settings
         )
 
         logger.info(for: Self.self, message: "verbose: \(verbose)")
