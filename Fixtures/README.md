@@ -33,7 +33,7 @@ The Xcode project is generated: edit `project.yml`, then `mise run fixtures_gene
 
 On macOS with Xcode, run `mise run build` at the repository root, then
 `cd Fixtures/Xcode/Calculator` and run `mise install`. Configure a local `.env` using
-`.env.dist` as a template. Supply the S3 and signing credentials for match. If
+`.env.dist` as a template. Supply the signing credentials and configure S3 (default) or [Git over HTTPS](../docs/match-git-source-plan.md) for Match. If
 `FASTLANE_API_TOKEN_JSON` is empty, the task reads the API key from `fastlane-copy.json`
 in this directory. Keep both credential files private.
 

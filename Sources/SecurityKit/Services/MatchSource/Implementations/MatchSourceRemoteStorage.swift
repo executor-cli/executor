@@ -2,10 +2,9 @@ import ExecutorCore
 import Foundation
 import LoggingKitWrapper
 import Path
-import RemoteFilesStorage
 
 struct MatchSourceRemoteStorage: MatchSource, Sendable {
-    private let s3Storage: any RemoteFilesStorage
+    private let storage: any SigningAssetStore
     private let encryptionService: any EncryptionService
     private let matchRegex: any MatchRegex
     private let password: String?
@@ -14,7 +13,7 @@ struct MatchSourceRemoteStorage: MatchSource, Sendable {
     private let teamID: String?
 
     init(
-        s3Storage: any RemoteFilesStorage,
+        storage: any SigningAssetStore,
         encryptionService: any EncryptionService,
         matchRegex: any MatchRegex,
         password: String?,
@@ -22,7 +21,7 @@ struct MatchSourceRemoteStorage: MatchSource, Sendable {
         verbose: Bool,
         teamID: String?
     ) {
-        self.s3Storage = s3Storage
+        self.storage = storage
         self.encryptionService = encryptionService
         self.matchRegex = matchRegex
         self.password = password
@@ -155,7 +154,7 @@ struct MatchSourceRemoteStorage: MatchSource, Sendable {
 
     private func listKeys() async throws -> [String] {
         logger.debug(for: Self.self, message: "[match-source] listing remote signing assets")
-        let keys = try await s3Storage.ls(key: "")
+        let keys = try await storage.keys()
         logger.debug(for: Self.self, message: "[match-source] listed \(keys.count) objects")
         return keys
     }
@@ -187,8 +186,7 @@ struct MatchSourceRemoteStorage: MatchSource, Sendable {
 
         logger.debug(for: Self.self, message: "[match-source] downloading \(keys.count) objects")
         for (key, destination) in zip(keys, destinations) {
-            // The directory overload treats a key as a prefix and issues another ListObjects request.
-            let data = try await s3Storage.get(key: key)
+            let data = try await storage.read(key)
             guard !data.isEmpty else { throw SecurityError.invalidSigningAsset(key) }
 
             try FileManager.default.createDirectory(

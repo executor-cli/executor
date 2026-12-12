@@ -3,12 +3,13 @@ import LoggingKitWrapper
 import Path
 import SecurityKit
 
-/// `executor security match certs remote-storage` — fetch certs from AWS S3 and import.
-struct MatchCertsRemoteStorage: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "remote-storage",
-        abstract: "Install certificates from the AWS S3 backend (default)."
-    )
+struct MatchCertsStorage<Storage: MatchStorageOptions>: AsyncParsableCommand {
+    static var configuration: CommandConfiguration {
+        CommandConfiguration(
+            commandName: Storage.commandName,
+            abstract: "Install certificates from \(Storage.description)."
+        )
+    }
 
     @Argument(
         help: "Bundle identifier. Optional for remote-storage (used only when the regex includes the app name)."
@@ -16,7 +17,7 @@ struct MatchCertsRemoteStorage: AsyncParsableCommand {
     var appName: String?
 
     @Option(
-        help: "The archive path. With --dry-run, fetched certificates are left here for inspection.",
+        help: "Parent directory for fetched signing assets.",
         completion: .directory
     )
     var directory: AbsolutePath = .temporary
@@ -25,9 +26,8 @@ struct MatchCertsRemoteStorage: AsyncParsableCommand {
     @OptionGroup
     var shared: SharedMatchParameters
 
-    /// AWS S3 connection flags for the remote-storage backend.
     @OptionGroup
-    var remote: RemoteStorageMatchParameters
+    var storage: Storage
 
     /// Keychain selection flags (target keychain + its password).
     @OptionGroup
@@ -36,10 +36,7 @@ struct MatchCertsRemoteStorage: AsyncParsableCommand {
     @Flag(help: "Enable verbose logging for each step.")
     var verbose: Bool = false
 
-    @Flag(help: """
-    Dry-run mode: fetch certificates into --directory and list every fetched file, \
-    without importing certificates into the keychain.
-    """)
+    @Flag(help: ArgumentHelp(Storage.dryRunHelp))
     var dryRun: Bool = false
 
     func run() async throws {
@@ -48,34 +45,31 @@ struct MatchCertsRemoteStorage: AsyncParsableCommand {
             verbose: verbose
         )
 
-        let source = try makeRemoteStorageMatchSource(
-            remote,
-            matchParameters: shared,
-            logger: logger,
-            verbose: verbose
-        )
+        try await storage.withSource(
+            shared: shared, directory: directory, logger: logger, verbose: verbose
+        ) { source, directory in
+            let orchestrator = SecurityKitFactory.makeOrchestratorCerts(
+                source: source,
+                logger: logger
+            )
 
-        let orchestrator = SecurityKitFactory.makeOrchestratorCerts(
-            source: source,
-            logger: logger
-        )
-
-        try await orchestrator.runCerts(
-            appName: appName,
-            directory: directory,
-            shared: OrchestratorParameter(
-                teamID: shared.teamID,
-                type: shared.type
-            ),
-            keychainArgs: OrchestratorMatchParameters(
-                keychain: keychainArgs.keychain,
-                keychainPassword: keychainArgs.keychainPassword,
-                p12Password: keychainArgs.p12Password
-            ),
-            dryRun: dryRun,
-            verbose: verbose,
-            platforms: Set<MatchPlatform>(shared.platforms),
-            formats: Set<CertificateFormat>(shared.certifcates)
-        )
+            try await orchestrator.runCerts(
+                appName: appName,
+                directory: directory,
+                shared: OrchestratorParameter(
+                    teamID: shared.teamID,
+                    type: shared.type
+                ),
+                keychainArgs: OrchestratorMatchParameters(
+                    keychain: keychainArgs.keychain,
+                    keychainPassword: keychainArgs.keychainPassword,
+                    p12Password: keychainArgs.p12Password
+                ),
+                dryRun: dryRun,
+                verbose: verbose,
+                platforms: Set<MatchPlatform>(shared.platforms),
+                formats: Set<CertificateFormat>(shared.certifcates)
+            )
+        }
     }
 }
