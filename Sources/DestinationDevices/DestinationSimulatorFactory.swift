@@ -1,3 +1,4 @@
+import ExecutorCore
 import Foundation
 import SemanticVersionKit
 
@@ -81,14 +82,15 @@ public enum DestinationDevicesFactory: Sendable {
     /// - Returns: A new instance conforming to the `DestinationSimulator` protocol.
     public static func makeDestinationSimulator(
         runtimeFilterType: RuntimeFilterType = .minorLatest,
-        verbose: Bool = false
+        verbose: Bool = false,
+        log: ServiceLog = ServiceLog()
     ) -> DestinationSimulator {
 #if os(macOS)
-        let devicesService = makeDevicesService(verbose: verbose)
+        let devicesService = makeDevicesService(verbose: verbose, log: log)
         let destinationDevices = DestinationDevicesDefault(
             service: devicesService
         )
-        let semanticVersionValidationUseCase = SemanticVersionFactory.makeValidationUseCase()
+        let semanticVersionValidationUseCase = SemanticVersionFactory.makeValidationUseCase(log: log)
         let destinationRuntimes = DestinationRuntimesDefault(
             destinationDevices: destinationDevices,
             semanticVersionValidationUseCase: semanticVersionValidationUseCase,
@@ -108,8 +110,8 @@ public enum DestinationDevicesFactory: Sendable {
     ///
     /// - Parameter verbose: Whether to enable verbose logging.
     /// - Returns: A new instance conforming to the `DevicesService` protocol.
-    static func makeDevicesService(verbose: Bool) -> any DevicesService {
-        DevicesServiceDefault(verbose: verbose)
+    static func makeDevicesService(verbose: Bool, log: ServiceLog = ServiceLog()) -> any DevicesService {
+        DevicesServiceDefault(verbose: verbose, log: log)
     }
 
     /// Creates and returns a default instance of `DestinationDevices`.
@@ -120,9 +122,12 @@ public enum DestinationDevicesFactory: Sendable {
     /// - Parameter verbose: Whether to enable verbose logging for underlying services.
     ///   Defaults to `false`.
     /// - Returns: A new instance conforming to the `DestinationDevices` protocol.
-    public static func makeDestinationDevices(verbose: Bool = false) -> any DestinationDevices {
+    public static func makeDestinationDevices(
+        verbose: Bool = false,
+        log: ServiceLog = ServiceLog()
+    ) -> any DestinationDevices {
 #if os(macOS)
-        DestinationDevicesDefault(service: makeDevicesService(verbose: verbose))
+        DestinationDevicesDefault(service: makeDevicesService(verbose: verbose, log: log))
 #else
         DestinationDevicesLinux()
 #endif
@@ -174,12 +179,13 @@ public enum DestinationDevicesFactory: Sendable {
     /// - Returns: A new instance conforming to the `DestinationRuntimes` protocol.
     public static func makeDestinationRuntimes(
         runtimeFilterType: RuntimeFilterType = .minorLatest,
-        verbose: Bool = false
+        verbose: Bool = false,
+        log: ServiceLog = ServiceLog()
     ) -> DestinationRuntimes {
 #if os(macOS)
-        let devicesService = makeDevicesService(verbose: verbose)
+        let devicesService = makeDevicesService(verbose: verbose, log: log)
         let destinationDevices = DestinationDevicesDefault(service: devicesService)
-        let semanticVersionValidationUseCase = SemanticVersionFactory.makeValidationUseCase()
+        let semanticVersionValidationUseCase = SemanticVersionFactory.makeValidationUseCase(log: log)
         return DestinationRuntimesDefault(
             destinationDevices: destinationDevices,
             semanticVersionValidationUseCase: semanticVersionValidationUseCase,

@@ -186,6 +186,7 @@ let package = Package(
         .target(
             name: "DestinationDevices",
             dependencies: [
+                .target(name: "ExecutorCore"),
                 .target(name: "SemanticVersionKit"),
                 .product(name: "CommandLineKit", package: "swift-command-line-kit"),
                 .target(name: "CommandLineKitExtensions"),
@@ -195,6 +196,8 @@ let package = Package(
         .testTarget(
             name: "DestinationDevicesTests",
             dependencies: [
+                .target(name: "ExecutorCore"),
+                .target(name: "SemanticVersionKit"),
                 .target(name: "DestinationDevices")
             ],
             resources: [
