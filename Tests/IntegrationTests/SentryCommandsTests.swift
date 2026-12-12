@@ -79,11 +79,16 @@ struct SentryCommandsTests {
             "PATH": fixture.directory.path, "SENTRY_AUTH_TOKEN": "secret-sentry-value",
             "SENTRY_ORGANIZATION": "test"
         ]
+        let log = fixture.url("app.log")
+        try "previous run\n".write(to: log, atomically: true, encoding: .utf8)
         let result = try fixture.executor(arguments, environment: environment)
         #expect(result.status != 0)
         #expect(fixture.fileExists("attempted"))
         #expect(!result.output.contains("Skipping Sentry"))
-        for output in [result.output, fixture.contents("app.log")] {
+        let transcript = fixture.contents("app.log")
+        #expect(transcript.hasPrefix("previous run\n"))
+        #expect(transcript.components(separatedBy: "release rejected").count == 2)
+        for output in [result.output, transcript] {
             #expect(output.contains("release rejected"))
             #expect(output.contains("exit 23"))
             #expect(!output.contains("secret-sentry-value"))

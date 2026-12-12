@@ -51,10 +51,8 @@ extension LoggedDeployCommand {
             ),
             LoggerFactory.stderrLoggerDestination(minimumLevel: .warning)
         ]
-        let file = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            .appendingPathComponent("app.log")
         do {
-            try destinations.append(LoggerFactory.fileLoggerDestination(fileURL: file, fileOverride: false))
+            try destinations.append(CommandFileLog())
         } catch {
             let message = DeploymentDiagnostic.message(error)
             FileHandle.standardError.write(Data("[deploy] Cannot open log file — \(message)\n".utf8))

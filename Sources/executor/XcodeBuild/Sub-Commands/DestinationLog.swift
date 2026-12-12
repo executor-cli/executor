@@ -10,9 +10,7 @@ enum DestinationLog {
         var destinations: [any LoggerDestination] = [
             LoggerFactory.stderrLoggerDestination(minimumLevel: verbose ? .debug : .warning)
         ]
-        let file = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            .appendingPathComponent("app.log")
-        if let log = try? LoggerFactory.fileLoggerDestination(fileURL: file, fileOverride: false) {
+        if let log = try? CommandFileLog() {
             destinations.append(log)
         }
         let logger = try? LoggerWrapperFactory.makeLoggerKit(for: "destination", destinations: destinations)
