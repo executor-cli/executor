@@ -1,6 +1,7 @@
 import ArgumentParser
 import DeployKit
 import Foundation
+import LoggingKitWrapper
 import Path
 
 struct XcodeVersions: AsyncParsableCommand {
@@ -15,7 +16,7 @@ struct XcodeVersions: AsyncParsableCommand {
     )
 }
 
-private struct NewVersion: AsyncParsableCommand {
+private struct NewVersion: LoggedDeployCommand {
     static let configuration = CommandConfiguration(
         commandName: "new-build-number",
         abstract: "Set the new build number",
@@ -34,13 +35,13 @@ private struct NewVersion: AsyncParsableCommand {
     )
     var verbose: Bool = false
 
-    func run() async throws {
+    func run(logger: (any LoggerWrapper)?) async throws {
         let factory = AgvToolOperationFactory.makeOperation(verbose: verbose)
         try await factory.setNewVersion(version)
     }
 }
 
-private struct NewMarketingVersion: AsyncParsableCommand {
+private struct NewMarketingVersion: LoggedDeployCommand {
     static let configuration = CommandConfiguration(
         commandName: "new-marketing-version",
         abstract: "Set the new marketing version",
@@ -59,7 +60,7 @@ private struct NewMarketingVersion: AsyncParsableCommand {
     )
     var verbose: Bool = false
 
-    func run() async throws {
+    func run(logger: (any LoggerWrapper)?) async throws {
         let factory = AgvToolOperationFactory.makeOperation(verbose: verbose)
         try await factory.setNewMarketingVersion(version)
     }

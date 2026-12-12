@@ -15,6 +15,26 @@ It will:
 - Create a new release on Sentry if the `--sentry-project-id` option is set
 - Upload the dsyms to Sentry if the `--sentry-project-id` option is set
 
+## Deployment logs
+
+Executor writes deployment progress and errors to the terminal and `app.log` in the working directory.
+Use `--verbose` for step-by-step terminal output. Check the first failed step and any subsequent
+credential cleanup error. The prefixes `[deploy]`, `[notarize-xcode]`, `[notarize-pkg]` and
+`[package-zip]` identify the workflow.
+
+Sentry is optional. Omit `--sentry-project-id` to skip it entirely. If a project is specified
+and `sentry-cli` is missing, Executor logs an informational message and continues.
+An installed CLI that fails still reports an error. Check App Store Connect before retrying,
+since release creation and dSYM upload happen after the application upload.
+
+## macOS notarization
+
+Use `executor deploy notarize xcode` for a macOS app or installer. Use
+`executor deploy notarize spm --deploy-type pkg` for a Swift package installer.
+Both wait for Apple's response and log the submission ID and status. Only `Accepted`
+proceeds to stapling and ticket validation. The Swift package installer also runs
+`spctl --assess`. The SPM `zip` option packages a signed executable without submitting it to Apple.
+
 ## Environment variables
 
 - `FASTLANE_API_TOKEN_JSON`: Fastlane JSON used when there is no local `fastlane.json`.
@@ -32,8 +52,6 @@ Example of `fastlane.json` file:
   "in_house": false
 }
 ```
-
-If a Sentry project is configured and `sentry-cli` is missing, Executor logs an INFO message to the terminal and `app.log` and skips Sentry. Errors from an installed CLI still propagate.
 
 ## Description
 

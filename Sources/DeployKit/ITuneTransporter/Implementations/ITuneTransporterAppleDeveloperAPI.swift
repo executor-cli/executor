@@ -18,8 +18,6 @@ struct ITuneTransporterAppleDeveloperAPI: ITuneTransporter, Sendable {
         platform: Platform,
         auth: XcodeAuth
     ) async throws {
-        print("Starting to upload app...")
-
         try await AltoolRunner.stream(
             [
                 "--upload-app",
@@ -32,8 +30,6 @@ struct ITuneTransporterAppleDeveloperAPI: ITuneTransporter, Sendable {
             secrets: secrets(of: auth),
             verbose: verbose
         )
-
-        print("Finished uploading app...")
     }
 
     func altoolValidateApp(
@@ -43,8 +39,6 @@ struct ITuneTransporterAppleDeveloperAPI: ITuneTransporter, Sendable {
         buildNumber: String,
         marketingVersion: String
     ) async throws {
-        print("Starting to validate app...")
-
         try await AltoolRunner.stream(
             [
                 "--validate-app",
@@ -59,8 +53,6 @@ struct ITuneTransporterAppleDeveloperAPI: ITuneTransporter, Sendable {
             secrets: secrets(of: auth),
             verbose: verbose
         )
-
-        print("Finished validating app...")
     }
 
     func listApplications(
@@ -127,6 +119,6 @@ struct ITuneTransporterAppleDeveloperAPI: ITuneTransporter, Sendable {
     }
 
     private func secrets(of auth: XcodeAuth) -> [String] {
-        [auth.privateKey, auth.privateKeyID]
+        [auth.privateKey, auth.privateKeyID, auth.issuerID]
     }
 }

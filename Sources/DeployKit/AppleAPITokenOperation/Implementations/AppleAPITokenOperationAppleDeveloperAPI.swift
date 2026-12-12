@@ -87,11 +87,6 @@ struct AppleAPITokenOperationAppleDeveloperAPI: AppleAPITokenOperation, Sendable
             privateKeyOverride: overrides.privateKey,
             environment: environment()
         )
-        if verbose {
-            print(
-                "Resolved Apple API credentials from overrides/environment (keyID=\(credentials.privateKeyID))"
-            )
-        }
         return FastlaneAPITokenJSONModel(
             keyID: credentials.privateKeyID,
             issuerID: credentials.issuerID,

@@ -35,7 +35,6 @@ struct AppleAPITokenOperationDefault: AppleAPITokenOperation, Sendable {
     }
 
     private func loadJSONFile() throws -> FastlaneAPITokenJSONModel {
-        print("fastlaneFile: \(fastlaneFile)")
         let data: Data? = if fileManager.fileExists(atPath: fastlaneFile.pathString) {
             fileManager.contents(atPath: fastlaneFile.pathString)
         } else {
@@ -46,9 +45,6 @@ struct AppleAPITokenOperationDefault: AppleAPITokenOperation, Sendable {
             throw AppleAPITokenError.fastlaneFileNotFound
         }
 
-        if verbose {
-            print("Loaded \(fastlaneFile)")
-        }
         return try jsonDecoder.decode(FastlaneAPITokenJSONModel.self, from: data)
     }
 }

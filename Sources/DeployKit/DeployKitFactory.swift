@@ -2,6 +2,7 @@ import ArchiveKit
 import DestinationDevices
 import ExecutorCore
 import Foundation
+import LoggingKitWrapper
 import SecurityKit
 import SwiftPackage
 import XcodeBuild
@@ -30,16 +31,16 @@ public enum DeployKitFactory: Sendable {
         // Create a folder by scheme_platform to separate the build
         let folder = scheme + "_" + platform.rawValue
 
-        let _archivePath = archivePath ?? .archivePath
-        let _exportArchivePath = exportArchivePath ?? .exportArchivePath
+        let archiveRoot = archivePath ?? .archivePath
+        let exportRoot = exportArchivePath ?? .exportArchivePath
 
         return DeployServiceParameters(
             buildNumber: buildNumber,
             tag: tag,
             scheme: scheme,
             platform: platform,
-            archivePath: _archivePath.appending(component: folder),
-            exportArchivePath: _exportArchivePath.appending(component: folder),
+            archivePath: archiveRoot.appending(component: folder),
+            exportArchivePath: exportRoot.appending(component: folder),
             exportOptionsPlist: exportOptionsPlist,
             sentryProjectId: sentryProjectId,
             enableClining: enableClining
@@ -58,16 +59,16 @@ public enum DeployKitFactory: Sendable {
         let folder = "exports"
 
         // Don't use it inside spm
-        let _archivePath = AbsolutePath.archivePath
-        let _exportArchivePath = exportArchivePath ?? .exportArchivePath
+        let archiveRoot = AbsolutePath.archivePath
+        let exportRoot = exportArchivePath ?? .exportArchivePath
 
         return DeployServiceParameters(
             buildNumber: buildNumber,
             tag: tag,
             scheme: scheme,
             platform: .macOS,
-            archivePath: _archivePath.appending(component: folder),
-            exportArchivePath: _exportArchivePath.appending(component: folder),
+            archivePath: archiveRoot.appending(component: folder),
+            exportArchivePath: exportRoot.appending(component: folder),
             exportOptionsPlist: nil,
             sentryProjectId: nil,
             enableClining: enableClining
@@ -80,8 +81,9 @@ public enum DeployKitFactory: Sendable {
         archiveServices: any XcodeBuildServices,
         exportArchiveServices: any XcodeBuildServices,
         version: any AgvToolOperation,
-        sentryOperation: (any SentryOperation)?,
-        verbose: Bool
+        sentryOperation: (any SentryOperation)? = nil,
+        logger: (any LoggerWrapper)? = nil,
+        verbose: Bool = false
     ) -> any DeployService {
         DeployServiceDefault(
             deployOperation: deployOperation,
@@ -90,6 +92,7 @@ public enum DeployKitFactory: Sendable {
             exportArchiveServices: exportArchiveServices,
             version: version,
             sentryOperation: sentryOperation,
+            logger: logger,
             verbose: verbose
         )
     }
@@ -102,8 +105,9 @@ public enum DeployKitFactory: Sendable {
         archiveServices: any XcodeBuildServices,
         exportArchiveServices: any XcodeBuildServices,
         version: any AgvToolOperation,
-        sentryOperation: (any SentryOperation)?,
-        verbose: Bool
+        sentryOperation: (any SentryOperation)? = nil,
+        logger: (any LoggerWrapper)? = nil,
+        verbose: Bool = false
     ) -> any DeployService {
         DeployServiceNotarize(
             deployOperation: deployOperation,
@@ -114,6 +118,7 @@ public enum DeployKitFactory: Sendable {
             exportArchiveServices: exportArchiveServices,
             version: version,
             sentryOperation: sentryOperation,
+            logger: logger,
             verbose: verbose
         )
     }
@@ -134,7 +139,8 @@ public enum DeployKitFactory: Sendable {
         currentDirectory: AbsolutePath = .currentWorkingDirectory,
         fileManager: FileManagerProtocol = FileManager.default,
         printer: Printer = PrinterFactory.create(),
-        verbose: Bool
+        logger: (any LoggerWrapper)? = nil,
+        verbose: Bool = false
     ) -> any DeployService {
         switch type {
         case .pkg:
@@ -152,6 +158,7 @@ public enum DeployKitFactory: Sendable {
                 defaultBundleID: defaultBundleID,
                 currentDirectory: currentDirectory,
                 fileManager: fileManager,
+                logger: logger,
                 verbose: verbose
             )
         case .zip:
@@ -166,6 +173,7 @@ public enum DeployKitFactory: Sendable {
                 defaultBundleID: defaultBundleID,
                 currentDirectory: currentDirectory,
                 fileManager: fileManager,
+                logger: logger,
                 verbose: verbose
             )
         }
