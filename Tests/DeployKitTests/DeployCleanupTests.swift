@@ -8,6 +8,23 @@ import XcodeBuild
 @testable import DeployKit
 
 struct DeployCleanupTests {
+    /// Capture messages before deploy returns. The file destination queues writes asynchronously.
+    private final class RecordingDestination: LoggerDestination, @unchecked Sendable {
+        let id = UUID().uuidString
+        let minimumLevel: LogLevel = .debug
+        let rules: [any LogRule] = []
+        private let lock = NSLock()
+        private var messages: [String] = []
+
+        func log(_ entry: LogEntry) {
+            lock.withLock { messages.append(entry.message) }
+        }
+
+        var output: String {
+            lock.withLock { messages.joined(separator: "\n") }
+        }
+    }
+
     enum Failure: Error, CaseIterable {
         case version
         case archive
@@ -135,10 +152,9 @@ struct DeployCleanupTests {
         let root = AbsolutePath.temporary.appending(component: UUID().uuidString)
         try FileManager.default.createDirectory(at: root.path, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: root.path) }
-        let url = root.path.appendingPathComponent("deploy.log")
-        let logger = try LoggerWrapperFactory.makeLoggerKit(for: "deploy-test", destinations: [
-            LoggerFactory.fileLoggerDestination(fileURL: url)
-        ])
+        let destination = RecordingDestination()
+        let logger = try LoggerWrapperFactory.makeLoggerKit(for: "deploy-test", destinations: [destination])
+        defer { AppLoggerDefault.shared.removeDestination(id: destination.id) }
         let tools = Tools(failure: .none)
         let token = AppleAPITokenOperationMock(directory: root)
         token.loadFastlaneAPITokenReturnValue = FastlaneAPITokenJSONModel(
@@ -175,7 +191,7 @@ struct DeployCleanupTests {
             }
             #expect(!stapler.stapleExportFileVerboseCalled)
         }
-        let failed = try String(contentsOf: url, encoding: .utf8)
+        let failed = destination.output
         #expect(failed.contains("[notarize-xcode] Starting xcodebuild archive"))
         #expect(failed.contains("Finished xcodebuild export"))
         #expect(failed.contains("Failed notarytool submit"))
@@ -194,7 +210,7 @@ struct DeployCleanupTests {
         #expect(stapler.stapleExportFileVerboseCallsCount == 1)
         #expect(archives.archiveReceivedInvocations.last?.named == "App-1.0-(123).zip")
         #expect(tool.submitExportFileXcodeAuthForceReceivedInvocations.last?.filePath.basename == "App.zip")
-        let success = try String(contentsOf: url, encoding: .utf8)
+        let success = destination.output
         #expect(success.contains("Notarization submission returned Accepted"))
         #expect(success.contains("Finished stapling"))
         #expect(success.contains("Completed App 1.0 (123)"))
