@@ -24,5 +24,14 @@ public protocol MatchServices: Sendable {
         formats: Set<CertificateFormat>
     ) async throws -> MatchInstalledCertificates
 
+    /// Install a previously validated batch without fetching a second copy.
+    func installProfiles(files: [AbsolutePath]) throws -> MatchInstalledProfiles
+    func installCertificates(
+        files: [AbsolutePath],
+        keychain: String?,
+        keychainPassword: String,
+        p12Password: String?
+    ) async throws -> MatchInstalledCertificates
+
     func deleteProfiles() throws
 }

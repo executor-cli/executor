@@ -7,6 +7,9 @@ import Path
 ///
 /// Construction lives on ``SecurityKitFactory/makeOpenSSLService(logger:fileManager:verbose:)``.
 public protocol OpenSSLService: Sendable {
+    /// Checks the validity window and, for P12, verifies the private key against the leaf.
+    func signingCertificate(at file: AbsolutePath, password: String) async throws -> Data
+
     /// Extracts the Common Name from a DER-encoded `.cer` certificate.
     /// - Parameter file: Absolute path to the `.cer` file to inspect.
     func extractCommonName(fromCer file: AbsolutePath) async throws -> String

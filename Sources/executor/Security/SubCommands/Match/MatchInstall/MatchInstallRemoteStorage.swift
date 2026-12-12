@@ -72,7 +72,8 @@ struct MatchInstallRemoteStorage: AsyncParsableCommand {
             logger: logger,
             openSSLService: openSSLService,
             matchService: matchService,
-            keychainService: keychainService
+            keychainService: keychainService,
+            verbose: verbose
         )
 
         try await orchestrator.runInstall(

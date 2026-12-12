@@ -376,6 +376,20 @@ final class KeychainServicesMock: KeychainServices, @unchecked Sendable {
         return try listCertificatesClosure.map { try $0(keychain) } ?? listCertificatesReturnValue
     }
 
+    var signingIdentities: IdentityListing = .empty
+
+    func listSigningIdentities(in keychain: AbsolutePath) throws -> IdentityListing {
+        signingIdentities
+    }
+
+    // MARK: - certificatesBySHA1
+
+    var certificatesBySHA1ReturnValue: [String: Data] = [:]
+
+    func certificatesBySHA1(in keychain: AbsolutePath) throws -> [String: Data] {
+        certificatesBySHA1ReturnValue
+    }
+
     // MARK: - setDefaultKeychain
 
     var setDefaultKeychainCallsCount = 0

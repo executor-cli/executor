@@ -42,8 +42,12 @@ final class RemoteFilesStorageMock: RemoteFilesStorage, @unchecked Sendable {
         fatalError("Sync get(key:into:) not used by tests")
     }
 
-    func get(key _: String) async throws -> Data {
-        fatalError("not used")
+    var getAsyncKeys: [String] = []
+    var getAsyncResult: (String) throws -> Data = { Data($0.utf8) }
+
+    func get(key: String) async throws -> Data {
+        getAsyncKeys.append(key)
+        return try getAsyncResult(key)
     }
 
     func get(key _: String) throws -> Data {
