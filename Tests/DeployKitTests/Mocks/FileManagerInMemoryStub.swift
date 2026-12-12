@@ -2,6 +2,7 @@ import ExecutorCore
 import Foundation
 
 final class FileManagerInMemoryStub: FileManagerProtocol, @unchecked Sendable {
+    var failCreation = false
     var files: [String: Data] = [:]
     var createdFiles: [(path: String, contents: Data?)] = []
 
@@ -19,6 +20,9 @@ final class FileManagerInMemoryStub: FileManagerProtocol, @unchecked Sendable {
         contents data: Data?,
         attributes attr: [FileAttributeKey: Any]?
     ) -> Bool {
+        if failCreation {
+            return false
+        }
         createdFiles.append((path: path, contents: data))
         files[path] = data ?? Data()
         return true

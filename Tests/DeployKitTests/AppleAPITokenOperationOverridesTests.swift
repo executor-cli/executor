@@ -41,7 +41,7 @@ struct AppleAPITokenOperationOverridesTests {
         #expect(token.keyID == "JSON_KEY")
         #expect(token.issuerID == "JSON_ISSUER")
         #expect(token.key == "JSON_PEM")
-        let writtenP8 = Self.workingDirectory.appending(component: "AuthKey_JSON_KEY.p8").pathString
+        let writtenP8 = operation.directory.appending(component: "AuthKey_JSON_KEY.p8").pathString
         #expect(fileManager.createdFiles.first?.path == writtenP8)
     }
 

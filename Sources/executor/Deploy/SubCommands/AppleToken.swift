@@ -24,16 +24,14 @@ enum AppleToken {
             commandName: "resolve",
             abstract: "Resolve App Store Connect API credentials and print the result.",
             discussion: """
-            Writes `AuthKey_<keyID>.p8` to the chosen directory using the same logic as a real \
-            deploy. By default the file is removed before the command exits; pass `--keep-files` \
-            to inspect it manually.
+            Creates a temporary upload key using the same logic as deploy. Use --keep-files \
+            to copy it to the chosen directory for inspection. Existing files are preserved.
             """
         )
 
         @Option(
             help: """
-            Directory in which `AuthKey_<keyID>.p8` (and any matching `fastlane.json`) is read or \
-            written. Defaults to the current working directory.
+            Directory containing fastlane.json and the destination for --keep-files.
             """,
             completion: .directory,
             transform: { try AbsolutePath(validating: $0, relativeTo: .currentWorkingDirectory) }
@@ -42,8 +40,7 @@ enum AppleToken {
 
         @Flag(
             help: """
-            Skip the unload step so `AuthKey_<keyID>.p8` (and any matching `fastlane.json`) are \
-            preserved for inspection.
+            Keep a copy of the generated P8 for inspection. Refuses to overwrite existing files.
             """
         )
         var keepFiles: Bool = false
@@ -70,15 +67,24 @@ enum AppleToken {
             }
 
             let token = try operation.loadFastlaneAPIToken()
-            let keyP8 = directory.appending(component: "AuthKey_\(token.keyID).p8")
+            let generated = operation.directory.appending(component: "AuthKey_\(token.keyID).p8")
+            let keyP8 = keepFiles ? directory.appending(component: generated.basename) : generated
+            if keepFiles {
+                do {
+                    guard !FileManager.default.fileExists(atPath: keyP8.pathString) else {
+                        throw ValidationError("Refusing to overwrite an existing P8 file.")
+                    }
+
+                    try FileManager.default.copyItem(at: generated.path, to: keyP8.path)
+                } catch {
+                    try operation.unloadFastlaneAPIToken()
+                    throw error
+                }
+            }
+            try operation.unloadFastlaneAPIToken()
             print("keyID=\(token.keyID)")
             print("issuerID=\(token.issuerID)")
             print("p8=\(keyP8.pathString)")
-
-            if !keepFiles {
-                try operation.unloadFastlaneAPIToken()
-                try operation.deleteFastlaneAPITokenFile()
-            }
         }
     }
 }

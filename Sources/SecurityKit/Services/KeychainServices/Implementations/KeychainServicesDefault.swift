@@ -9,6 +9,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
     private let securityCommand: any SecurityCommand
     private let identitiesUseCase: any SecurityIdentitiesUseCase
     private let keychainsDirectory: AbsolutePath
+    private let profilesDirectory: AbsolutePath
     private let fileManager: any FileManagerProtocol
 
     init(
@@ -17,6 +18,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         securityCommand: any SecurityCommand,
         identitiesUseCase: any SecurityIdentitiesUseCase = SecurityIdentitiesUseCaseDefault(),
         keychainsDirectory: AbsolutePath,
+        profilesDirectory: AbsolutePath = .xcodeProfilesDirectory,
         fileManager: any FileManagerProtocol = FileManager.default
     ) {
         self.logger = logger
@@ -24,6 +26,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         self.securityCommand = securityCommand
         self.identitiesUseCase = identitiesUseCase
         self.keychainsDirectory = keychainsDirectory
+        self.profilesDirectory = profilesDirectory
         self.fileManager = fileManager
     }
 
@@ -111,6 +114,34 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
             throw SecurityError.cannotDeleteDefaultKeychain(name: name)
         }
 
+        let session = ProfileSession(keychain: keychainPath)
+        let hasSession = session.exists
+        var deletionFailure: (any Error)?
+        // A previous attempt may have removed the keychain but encountered a profile conflict.
+        if !hasSession || exists(name: name) {
+            do {
+                try await removeKeychainFile(keychainPath)
+            } catch {
+                deletionFailure = error
+            }
+        }
+        if hasSession {
+            do {
+                try session.restore(in: profilesDirectory)
+            } catch {
+                logger.error(
+                    for: Self.self,
+                    message: "Profile cleanup failed for \(session.marker): \(error)"
+                )
+                throw deletionFailure ?? error
+            }
+        }
+        if let deletionFailure {
+            throw deletionFailure
+        }
+    }
+
+    private func removeKeychainFile(_ keychainPath: AbsolutePath) async throws {
         logger.debug(for: Self.self, message: "Removing Keychain \(keychainPath)")
 
         let arguments = [
@@ -124,7 +155,7 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         logger
             .info(
                 for: Self.self,
-                message: "Removed Keychain: \(formatKeychain(name: name)) at: \(keychainPath)"
+                message: "Removed keychain at \(keychainPath)"
             )
     }
 
