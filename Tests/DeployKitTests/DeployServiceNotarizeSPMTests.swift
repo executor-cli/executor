@@ -19,8 +19,8 @@ final class DeployServiceNotarizeSPMTests: XCTestCase {
     private var printerMock: PrinterMock!
     private var fileManagerMock: FileManagerMock!
 
-    private let testExportArchivePath = try! AbsolutePath(validating: "/tmp/test-export")
-    private let testCurrentDirectory = try! AbsolutePath(validating: "/tmp/test-cwd")
+    private let testExportArchivePath = AbsolutePath.temporary.appending(component: "test-export")
+    private let testCurrentDirectory = AbsolutePath.temporary.appending(component: "test-cwd")
     private let defaultBundleID = "com.test.app"
     private let testScheme = "executor"
     private let testTag = "1.0.0"
@@ -75,7 +75,7 @@ final class DeployServiceNotarizeSPMTests: XCTestCase {
             tag: tag ?? testTag,
             scheme: scheme ?? testScheme,
             platform: .macOS,
-            archivePath: try! AbsolutePath(validating: "/tmp/test-archive"),
+            archivePath: AbsolutePath.temporary.appending(component: "test-archive"),
             exportArchivePath: testExportArchivePath,
             exportOptionsPlist: nil,
             sentryProjectId: nil,
@@ -147,7 +147,7 @@ final class DeployServiceNotarizeSPMTests: XCTestCase {
 
         // Cleanup should be called
         XCTAssertTrue(appleAPITokenOperationMock.unloadFastlaneAPITokenCalled)
-        XCTAssertTrue(appleAPITokenOperationMock.deleteFastlaneAPITokenFileCalled)
+        XCTAssertFalse(appleAPITokenOperationMock.deleteFastlaneAPITokenFileCalled)
     }
 
     // MARK: - Build Step
@@ -419,7 +419,7 @@ final class DeployServiceNotarizeSPMTests: XCTestCase {
 
         // Cleanup via defer should still be called
         XCTAssertTrue(appleAPITokenOperationMock.unloadFastlaneAPITokenCalled)
-        XCTAssertTrue(appleAPITokenOperationMock.deleteFastlaneAPITokenFileCalled)
+        XCTAssertFalse(appleAPITokenOperationMock.deleteFastlaneAPITokenFileCalled)
     }
 
     func test_notarize_submitReceivesCorrectXcodeAuth() async throws {

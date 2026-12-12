@@ -1,6 +1,8 @@
 import DestinationDevices
 import ExecutorCore
 import Foundation
+import LoggerKit
+import LoggingKitWrapper
 import Testing
 import XcodeBuild
 @testable import DeployKit
@@ -81,9 +83,9 @@ struct DeployCleanupTests {
         try Data().write(to: root.appending(component: "App.ipa").path)
         let token = AppleAPITokenOperationFactory.make(directory: root)
         let tools = Tools(failure: failure)
-        let service = DeployServiceDefault(
+        let service = DeployKitFactory.makeDeploy(
             deployOperation: tools, appleAPITokenOperation: token, archiveServices: tools,
-            exportArchiveServices: tools, version: tools, sentryOperation: nil, verbose: false
+            exportArchiveServices: tools, version: tools
         )
         let options = DeployServiceParameters(
             buildNumber: "1", tag: "1.0", scheme: "App", platform: .iOS,
@@ -126,5 +128,87 @@ struct DeployCleanupTests {
             fileManager: manager, environment: { ["FASTLANE_API_TOKEN_JSON": json] }
         )
         #expect(throws: AppleAPITokenError.keyCreationFailed) { try token.loadFastlaneAPIToken() }
+    }
+
+    @Test
+    func deploymentLogIncludesFailureAndCleanupWithoutCredentials() async throws {
+        let root = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root.path, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root.path) }
+        let url = root.path.appendingPathComponent("deploy.log")
+        let logger = try LoggerWrapperFactory.makeLoggerKit(for: "deploy-test", destinations: [
+            LoggerFactory.fileLoggerDestination(fileURL: url)
+        ])
+        let tools = Tools(failure: .none)
+        let token = AppleAPITokenOperationMock(directory: root)
+        token.loadFastlaneAPITokenReturnValue = FastlaneAPITokenJSONModel(
+            keyID: "PRIVATEID", issuerID: "issuer", key: "private-fixture-key", duration: 1_200,
+            inHouse: false
+        )
+        let tool = NotaryToolOperationMock()
+        let stapler = StaplerOperationMock()
+        let archives = ArchiveServiceMock()
+        let service = DeployKitFactory.makeNotarize(
+            deployOperation: tool, staplerOperation: stapler, zipArchiveService: archives,
+            appleAPITokenOperation: token, archiveServices: tools, exportArchiveServices: tools,
+            version: tools, logger: logger
+        )
+        let options = DeployServiceParameters(
+            buildNumber: "123", tag: "1.0", scheme: "App", platform: .macOS,
+            archivePath: root, exportArchivePath: root, exportOptionsPlist: nil,
+            sentryProjectId: nil, enableClining: false
+        )
+        let app = root.appending(component: "App.app")
+        try FileManager.default.createDirectory(at: app.path, withIntermediateDirectories: false)
+        for status in ["Invalid", "In Progress", "Rejected"] {
+            let message = "submission failed private-fixture-key"
+            tool.submitExportFileXcodeAuthForceReturnValue = .init(
+                id: "submission",
+                status: status,
+                message: message
+            )
+            token.unloadFastlaneAPITokenThrowableError = Failure.upload
+            await #expect(throws: DeployServiceError.invalidNotarization(
+                id: "submission", message: message, status: status
+            )) {
+                try await service.deploy(options: options)
+            }
+            #expect(!stapler.stapleExportFileVerboseCalled)
+        }
+        let failed = try String(contentsOf: url, encoding: .utf8)
+        #expect(failed.contains("[notarize-xcode] Starting xcodebuild archive"))
+        #expect(failed.contains("Finished xcodebuild export"))
+        #expect(failed.contains("Failed notarytool submit"))
+        #expect(failed.contains("submission failed ***"))
+        #expect(failed.contains("Failed temporary Apple credential cleanup"))
+        #expect(!failed.contains("private-fixture-key"))
+        #expect(!failed.contains("Completed App"))
+
+        token.unloadFastlaneAPITokenThrowableError = nil
+        tool.submitExportFileXcodeAuthForceReturnValue = .init(
+            id: "submission",
+            status: "Accepted",
+            message: "OK"
+        )
+        try await service.deploy(options: options)
+        #expect(stapler.stapleExportFileVerboseCallsCount == 1)
+        #expect(archives.archiveReceivedInvocations.last?.named == "App-1.0-(123).zip")
+        #expect(tool.submitExportFileXcodeAuthForceReceivedInvocations.last?.filePath.basename == "App.zip")
+        let success = try String(contentsOf: url, encoding: .utf8)
+        #expect(success.contains("Notarization submission returned Accepted"))
+        #expect(success.contains("Finished stapling"))
+        #expect(success.contains("Completed App 1.0 (123)"))
+    }
+
+    @Test
+    func sentryIsDisabledWithoutAProject() throws {
+        for project in [nil, "", "  "] as [String?] {
+            let operation = try SentryOperationFactory.make(
+                projectID: project,
+                authToken: nil,
+                organizationID: nil
+            )
+            #expect(operation == nil)
+        }
     }
 }

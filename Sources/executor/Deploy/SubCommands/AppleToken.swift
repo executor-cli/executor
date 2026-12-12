@@ -2,6 +2,7 @@ import ArgumentParser
 import DeployKit
 import ExecutorCore
 import Foundation
+import LoggingKitWrapper
 import Path
 
 enum AppleToken {
@@ -19,7 +20,7 @@ enum AppleToken {
         )
     }
 
-    struct Resolve: AsyncParsableCommand {
+    struct Resolve: LoggedDeployCommand {
         static let configuration = CommandConfiguration(
             commandName: "resolve",
             abstract: "Resolve App Store Connect API credentials and print the result.",
@@ -51,7 +52,7 @@ enum AppleToken {
         @OptionGroup(title: "Apple API credentials")
         var appleAPI: AppleAPICredentialsOptions
 
-        func run() async throws {
+        func run(logger: (any LoggerWrapper)?) async throws {
             let operation: any AppleAPITokenOperation = switch appleAPI.credentialsSource {
             case .fastlane:
                 AppleAPITokenOperationFactory.make(

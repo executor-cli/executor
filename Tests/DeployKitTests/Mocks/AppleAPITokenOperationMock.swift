@@ -7,7 +7,7 @@ final class AppleAPITokenOperationMock: AppleAPITokenOperation, @unchecked Senda
 
     var directory: AbsolutePath
 
-    init(directory: AbsolutePath = try! AbsolutePath(validating: "/tmp/test-api-token")) {
+    init(directory: AbsolutePath = AbsolutePath.temporary.appending(component: "test-api-token")) {
         self.directory = directory
     }
 

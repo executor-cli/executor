@@ -17,8 +17,8 @@ final class DeployServiceNotarizeSPMZipTests: XCTestCase {
     private var printerMock: PrinterMock!
     private var fileManagerMock: FileManagerMock!
 
-    private let testExportArchivePath = try! AbsolutePath(validating: "/tmp/test-export")
-    private let testCurrentDirectory = try! AbsolutePath(validating: "/tmp/test-cwd")
+    private let testExportArchivePath = AbsolutePath.temporary.appending(component: "test-export")
+    private let testCurrentDirectory = AbsolutePath.temporary.appending(component: "test-cwd")
     private let defaultBundleID = "com.test.app"
     private let testScheme = "executor"
     private let testTag = "1.0.0"
@@ -67,7 +67,7 @@ final class DeployServiceNotarizeSPMZipTests: XCTestCase {
             tag: tag ?? testTag,
             scheme: scheme ?? testScheme,
             platform: .macOS,
-            archivePath: try! AbsolutePath(validating: "/tmp/test-archive"),
+            archivePath: AbsolutePath.temporary.appending(component: "test-archive"),
             exportArchivePath: testExportArchivePath,
             exportOptionsPlist: nil,
             sentryProjectId: nil,
@@ -494,7 +494,7 @@ final class DeployServiceNotarizeSPMZipTests: XCTestCase {
         try await sut.deploy(options: options)
 
         // THEN
-        XCTAssertTrue(printerMock.printReceivedInvocations.contains("Starting to notarize the app..."))
+        XCTAssertTrue(printerMock.printReceivedInvocations.contains("Building signed executable..."))
         XCTAssertTrue(
             printerMock.printReceivedInvocations.contains(
                 "app: \(testScheme) for tag: \(testTag)"

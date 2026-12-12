@@ -29,13 +29,14 @@ struct StaplerOperationDefault: StaplerOperation {
             verbose: verbose
         )
 
-        let staple = try await CommandRunner.output(
+        _ = try await CommandRunner.output(
             of: .init(stapler, arguments: ["staple", filePath.pathString]),
             verbose: verbose
         )
 
-        if verbose {
-            print(staple)
-        }
+        _ = try await CommandRunner.output(
+            of: .init(stapler, arguments: ["validate", filePath.pathString]),
+            verbose: verbose
+        )
     }
 }

@@ -4,6 +4,7 @@ import DeployKit
 import DestinationDevices
 import ExecutorCore
 import Foundation
+import LoggingKitWrapper
 import SecurityKit
 import SwiftPackage
 import XcodeBuild
@@ -34,11 +35,11 @@ enum Deploy {
 
         @Option(
             help: """
-            The devices type, default is iOS.
+            Target platform. Defaults to iOS for deployment and macOS for notarization.
             You can chose between iOS, iPadOS, watchOS, tvOS, macOS. This option accept device array.
             """
         )
-        var platform: Platform = .iOS
+        var platform: Platform?
 
         @Option(
             help: """
@@ -128,7 +129,7 @@ enum Deploy {
         var archs: [SwiftBuildArch] = [.arm, .x86]
     }
 
-    struct Run: AsyncParsableCommand {
+    struct Run: LoggedDeployCommand {
         @Argument(
             help: "The build number to deploy. This value is used to display the version on the Apple Connect"
         )
@@ -151,13 +152,21 @@ enum Deploy {
         @OptionGroup(title: "Apple API credentials")
         var appleAPI: AppleAPICredentialsOptions
 
-        func run() async throws {
-            try await signing.withSigningKeychain(command: "deploy", verbose: options.verbose) { path in
-                try await deploy(signingKeychainPath: path)
+        var verbose: Bool {
+            options.verbose
+        }
+
+        func run(logger: (any LoggerWrapper)?) async throws {
+            try await signing.withSigningKeychain(
+                command: "deploy",
+                logger: logger,
+                verbose: options.verbose
+            ) { path in
+                try await deploy(signingKeychainPath: path, logger: logger)
             }
         }
 
-        private func deploy(signingKeychainPath: AbsolutePath?) async throws {
+        private func deploy(signingKeychainPath: AbsolutePath?, logger: (any LoggerWrapper)?) async throws {
             let appleAPITokenOperation: any AppleAPITokenOperation = switch appleAPI.credentialsSource {
             case .fastlane:
                 AppleAPITokenOperationFactory.make(
@@ -191,7 +200,11 @@ enum Deploy {
                 version: AgvToolOperationFactory.makeOperation(
                     verbose: options.verbose
                 ),
-                sentryOperation: options.sentryOptions.makeOperation(verbose: options.verbose),
+                sentryOperation: options.sentryOptions.makeOperation(
+                    logger: logger,
+                    verbose: options.verbose
+                ),
+                logger: logger,
                 verbose: options.verbose
             )
 
@@ -199,7 +212,7 @@ enum Deploy {
                 buildNumber: buildNumber,
                 tag: tag,
                 scheme: options.scheme,
-                platform: options.platform,
+                platform: options.platform ?? .iOS,
                 archivePath: options.archivePath,
                 exportArchivePath: options.exportArchivePath,
                 exportOptionsPlist: options.exportOptionsPlist,
@@ -207,7 +220,7 @@ enum Deploy {
                 enableClining: options.enableClining
             )
 
-            try await factory.deploy(options: parameters)
+            try await executeDeployment(factory, options: parameters, logger: logger)
         }
     }
 
@@ -223,7 +236,7 @@ enum Deploy {
             defaultSubcommand: Xcode.self
         )
 
-        private struct Xcode: AsyncParsableCommand {
+        private struct Xcode: LoggedDeployCommand {
             static let configuration = CommandConfiguration(
                 commandName: "xcode",
                 abstract: "Notarize using xcode",
@@ -249,7 +262,15 @@ enum Deploy {
             @OptionGroup(title: "Apple API credentials")
             var appleAPI: AppleAPICredentialsOptions
 
-            func run() async throws {
+            var verbose: Bool {
+                options.verbose
+            }
+
+            func run(logger: (any LoggerWrapper)?) async throws {
+                guard options.platform == nil || options.platform == .macOS else {
+                    throw ValidationError("Xcode notarization requires --platform macOS.")
+                }
+
                 let appleAPITokenOperation: any AppleAPITokenOperation = switch appleAPI.credentialsSource {
                 case .fastlane:
                     AppleAPITokenOperationFactory.make(
@@ -274,7 +295,11 @@ enum Deploy {
                     version: AgvToolOperationFactory.makeOperation(
                         verbose: options.verbose
                     ),
-                    sentryOperation: options.sentryOptions.makeOperation(verbose: options.verbose),
+                    sentryOperation: options.sentryOptions.makeOperation(
+                        logger: logger,
+                        verbose: options.verbose
+                    ),
+                    logger: logger,
                     verbose: options.verbose
                 )
 
@@ -282,18 +307,18 @@ enum Deploy {
                     buildNumber: buildNumber,
                     tag: tag,
                     scheme: options.scheme,
-                    platform: options.platform,
+                    platform: .macOS,
                     archivePath: options.archivePath,
                     exportArchivePath: options.exportArchivePath,
                     exportOptionsPlist: options.exportOptionsPlist,
                     sentryProjectId: options.sentryOptions.sentryProjectID
                 )
 
-                try await factory.deploy(options: parameters)
+                try await executeDeployment(factory, options: parameters, logger: logger)
             }
         }
 
-        private struct SPM: AsyncParsableCommand {
+        private struct SPM: LoggedDeployCommand {
             static let configuration = CommandConfiguration(
                 commandName: "spm",
                 abstract: "Notarize using xcode",
@@ -335,7 +360,11 @@ enum Deploy {
             @OptionGroup(title: "Apple API credentials")
             var appleAPI: AppleAPICredentialsOptions
 
-            func run() async throws {
+            var verbose: Bool {
+                options.verbose
+            }
+
+            func run(logger: (any LoggerWrapper)?) async throws {
                 let appleAPITokenOperation: any AppleAPITokenOperation = switch appleAPI.credentialsSource {
                 case .fastlane:
                     AppleAPITokenOperationFactory.make(
@@ -363,6 +392,7 @@ enum Deploy {
                     archiveService: ArchiveServiceFactory.makeArchivesZipCLI(verbose: options.verbose),
                     staplerOperation: StaplerOperationFactory.make(),
                     defaultBundleID: bundleID,
+                    logger: logger,
                     verbose: options.verbose
                 )
 
@@ -375,7 +405,7 @@ enum Deploy {
                     bundleID: bundleID
                 )
 
-                try await factory.deploy(options: parameters)
+                try await executeDeployment(factory, options: parameters, logger: logger)
             }
         }
     }

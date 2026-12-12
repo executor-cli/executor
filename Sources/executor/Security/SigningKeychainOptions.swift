@@ -19,6 +19,7 @@ struct SigningKeychainOptions: ParsableArguments {
 
     func withSigningKeychain(
         command: String,
+        logger: (any LoggerWrapper)? = nil,
         verbose: Bool,
         operation: (AbsolutePath?) async throws -> Void
     ) async throws {
@@ -31,7 +32,7 @@ struct SigningKeychainOptions: ParsableArguments {
             throw ValidationError("Provide --keychain-password or KEYCHAIN_PASSWORD with --keychain.")
         }
 
-        let logger = try LoggerWrapperFactory.makeLoggerKitForCLI(for: command, verbose: verbose)
+        let logger = try logger ?? LoggerWrapperFactory.makeLoggerKitForCLI(for: command, verbose: verbose)
         let service = SecurityKitFactory.makeKeychainServices(logger: logger, verbose: verbose)
         try await service.withSigningKeychain(name: signingKeychain, password: password) { path in
             try await operation(path)

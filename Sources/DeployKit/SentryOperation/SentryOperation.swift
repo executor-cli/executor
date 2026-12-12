@@ -54,7 +54,8 @@ public enum SentryOperationFactory: Sendable {
         organizationID: String? = SentryOperationEnvironmentVariables.sentryOrganization,
         verbose: Bool = false
     ) throws -> (any SentryOperation)? {
-        guard projectID != nil else { return nil }
+        guard let projectID,
+              !projectID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         guard let authToken else {
             throw SentryOperationError.notFoundAuthToken
         }
@@ -121,11 +122,7 @@ struct SentryOperationDefault: SentryOperation, Sendable {
             options: ["--project", projectID]
         )
 
-        let result = try await sentryCLI(arguments)
-
-        if verbose {
-            print(result)
-        }
+        try await sentryCLI(arguments)
 
         print("Finished new sentry release for \(projectID) with version \(version)...")
     }
@@ -163,11 +160,7 @@ struct SentryOperationDefault: SentryOperation, Sendable {
             options: options
         )
 
-        let result = try await sentryCLI(arguments)
-
-        if verbose {
-            print(result)
-        }
+        try await sentryCLI(arguments)
 
         print("Finished uploading dSYM's... for \(projectID)...")
     }
@@ -194,11 +187,7 @@ struct SentryOperationDefault: SentryOperation, Sendable {
             options: options
         )
 
-        let result = try await sentryCLI(arguments)
-
-        if verbose {
-            print(result)
-        }
+        try await sentryCLI(arguments)
     }
 
     func finalizeReleaseOnSentry(
@@ -217,19 +206,12 @@ struct SentryOperationDefault: SentryOperation, Sendable {
             options: options
         )
 
-        let result = try await sentryCLI(arguments)
-
-        if verbose {
-            print(result)
-        }
+        try await sentryCLI(arguments)
     }
 
-    private func sentryCLI(_ arguments: [String]) async throws -> String {
+    private func sentryCLI(_ arguments: [String]) async throws {
         let command = CommandRunner.Command("sentry-cli", arguments: arguments)
-        if verbose {
-            print(command.commandLine.replacingOccurrences(of: authToken, with: "***"))
-        }
-        return try await CommandRunner.output(of: command)
+        _ = try await CommandRunner.run(command)
     }
 
     private func version(

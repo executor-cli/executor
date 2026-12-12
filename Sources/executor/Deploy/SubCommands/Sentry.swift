@@ -32,18 +32,20 @@ enum Sentry {
         )
         var sentryAuthToken: String?
 
-        func makeOperation(verbose: Bool) async throws -> (any SentryOperation)? {
-            guard let sentryProjectID else { return nil }
+        func makeOperation(
+            logger: (any LoggerWrapper)?,
+            verbose: Bool
+        ) async throws -> (any SentryOperation)? {
+            guard let sentryProjectID,
+                  !sentryProjectID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { return nil }
 
             // Use the same executable lookup as the release and symbol upload commands.
             do {
                 _ = try await CommandRunner.run(.init("sentry-cli", arguments: ["--version"]))
             } catch CommandError.executableNotFound {
                 let message = "[sentry] sentry-cli not found. Skipping Sentry operations."
-                if let logger = try? LoggerWrapperFactory.makeLoggerKitForCLI(
-                    for: "sentry",
-                    verbose: verbose
-                ) {
+                if let logger {
                     logger.info(for: Self.self, message: "\(message)")
                 } else {
                     print(message)
@@ -77,7 +79,7 @@ enum Sentry {
         )
     }
 
-    private struct NewVersion: AsyncParsableCommand {
+    private struct NewVersion: LoggedDeployCommand {
         static let configuration = CommandConfiguration(
             commandName: "new",
             abstract: "Create a new build version on sentry."
@@ -113,12 +115,12 @@ enum Sentry {
         )
         var verbose: Bool = false
 
-        func run() async throws {
+        func run(logger: (any LoggerWrapper)?) async throws {
             guard let sentryProjectID = options.sentryProjectID else {
                 throw SentryOperationError.notFoundProjectID
             }
 
-            let factory = try await options.makeOperation(verbose: verbose)
+            let factory = try await options.makeOperation(logger: logger, verbose: verbose)
             try await factory?.newReleaseOnSentry(
                 projectID: sentryProjectID,
                 buildNumber: buildNumber,
@@ -128,7 +130,7 @@ enum Sentry {
         }
     }
 
-    private struct Finalise: AsyncParsableCommand {
+    private struct Finalise: LoggedDeployCommand {
         static let configuration = CommandConfiguration(
             commandName: "finalise",
             abstract: "Finalize a build version on sentry."
@@ -157,12 +159,12 @@ enum Sentry {
         )
         var verbose: Bool = false
 
-        func run() async throws {
+        func run(logger: (any LoggerWrapper)?) async throws {
             guard let sentryProjectID = options.sentryProjectID else {
                 throw SentryOperationError.notFoundProjectID
             }
 
-            let factory = try await options.makeOperation(verbose: verbose)
+            let factory = try await options.makeOperation(logger: logger, verbose: verbose)
             try await factory?.finalizeReleaseOnSentry(
                 projectID: sentryProjectID,
                 buildNumber: buildNumber,
@@ -171,7 +173,7 @@ enum Sentry {
         }
     }
 
-    private struct UploadDSYMs: AsyncParsableCommand {
+    private struct UploadDSYMs: LoggedDeployCommand {
         static let configuration = CommandConfiguration(
             commandName: "upload-dsyms",
             abstract: "Upload dSYMs to Sentry."
@@ -201,12 +203,12 @@ enum Sentry {
         )
         var verbose: Bool = false
 
-        func run() async throws {
+        func run(logger: (any LoggerWrapper)?) async throws {
             guard let sentryProjectID = options.sentryProjectID else {
                 throw SentryOperationError.notFoundProjectID
             }
 
-            let factory = try await options.makeOperation(verbose: verbose)
+            let factory = try await options.makeOperation(logger: logger, verbose: verbose)
             try await factory?.uploadDSYMsOnSentry(
                 projectID: sentryProjectID,
                 archivePath: archivePath,

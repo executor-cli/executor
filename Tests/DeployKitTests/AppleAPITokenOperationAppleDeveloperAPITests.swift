@@ -12,7 +12,7 @@ struct AppleAPITokenOperationAppleDeveloperAPITests {
     """
 
     private static let workingDirectory: AbsolutePath = // swiftlint:disable:next force_try
-        try! AbsolutePath(validating: "/tmp/apple-api-token-test")
+        .temporary.appending(component: "apple-api-token-test")
 
     @Test
     func appleDeveloperAPI_whenOverridesAllSet_resolvesAndWritesP8() throws {

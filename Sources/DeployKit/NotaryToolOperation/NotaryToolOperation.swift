@@ -58,29 +58,13 @@ struct NotaryToolOperationDefault: NotaryToolOperation {
         xcodeAuth: XcodeAuth,
         force: Bool
     ) async throws -> NotarizeModel.Wait {
-        print("Starting uploading app for notarization...")
-
-        var arguments = [
-            "submit", filePath.pathString,
-            "--key",
-            xcodeAuth.authKeyP8File
-                .pathString, // App Store Connect API key. File system path to the private key.
-            "--key-id", xcodeAuth.privateKeyID,
-            "--issuer", xcodeAuth.issuerID,
-            "--progress", // Display progress indicators. Only compatible with normal output format (default).
-            "--wait", // Wait until processing is complete.
-            "--output-format", "json"
-        ]
+        var arguments = ["submit", filePath.pathString, "--wait"] + authenticationArguments(xcodeAuth)
 
         if force {
             arguments.append("--force")
         }
 
-        let wait = try await notarytool(arguments, decoding: NotarizeModel.Wait.self)
-
-        print("Finished uploading app for notarization...")
-
-        return wait
+        return try await notarytool(arguments, decoding: NotarizeModel.Wait.self)
     }
 
     func wait(
@@ -111,7 +95,7 @@ struct NotaryToolOperationDefault: NotaryToolOperation {
         force: Bool
     ) async throws -> NotarizeModel.Info {
         try await notarytool(
-            ["wait", id] + authenticationArguments(xcodeAuth),
+            ["info", id] + authenticationArguments(xcodeAuth),
             decoding: NotarizeModel.Info.self
         )
     }
@@ -154,9 +138,6 @@ struct NotaryToolOperationDefault: NotaryToolOperation {
             notarytool,
             arguments: verbose ? arguments + ["--verbose"] : arguments
         )
-        if verbose {
-            print(command.commandLine)
-        }
 
         let result = try await CommandRunner.run(command)
         return try CommandOutputHandlerCodable(type: type).handleOutput(result.stdout)
@@ -205,5 +186,22 @@ public enum NotarizeModel {
         public let message: String
         public let location: String
         public let id: String
+    }
+}
+
+extension NotaryToolOperation {
+    func submitAndCheckAcceptance(
+        _ file: AbsolutePath, auth: XcodeAuth, log: DeploymentLog?
+    ) async throws {
+        log?.start("notarytool submit --wait for \(file)")
+        let result = try await submit(exportFile: file, xcodeAuth: auth, force: false)
+        log?.info("Notarization \(result.id) returned \(result.status)")
+        guard result.status == "Accepted" else {
+            throw DeployServiceError.invalidNotarization(
+                id: result.id, message: result.message, status: result.status
+            )
+        }
+
+        log?.finish()
     }
 }
