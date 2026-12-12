@@ -55,7 +55,7 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
         let name = try BuildKeychain.name(keychainArgs.keychain)
         let resolvedKeychainPw = try resolveKeychainPassword(keychainArgs: keychainArgs)
         let resolvedP12Password = try resolveP12Password(keychainArgs: keychainArgs)
-        var ownedSearchList: [AbsolutePath]?
+        var createdKeychain = false
         var installationID: UUID?
 
         do {
@@ -67,10 +67,10 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
             let batch = try ProfileInstallation(profiles)
             try validateProfiles(profiles, certificates: expected, appName: appName, shared: shared)
 
-            let original = try await prepareDedicatedKeychain(name)
+            try await prepareDedicatedKeychain(name)
             let target = try await createDedicatedKeychain(name, password: resolvedKeychainPw)
-            ownedSearchList = original
-            try await configureKeychain(name, original: original)
+            createdKeychain = true
+            try await configureKeychain(name, target: target)
             let certsReport = try await importCertificates(
                 assets.certificates,
                 keychain: name,
@@ -83,7 +83,7 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
             )
             let profilesReport = try installProfiles(batch)
             installationID = profilesReport.installationID
-            try await registerKeychain(target, original: original)
+            try await registerKeychain(target)
             if let installationID {
                 logger.debug(for: Self.self, message: "[match-install] recording profile recovery journal")
                 try ProfileSession(keychain: target).record(installationID)
@@ -95,8 +95,8 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
                 for: Self.self,
                 message: "[match-install] installation failed: \(error.localizedDescription)"
             )
-            if let original = ownedSearchList {
-                await rollback(name, original: original, installationID: installationID)
+            if createdKeychain {
+                await rollback(name, installationID: installationID)
             }
             throw error
         }
@@ -244,26 +244,16 @@ extension MatchOrchestratorDefault {
         logger.debug(for: Self.self, message: "[match-install] finished auditing signing assets")
     }
 
-    private func prepareDedicatedKeychain(_ name: String) async throws -> [AbsolutePath] {
+    private func prepareDedicatedKeychain(_ name: String) async throws {
         logger.debug(for: Self.self, message: "[match-install] checking dedicated keychain destination")
         let path = keychainService.keychainPath(name: name)
-        try BuildKeychain.validateDestination(path)
-        let current = try await keychainService.defaultKeychain(
-            keychainDomain: .user, specifiedKeychains: nil, folder: nil
-        )
-        guard !BuildKeychain.samePath(path, current) else {
-            throw SecurityError.cannotDeleteDefaultKeychain(name: name)
-        }
-
-        let paths = try await keychainService.userSearchList()
-        logger.debug(for: Self.self, message: "[match-install] captured original user search list")
-        let remaining = paths.filter { !BuildKeychain.samePath(path, $0) }
+        try await keychainService.validateDisposableKeychain(path, name: name)
+        logger.debug(for: Self.self, message: "[match-install] verified dedicated keychain destination")
         if keychainService.exists(name: name) || ProfileSession(keychain: path).exists {
             logger.debug(for: Self.self, message: "[match-install] removing previous build keychain \(path)")
             try await keychainService.deleteKeychain(name: name)
             logger.debug(for: Self.self, message: "[match-install] removed previous build keychain")
         }
-        return remaining
     }
 
     private func createDedicatedKeychain(_ name: String, password: String) async throws -> AbsolutePath {
@@ -273,23 +263,21 @@ extension MatchOrchestratorDefault {
         return target
     }
 
-    private func configureKeychain(_ name: String, original: [AbsolutePath]) async throws {
+    private func configureKeychain(_ name: String, target: AbsolutePath) async throws {
         logger.debug(for: Self.self, message: "[match-install] configuring dedicated keychain")
         // Creation may register the new keychain. Defer registration until profiles are installed.
-        if try await keychainService.userSearchList() != original {
-            try await keychainService.setSearchList(original, domain: .user)
-        }
+        try await keychainService.removeFromSearchList(target)
         try await keychainService.staysUnlockKeychain(name: name, timeout: 3_600)
         logger.debug(for: Self.self, message: "[match-install] configured dedicated keychain")
     }
 
-    private func registerKeychain(_ target: AbsolutePath, original: [AbsolutePath]) async throws {
+    private func registerKeychain(_ target: AbsolutePath) async throws {
         logger.debug(for: Self.self, message: "[match-install] registering dedicated keychain")
-        try await keychainService.registerBuildKeychain(target, original: original)
+        try await keychainService.registerBuildKeychain(target)
         logger.debug(for: Self.self, message: "[match-install] verified user search list")
     }
 
-    private func rollback(_ name: String, original: [AbsolutePath], installationID: UUID?) async {
+    private func rollback(_ name: String, installationID: UUID?) async {
         logger.debug(for: Self.self, message: "[match-install] rolling back signing assets")
         if let installationID {
             do {
@@ -302,11 +290,6 @@ extension MatchOrchestratorDefault {
             try await keychainService.deleteKeychain(name: name)
         } catch {
             logger.error(for: Self.self, message: "[match-install] keychain rollback failed: \(error)")
-        }
-        do {
-            try await keychainService.setSearchList(original, domain: .user)
-        } catch {
-            logger.error(for: Self.self, message: "[match-install] search list rollback failed: \(error)")
         }
         logger.debug(for: Self.self, message: "[match-install] finished rollback attempts")
     }

@@ -2584,8 +2584,8 @@ This command will interact with sentry-cli
 executor deploy sentry [--help]
 ```
 
-This command will run the sentry-cli commands, you must install the sentry-cli using Homebrew
-`brew install sentry-cli` otherwise it will throw an error.
+Install sentry-cli with `brew install sentry-cli`. If it is missing, Executor logs
+an informational message and skips Sentry operations.
 
 **--help:**
 
