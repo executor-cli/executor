@@ -24,6 +24,13 @@ targets:
     settings:
       base:
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: fr.intech-consulting.calculator
+        DEVELOPMENT_TEAM: FBZ344S5M3
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY[sdk=iphoneos*]: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]: AppStore fr.intech-consulting.calculator
   CalculatorKit:
     type: framework
     supportedDestinations: [iOS, macOS]

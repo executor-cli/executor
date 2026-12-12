@@ -1,0 +1,170 @@
+[tools]
+'xcodegen' = '2.49.1'
+
+[env]
+_.file = ".env"
+
+[vars]
+executor = "../../../.build/release/executor"
+
+[tasks.generate]
+description = "Regenerate Calculator.xcodeproj from project.yml"
+run = "xcodegen generate"
+
+[tasks.build]
+description = "Build the CalculatorApp scheme for iOS with executor (needs `mise run build` at the repo root)"
+depends = ["generate"]
+run = '{{vars.executor}} xcodebuild build --scheme CalculatorApp --platform iOS --derived-data .DerivedData --enable-code-coverage --no-enable-automatic-package-resolution --verbose'
+
+[tasks."test:ios"]
+description = "Run the CalculatorKit unit tests on an iOS simulator with executor (needs `mise run build` at the repo root)"
+depends = ["generate"]
+run = '{{vars.executor}} xcodebuild test --scheme CalculatorKit --platform iOS --derived-data .DerivedData --enable-code-coverage --no-enable-automatic-package-resolution --verbose'
+
+[tasks."test:macos"]
+description = "Run the CalculatorKit unit tests on an macOS with executor (needs `mise run build` at the repo root)"
+depends = ["generate"]
+run = '{{vars.executor}} xcodebuild test --scheme CalculatorKit --platform macOS --derived-data .DerivedData --enable-code-coverage --no-enable-automatic-package-resolution --verbose'
+
+[tasks.test]
+description = "Run the CalculatorKit unit tests on iOS and macOS"
+depends = ["test:ios", "test:macos"]
+
+[tasks."secret:encrypt"]
+description = "Encrypt profiles/ with ENCRYPTION_SECRET from .env (needs `mise run build` at the repo root)"
+run = '{{vars.executor}} security encrypt profiles/ --password "${ENCRYPTION_SECRET}" --verbose'
+
+[tasks."secret:decrypt"]
+description = "Decrypt profiles/ with ENCRYPTION_SECRET from .env (needs `mise run build` at the repo root)"
+run = '{{vars.executor}} security decrypt profiles/ --password "${ENCRYPTION_SECRET}" --verbose'
+
+[tasks."match:delete-keychain"]
+description = "Delete the signing keychain created by match"
+usage = 'arg "[keychain]" default="executor-deploy-test-integration" help="Keychain name, without .keychain-db"'
+run = '{{vars.executor}} security keychain delete "${usage_keychain}" --verbose'
+
+[tasks.match]
+description = "Install certificates and provisioning profiles from S3 using KEYCHAIN_PASSWORD or KEY_PASSWORD"
+usage = '''
+flag "--type <type>" default="AppStore" help="AppStore, Notary or Development"
+flag "--platform <platform>" default="iOS"
+flag "--keychain <keychain>" default="executor-deploy-test-integration"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+unset SENTRY_AUTH_TOKEN SENTRY_ORGANIZATION SENTRY_PROJECT
+if [[ -z "${KEYCHAIN_PASSWORD:-}" ]]; then
+    export KEYCHAIN_PASSWORD="${KEY_PASSWORD:-}"
+fi
+{{vars.executor}} security match install remote-storage fr.intech-consulting.calculator \
+    --type "${usage_type}" \
+    --platform "${usage_platform}" \
+    --keychain "${usage_keychain}"
+'''
+
+[tasks."deploy:run"]
+description = "Archive, export and upload Calculator to TestFlight with an existing signing keychain"
+usage = '''
+arg "<build_number>"
+arg "<marketing_version>"
+flag "--platform <platform>" default="iOS"
+flag "--export-options-plist <plist>" required=#true
+flag "--keychain <keychain>" default="executor-deploy-test-integration"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+unset SENTRY_AUTH_TOKEN SENTRY_ORGANIZATION SENTRY_PROJECT
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY ENCRYPTION_SECRET P12_PASSWORD
+if [[ -z "${FASTLANE_API_TOKEN_JSON:-}" ]]; then
+    FASTLANE_API_TOKEN_JSON="$(cat fastlane-copy.json)"
+    export FASTLANE_API_TOKEN_JSON
+fi
+
+executor="$PWD/{{vars.executor}}"
+plist="${usage_export_options_plist:?Provide --export-options-plist}"
+[[ "$plist" = /* ]] || plist="$PWD/$plist"
+# agvtool edits the project in place. Keep each run and its artifacts separate.
+mkdir -p .deploy
+stage="$(mktemp -d "$PWD/.deploy/${usage_platform}.XXXXXXXX")"
+echo "Deployment directory: $stage"
+cp -R project.yml deploy.yml CalculatorApp CalculatorKit CalculatorKitTests DeployAssets.xcassets "$stage/"
+cd "$stage"
+xcodegen generate --spec deploy.yml
+"$executor" deploy run "${usage_build_number}" "${usage_marketing_version}" \
+    --scheme CalculatorApp \
+    --platform "${usage_platform}" \
+    --archive-path "$stage/archives" \
+    --export-archive-path "$stage/exports" \
+    --export-options-plist "$plist" \
+    --keychain "${usage_keychain}"
+'''
+
+[tasks."deploy:platform"]
+description = "Install signing assets for one platform, deploy, then restore the keychain and profiles"
+usage = '''
+arg "<platform>"
+arg "<build_number>"
+arg "<marketing_version>"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+case "$usage_platform" in
+    iOS) plist=exports-option/ios/export_options.plist ;;
+    macOS) plist=exports-option/macos/export_options.plist ;;
+    *) echo "Expected iOS or macOS" >&2; exit 1 ;;
+esac
+keychain="executor-calculator-$(uuidgen)"
+KEYCHAIN_PASSWORD="$(uuidgen)"
+export KEYCHAIN_PASSWORD
+cleanup() {
+    local status=$?
+    if [[ -f "$HOME/Library/Keychains/$keychain.keychain-db" ]]; then
+        mise run match:delete-keychain "$keychain" || exit 1
+    fi
+    exit "$status"
+}
+trap cleanup EXIT
+mise run match --type AppStore --platform "$usage_platform" --keychain "$keychain"
+mise run deploy:run "$usage_build_number" "$usage_marketing_version" \
+    --platform "$usage_platform" --export-options-plist "$plist" --keychain "$keychain"
+'''
+
+[tasks."deploy:ios"]
+description = "Deploy the iOS app to TestFlight"
+usage = '''
+arg "<build_number>"
+arg "<marketing_version>"
+'''
+run = 'mise run deploy:platform iOS "${usage_build_number}" "${usage_marketing_version}"'
+
+[tasks."deploy:macos"]
+description = "Deploy the macOS app to TestFlight"
+usage = '''
+arg "<build_number>"
+arg "<marketing_version>"
+'''
+run = 'mise run deploy:platform macOS "${usage_build_number}" "${usage_marketing_version}"'
+
+[tasks.pkg]
+description = "Create a Developer ID installer, notarize it and staple the ticket"
+usage = '''
+arg "<build_number>"
+arg "<marketing_version>"
+'''
+run = 'bash package-macos.sh "{{vars.executor}}" "${usage_build_number}" "${usage_marketing_version}"'
+
+[tasks.deploy]
+description = "Deploy the iOS then the macOS app to TestFlight"
+usage = '''
+arg "<build_number>"
+arg "<marketing_version>"
+'''
+run = '''
+set -e
+mise run deploy:ios "${usage_build_number}" "${usage_marketing_version}"
+mise run deploy:macos "${usage_build_number}" "${usage_marketing_version}"
+'''

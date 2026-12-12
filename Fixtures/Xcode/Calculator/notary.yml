@@ -1,0 +1,16 @@
+include:
+  - deploy.yml
+targets:
+  CalculatorApp:
+    settings:
+      configs:
+        Release:
+          CODE_SIGN_IDENTITY[sdk=macosx*]: Developer ID Application
+          PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]: "$(CALCULATOR_NOTARY_PROFILE)"
+          ENABLE_HARDENED_RUNTIME: "YES"
+  CalculatorKit:
+    settings:
+      configs:
+        Release:
+          CODE_SIGN_IDENTITY: Developer ID Application
+          ENABLE_HARDENED_RUNTIME: "YES"

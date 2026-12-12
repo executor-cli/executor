@@ -61,15 +61,19 @@ struct MatchInstallValidationTests {
         }
         keychain.setSearchListClosure = { [weak keychain] paths, _ in
             if paths.first == target {
-                #expect(try Data(contentsOf: installed.path) == Data("new".utf8))
+                #expect(keychain?.importP12CallsCount == 1)
+                #expect(try Data(contentsOf: installed.path) == Data("original".utf8))
                 if scenario == .failedRegistration {
                     throw SecurityError.invalidKeychainSearchList
+                }
+                // The imported intermediate becomes available for trust evaluation on registration.
+                if scenario != .basicOnly {
+                    keychain?.signingIdentities = IdentityListing(valid: [identity])
                 }
             }
             keychain?.listKeychainsForReturnValue = paths.map(\.pathString)
         }
         keychain.listCertificatesReturnValue = IdentityListing(valid: [identity])
-        keychain.signingIdentities = scenario == .basicOnly ? .empty : IdentityListing(valid: [identity])
         keychain.certificatesBySHA1ReturnValue = ["ABC": scenario == .unexpectedIdentity ? other : cert]
         source
             .fetchCertificatesReturnValue = scenario == .missingP12 ? [] :
@@ -123,11 +127,12 @@ struct MatchInstallValidationTests {
             #expect(keychain.importP12CallsCount == 0)
         case .failedRegistration:
             await #expect(throws: SecurityError.invalidKeychainSearchList) { try await run() }
-            #expect(keychain.deleteKeychainCallsCount == 1)
+            #expect(keychain.deleteKeychainReceivedInvocations == ["fixture"])
             #expect(keychain.listKeychainsForReturnValue == original.map(\.pathString))
         case .basicOnly, .unexpectedIdentity:
             await #expect(throws: SecurityError.noValidSigningIdentity) { try await run() }
-            #expect(keychain.importP12CallsCount == 1)
+            #expect(keychain.setSearchListReceivedArguments?.keychains == [target] + original)
+            #expect(keychain.deleteKeychainReceivedInvocations == ["fixture"])
         default:
             await #expect(throws: (any Error).self) { try await run() }
             #expect(keychain.existsCallsCount == 0)

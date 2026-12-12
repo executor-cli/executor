@@ -77,13 +77,14 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
                 keychainPassword: resolvedKeychainPw,
                 p12Password: resolvedP12Password
             )
+            // macOS resolves the WWDR intermediate through the search list even for a scoped lookup.
+            try await registerKeychain(target)
             let valid = try await readSigningCertificates(in: certsReport.keychain)
             try validateProfiles(
                 profiles, certificates: valid.intersection(expected), appName: appName, shared: shared
             )
             let profilesReport = try installProfiles(batch)
             installationID = profilesReport.installationID
-            try await registerKeychain(target)
             if let installationID {
                 logger.debug(for: Self.self, message: "[match-install] recording profile recovery journal")
                 try ProfileSession(keychain: target).record(installationID)
@@ -265,7 +266,7 @@ extension MatchOrchestratorDefault {
 
     private func configureKeychain(_ name: String, target: AbsolutePath) async throws {
         logger.debug(for: Self.self, message: "[match-install] configuring dedicated keychain")
-        // Creation may register the new keychain. Defer registration until profiles are installed.
+        // Creation may register the new keychain. Keep it isolated until the import completes.
         try await keychainService.removeFromSearchList(target)
         try await keychainService.staysUnlockKeychain(name: name, timeout: 3_600)
         logger.debug(for: Self.self, message: "[match-install] configured dedicated keychain")

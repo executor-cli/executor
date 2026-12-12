@@ -1,0 +1,28 @@
+# The integration fixture stays unsigned. Only the staged TestFlight project uses these settings.
+include:
+  - project.yml
+targets:
+  CalculatorApp:
+    sources:
+      - DeployAssets.xcassets
+    settings:
+      configs:
+        Release:
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+          # Calculator and CalculatorKit perform only local arithmetic. Recheck if dependencies change.
+          INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"
+          INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+          INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+          CODE_SIGNING_ALLOWED: "YES"
+          CODE_SIGN_IDENTITY[sdk=macosx*]: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]: AppStore fr.intech-consulting.calculator.macos
+          ENABLE_APP_SANDBOX[sdk=macosx*]: "YES"
+          INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+  CalculatorKit:
+    settings:
+      configs:
+        Release:
+          CODE_SIGNING_ALLOWED: "YES"
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          DEVELOPMENT_TEAM: FBZ344S5M3

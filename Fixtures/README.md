@@ -24,7 +24,60 @@ Failure modes are switched on with compilation conditions instead of extra fixtu
 SPM: `swift test -Xswiftc -DFIXTURE_FAIL`. xcodebuild (project or package): pass the build setting
 `'OTHER_SWIFT_FLAGS=$(inherited) -DFIXTURE_FAIL'`.
 
-Rules: no remote dependencies, no code signing. Code with fixed coverage: `multiply` and `reset` stay
+Integration tests run without remote dependencies or code signing. For fixed coverage, `multiply` and `reset` stay
 untested on purpose — changing fixture code means updating expected coverage in the same commit.
 
 The Xcode project is generated: edit `project.yml`, then `mise run fixtures_generate`.
+
+## Deploy Calculator to TestFlight
+
+On macOS with Xcode, run `mise run build` at the repository root, then
+`cd Fixtures/Xcode/Calculator` and run `mise install`. Configure a local `.env` using
+`.env.dist` as a template. Supply the S3 and signing credentials for match. If
+`FASTLANE_API_TOKEN_JSON` is empty, the task reads the API key from `fastlane-copy.json`
+in this directory. Keep both credential files private.
+
+The API key needs access to an App Store Connect app record for
+`fr.intech-consulting.calculator`. Match needs the distribution certificates, private keys
+and an App Store provisioning profile for each selected platform.
+
+Choose one command. Each performs a real upload. Replace `1` with an unused build number
+and `1.0.0` with the marketing version.
+
+| Target | Command |
+|---|---|
+| iOS | `mise run deploy:ios 1 1.0.0` |
+| macOS | `mise run deploy:macos 1 1.0.0` |
+| iOS then macOS | `mise run deploy 1 1.0.0` |
+
+Each platform deployment generates a fresh password for its temporary keychain.
+Leave `KEY_PASSWORD` empty for these tasks. For standalone `mise run match` and
+`mise run deploy:run`, supply the same `KEYCHAIN_PASSWORD` or `KEY_PASSWORD` to both.
+`P12_PASSWORD` is the separate password for the signing certificate.
+
+Each run stages a signed project and keeps archives, exports and logs under the ignored
+`.deploy/` directory. Executor removes its temporary API key and the task deletes its
+dedicated keychain and restores provisioning profiles on exit. The local credential files remain in place.
+
+## macOS distribution from the repository root
+
+Use the Calculator setup above. Choose the destination before running a task. Both commands contact Apple.
+
+| Command | Destination | Signing assets |
+|---|---|---|
+| `mise run calculator:deploy:macos 2 1.0.0` | macOS TestFlight via the fixture's `deploy:macos` task | Apple Distribution, Mac Installer Distribution and the macOS App Store profile configured in `deploy.yml` |
+| `mise run calculator:pkg 2 1.0.0` | Notarized installer for direct distribution | Developer ID Application and Developer ID Installer identities with private keys, plus the matching Developer ID profile |
+
+For the installer, put the macOS signing assets in the match `Notary` collection and set
+`CALCULATOR_NOTARY_PROFILE` in the fixture's `.env` to the installed profile's **name**.
+The profile must match the Calculator bundle ID and team. The API key must be able to submit
+to Apple's notary service. Inside the fixture directory the equivalent command is
+`mise run pkg 2 1.0.0`.
+
+The installer task builds a separate hardened Release archive, packages the app for
+`/Applications`, submits the signed package and waits for acceptance. It staples and
+validates the ticket before reporting success. The package and `notary.json` stay under
+`Fixtures/Xcode/Calculator/.deploy/pkg.*/`. This task does not upload to TestFlight.
+
+The Calculator deployment sets `ITSAppUsesNonExemptEncryption` to false for the current
+local arithmetic app. Reassess the declaration if the app or its dependencies change.
