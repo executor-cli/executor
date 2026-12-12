@@ -7,6 +7,9 @@ import Path
 /// Implementations encapsulate where the artifacts come from (encrypted S3 bucket,
 /// App Store Connect API, etc.) and return local file paths the caller can install.
 public protocol MatchSource: Sendable {
+    /// Remote distribution installs must bring their own private key.
+    var requiresSigningP12: Bool { get }
+
     /// Fetches certificate files of the given type into `directory` and returns their local paths.
     ///
     /// `appName` is optional for sources that can enumerate certificates globally (S3),
@@ -50,4 +53,10 @@ public protocol MatchSource: Sendable {
         into directory: AbsolutePath,
         formats: Set<ProvisioningProfileFormat>
     ) async throws -> DryRunReport
+}
+
+extension MatchSource {
+    public var requiresSigningP12: Bool {
+        true
+    }
 }

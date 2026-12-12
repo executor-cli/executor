@@ -611,6 +611,27 @@ struct KeychainServicesDefaultTests {
         ])
     }
 
+    @Test
+    func signingIdentitiesUseCodesigningAndPreserveBothSections() async throws {
+        let command = SecurityCommandMock()
+        let hash = String(repeating: "A", count: 40)
+        command.runSecurityReturnStringUsingReturnValue = """
+        Matching identities
+          1) \(hash) "Apple Distribution"
+          2) \(String(repeating: "B", count: 40)) "Invalid"
+        Valid identities only
+          1) \(hash) "Apple Distribution"
+        """
+        let sut = makeSUT(securityCommand: command, identitiesUseCase: SecurityIdentitiesUseCaseDefault())
+        let path = try AbsolutePath(validating: "/tmp/Build Keychain.keychain-db")
+        let result = try await sut.listSigningIdentities(in: path)
+        #expect(result.matching.count == 2)
+        #expect(result.valid.map(\.hash) == [hash])
+        #expect(command.runSecurityReturnStringUsingReceivedInvocations == [
+            ["find-identity", "-p", "codesigning", path.pathString]
+        ])
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(

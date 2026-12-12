@@ -224,6 +224,24 @@ struct OpenSSLServiceDefaultTests {
 #endif
     }
 
+    @Test
+    func inspectSigningP12RejectsWrongPasswordAndMissingKey() async throws {
+        let fixture = try makeP12Fixture(commonName: "Signing fixture", password: "fixture pass")
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let cert = try await sut.signingCertificate(at: fixture.path, password: "fixture pass")
+        #expect(!cert.isEmpty)
+        await #expect(throws: SecurityError.invalidSigningAsset("fixture.p12")) {
+            try await sut.signingCertificate(at: fixture.path, password: "wrong")
+        }
+        try runOpenSSL([
+            "pkcs12", "-export", "-nokeys", "-in", fixture.directory.appendingPathComponent("cert.pem").path,
+            "-password", "pass:fixture", "-out", fixture.path.pathString
+        ])
+        await #expect(throws: SecurityError.invalidSigningAsset("fixture.p12")) {
+            try await sut.signingCertificate(at: fixture.path, password: "fixture")
+        }
+    }
+
     // MARK: - isEncrypted(at:)
 
     @Test("given_file_just_encrypted_when_isEncrypted_then_returns_true")

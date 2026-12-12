@@ -96,6 +96,14 @@ public protocol KeychainServices: Sendable {
     ///   fewer entries than the on-disk truth.
     func listCertificates(in keychain: AbsolutePath) async throws -> IdentityListing
 
+    /// Includes both sections so callers can distinguish valid code-signing identities.
+    func listSigningIdentities(in keychain: AbsolutePath) async throws -> IdentityListing
+
+    /// Every certificate stored in `keychain`, keyed by its upper-case SHA-1 fingerprint
+    /// (the same hash ``Identity/hash`` carries), valued by its DER bytes.
+    /// Runs `security find-certificate -a -Z -p <keychain>`.
+    func certificatesBySHA1(in keychain: AbsolutePath) async throws -> [String: Data]
+
     /// Replaces the keychain search list for the given domain with the provided paths
     /// (equivalent to `security list-keychains -d <domain> -s <path...>`). The previous list
     /// is overwritten; capture it first via `listKeychain(keychainDomain:)` if you intend to

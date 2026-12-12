@@ -9,7 +9,8 @@ public enum MatchServicesFactory: Sendable {
         fileManager: FileManagerProtocol = FileManager.default,
         logger: any LoggerWrapper,
         verbose: Bool = false,
-        openSSL: any OpenSSLService
+        openSSL: any OpenSSLService,
+        profilesDirectory: AbsolutePath = .xcodeProfilesDirectory
     ) -> any MatchServices {
         MatchServicesDefault(
             keychainService: keychainService,
@@ -17,7 +18,8 @@ public enum MatchServicesFactory: Sendable {
             openSSL: openSSL,
             fileManager: fileManager,
             logger: logger,
-            verbose: verbose
+            verbose: verbose,
+            profilesDirectory: profilesDirectory
         )
     }
 }

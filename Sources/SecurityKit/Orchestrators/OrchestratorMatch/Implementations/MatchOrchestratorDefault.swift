@@ -1,3 +1,4 @@
+import Foundation
 import LoggingKitWrapper
 import Path
 
@@ -6,6 +7,7 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
     private let logger: any LoggerWrapper
     private let matchDryRunPrinter: any MatchDryRunPrinter
     private let openSSLService: any OpenSSLService
+    private let profileService: any ProvisioningProfileService
     private let matchService: any MatchServices
     private let keychainService: any KeychainServices
 
@@ -14,6 +16,7 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
         logger: any LoggerWrapper,
         matchDryRunPrinter: any MatchDryRunPrinter,
         openSSLService: any OpenSSLService,
+        profileService: any ProvisioningProfileService,
         matchService: any MatchServices,
         keychainService: any KeychainServices
     ) {
@@ -21,6 +24,7 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
         self.logger = logger
         self.matchDryRunPrinter = matchDryRunPrinter
         self.openSSLService = openSSLService
+        self.profileService = profileService
         self.matchService = matchService
         self.keychainService = keychainService
     }
@@ -53,64 +57,176 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
         let resolvedKeychainPw = try resolveKeychainPassword(keychainArgs: keychainArgs)
         let resolvedP12Password = try resolveP12Password(keychainArgs: keychainArgs)
 
-        let keychainName = keychainArgs.keychain ?? "login.keychain"
+        do {
+            let staging = try makeStagingDirectory(in: directory)
+            defer { removeStagedFiles(staging) }
+            let certificates = try await fetchCertificates(
+                app: appName, type: shared.type, directory: staging, platforms: platforms,
+                formats: certificateFormats
+            )
+            let expected = try await inspectCertificates(certificates, password: resolvedP12Password)
+            let profiles = try await fetchProfiles(
+                app: appName, type: shared.type, directory: staging, formats: profileFormats
+            )
+            try validateProfiles(profiles, certificates: expected, appName: appName, shared: shared)
 
-        logger.info(for: Self.self, message: "Start creating keychain")
-        // `directory` is the `--directory` flag — the destination for fetched
-        // certs/profiles (defaults to NSTemporaryDirectory()). It must NOT be
-        // used as the keychain folder: `createKeychain` writes the file under
-        // `keychainsDirectory` (the factory's `.currentWorkingDirectory`
-        // default), so passing a different folder to `addKeychain` registers
-        // the search-list entry at a path the file does not exist at.
-        try await createKeychainIfNeeded(
-            keychainName,
-            password: resolvedKeychainPw,
-            logger: logger,
-            folder: nil
+            if let name = keychainArgs.keychain {
+                try await createKeychainIfNeeded(
+                    name,
+                    password: resolvedKeychainPw,
+                    logger: logger,
+                    folder: nil
+                )
+            }
+            let certsReport = try await importCertificates(
+                certificates,
+                keychain: keychainArgs.keychain,
+                keychainPassword: resolvedKeychainPw,
+                p12Password: resolvedP12Password
+            )
+            let valid = try await readSigningCertificates(in: certsReport.keychain)
+            try validateProfiles(
+                profiles, certificates: valid.intersection(expected), appName: appName, shared: shared
+            )
+            let profilesReport = try installProfiles(profiles)
+            await printReports(certsReport: certsReport, profilesReport: profilesReport)
+        } catch {
+            logger.error(
+                for: Self.self,
+                message: "[match-install] installation failed: \(error.localizedDescription)"
+            )
+            throw error
+        }
+    }
+}
+
+// MARK: - Staged signing assets
+
+extension MatchOrchestratorDefault {
+    private func makeStagingDirectory(in directory: AbsolutePath) throws -> AbsolutePath {
+        logger.debug(for: Self.self, message: "[match-install] creating private staging directory")
+        let staging = directory.appending(component: "executor-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(
+            at: staging.path, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
         )
-
-        logger.info(for: Self.self, message: "Start installing certificates")
-        let certsReport = try await matchService.installCertificates(
-            appName: appName,
-            type: shared.type,
-            directory: directory,
-            keychain: keychainArgs.keychain,
-            keychainPassword: resolvedKeychainPw,
-            p12Password: resolvedP12Password,
-            platforms: platforms,
-            formats: certificateFormats
-        )
-
-        logger.info(for: Self.self, message: "Start installing profiles")
-        let profilesReport = try await matchService.installProfiles(
-            appName,
-            type: shared.type,
-            directory: directory,
-            formats: profileFormats
-        )
-
-        await printReports(certsReport: certsReport, profilesReport: profilesReport)
-
-        logger.info(for: Self.self, message: "Start setup keychain")
-        try await setupKeychain(keychainName, password: resolvedKeychainPw)
+        logger.debug(for: Self.self, message: "[match-install] created \(staging)")
+        return staging
     }
 
-    // MARK: - Private steps
-
-    private func setupKeychain(_ name: String, password: String) async throws {
-        logger.info(for: Self.self, message: "Set keychain partition")
-        try await keychainService.setKeyPartitionList(
-            ["apple-tool:", "apple:"],
-            for: name,
-            using: password
-        )
-        logger.info(for: Self.self, message: "Set \(name) as default keychain")
-        try await keychainService.setDefaultKeychain(
-            name: name,
-            domain: .user
-        )
+    private func removeStagedFiles(_ directory: AbsolutePath) {
+        do {
+            logger.debug(for: Self.self, message: "[match-install] removing staged signing assets")
+            try FileManager.default.removeItem(at: directory.path)
+            logger.debug(for: Self.self, message: "[match-install] removed staged signing assets")
+        } catch {
+            logger.error(for: Self.self, message: "[match-install] failed to remove \(directory): \(error)")
+        }
     }
 
+    private func fetchCertificates(
+        app: String,
+        type: MatchCertType,
+        directory: AbsolutePath,
+        platforms: Set<MatchPlatform>,
+        formats: Set<CertificateFormat>
+    ) async throws -> [AbsolutePath] {
+        logger.debug(for: Self.self, message: "[match-install] fetching signing certificates")
+        let files = try await source.fetchCertificates(
+            appName: app, type: type, into: directory, platforms: platforms, formats: formats
+        )
+        logger.debug(for: Self.self, message: "[match-install] fetched \(files.count) certificate files")
+        return files
+    }
+
+    private func inspectCertificates(_ files: [AbsolutePath], password: String) async throws -> Set<Data> {
+        logger.debug(for: Self.self, message: "[match-install] inspecting staged signing certificates")
+        let hasP12 = files.contains { $0.extension?.lowercased() == "p12" }
+        if source.requiresSigningP12, !hasP12 {
+            throw SecurityError.missingSigningP12
+        }
+        var expected = Set<Data>()
+        for file in files {
+            let der = try await openSSLService.signingCertificate(at: file, password: password)
+            if !hasP12 || file.extension?.lowercased() == "p12" {
+                expected.insert(der)
+            }
+        }
+        logger.debug(
+            for: Self.self,
+            message: "[match-install] inspected \(expected.count) signing certificates"
+        )
+        return expected
+    }
+
+    private func fetchProfiles(
+        app: String,
+        type: MatchCertType,
+        directory: AbsolutePath,
+        formats: Set<ProvisioningProfileFormat>
+    ) async throws -> [ProvisioningProfile] {
+        logger.debug(for: Self.self, message: "[match-install] fetching and decoding staged profiles")
+        let files = try await source.fetchProfiles(
+            appName: app,
+            type: type,
+            into: directory,
+            formats: formats
+        )
+        var profiles: [ProvisioningProfile] = []
+        for path in files {
+            try await profiles.append(profileService.decodeProfile(at: path))
+        }
+        logger.debug(for: Self.self, message: "[match-install] decoded \(profiles.count) profiles")
+        return profiles
+    }
+
+    private func validateProfiles(
+        _ profiles: [ProvisioningProfile], certificates: Set<Data>, appName: String,
+        shared: OrchestratorParameter
+    ) throws {
+        logger.debug(for: Self.self, message: "[match-install] validating signing compatibility")
+        try SigningCompatibility.check(
+            profiles: profiles,
+            signingCertificates: certificates,
+            bundleIdentifier: appName,
+            teamIdentifier: shared.teamID,
+            type: shared.type
+        )
+        logger.debug(for: Self.self, message: "[match-install] validated \(profiles.count) profiles")
+    }
+
+    private func importCertificates(
+        _ files: [AbsolutePath], keychain: String?, keychainPassword: String, p12Password: String
+    ) async throws -> MatchInstalledCertificates {
+        logger.debug(for: Self.self, message: "[match-install] importing staged certificates")
+        let report = try await matchService.installCertificates(
+            files: files, keychain: keychain, keychainPassword: keychainPassword, p12Password: p12Password
+        )
+        logger.debug(for: Self.self, message: "[match-install] imported staged certificates")
+        return report
+    }
+
+    private func readSigningCertificates(in keychain: AbsolutePath) async throws -> Set<Data> {
+        logger.debug(for: Self.self, message: "[match-install] reading code-signing identities")
+        let valid = try await keychainService.listSigningIdentities(in: keychain).valid
+        guard !valid.isEmpty else { throw SecurityError.noValidSigningIdentity }
+
+        let certificates = try await keychainService.certificatesBySHA1(in: keychain)
+        let signing = Set(valid.compactMap { certificates[$0.hash.uppercased()] })
+        logger.debug(for: Self.self, message: "[match-install] found \(signing.count) signing certificates")
+        return signing
+    }
+
+    private func installProfiles(_ profiles: [ProvisioningProfile]) throws -> MatchInstalledProfiles {
+        logger.debug(for: Self.self, message: "[match-install] installing validated profiles")
+        let report = try matchService.installProfiles(files: profiles.map(\.path))
+        logger.debug(for: Self.self, message: "[match-install] installed validated profiles")
+        return report
+    }
+}
+
+// MARK: - Keychain and reporting
+
+extension MatchOrchestratorDefault {
     private func resolveKeychainPassword(keychainArgs: OrchestratorMatchParameters) throws -> String {
         // Pre-validate everything BEFORE any side effects so failure modes are clean
         // and the filesystem isn't left half-baked.

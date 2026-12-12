@@ -17,6 +17,13 @@ public enum SecurityError: Error, Equatable, Sendable {
     case keychainNotFound(name: String)
     case cannotDeleteDefaultKeychain(name: String)
     case noopMatchSourceInvoked
+    case missingSigningP12
+    case invalidSigningAsset(String)
+    case missingProvisioningProfiles
+    case invalidProfile(name: String, reason: String)
+    case noValidSigningIdentity
+    case expiredProvisioningProfile(name: String, path: String)
+    case provisioningProfileCertificateMismatch(name: String, path: String)
 }
 
 extension SecurityError: LocalizedError {
@@ -34,6 +41,20 @@ extension SecurityError: LocalizedError {
             "Encryption secret not set. Provide it via the ENCRYPTION_SECRET environment variable."
         case .noopMatchSourceInvoked:
             "Internal error: a no-op MatchSource fetch method was invoked. This source is reserved for source-agnostic operations (e.g. `delete-profiles`) and must never be asked to fetch or audit artifacts."
+        case .missingSigningP12:
+            "No signing .p12 was fetched. Check the certificate selection and storage layout."
+        case let .invalidSigningAsset(file):
+            "Invalid signing asset \(file). Check its password, private key, certificate and validity dates."
+        case .missingProvisioningProfiles:
+            "No provisioning profiles were fetched for this installation."
+        case let .invalidProfile(name, reason):
+            "Invalid provisioning profile \(name). \(reason)"
+        case .noValidSigningIdentity:
+            "No valid signing identity in the target keychain after import. Check that the .p12 was fetched (--certificate p12), that its certificate is not expired or revoked, and that the Apple WWDR intermediate certificate is installed."
+        case let .expiredProvisioningProfile(name, path):
+            "Provisioning profile \"\(name)\" at \(path) is expired. Regenerate it and upload it to the match storage."
+        case let .provisioningProfileCertificateMismatch(name, path):
+            "Provisioning profile \"\(name)\" at \(path) does not include any certificate with a valid signing identity in the keychain. The profile and the .p12 in the match storage are out of sync: regenerate the profile with the current certificate."
         default:
             nil
         }
