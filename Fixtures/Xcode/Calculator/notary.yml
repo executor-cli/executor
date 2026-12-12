@@ -6,11 +6,13 @@ targets:
       configs:
         Release:
           CODE_SIGN_IDENTITY[sdk=macosx*]: Developer ID Application
-          PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]: "$(CALCULATOR_NOTARY_PROFILE)"
+          PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]: AppStore fr.intech-consulting.calculator.notarize
+          OTHER_CODE_SIGN_FLAGS: "$(inherited) --timestamp"
           ENABLE_HARDENED_RUNTIME: "YES"
   CalculatorKit:
     settings:
       configs:
         Release:
           CODE_SIGN_IDENTITY: Developer ID Application
+          OTHER_CODE_SIGN_FLAGS: "$(inherited) --timestamp"
           ENABLE_HARDENED_RUNTIME: "YES"

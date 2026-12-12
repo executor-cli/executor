@@ -59,25 +59,28 @@ Each run stages a signed project and keeps archives, exports and logs under the 
 `.deploy/` directory. Executor removes its temporary API key and the task deletes its
 dedicated keychain and restores provisioning profiles on exit. The local credential files remain in place.
 
-## macOS distribution from the repository root
+## Distribute Calculator from the repository root
 
-Use the Calculator setup above. Choose the destination before running a task. Both commands contact Apple.
+Use the Calculator setup above. Choose the destination before running a task. All three commands contact Apple.
 
 | Command | Destination | Signing assets |
 |---|---|---|
-| `mise run calculator:deploy:macos 2 1.0.0` | macOS TestFlight via the fixture's `deploy:macos` task | Apple Distribution, Mac Installer Distribution and the macOS App Store profile configured in `deploy.yml` |
-| `mise run calculator:pkg 2 1.0.0` | Notarized installer for direct distribution | Developer ID Application and Developer ID Installer identities with private keys, plus the matching Developer ID profile |
+| `mise run calculator:deploy:ios 2 1.0.0` | iOS TestFlight | Apple Distribution and the iOS App Store profile |
+| `mise run calculator:deploy:macos 2 1.0.0` | macOS TestFlight | Apple Distribution, Mac Installer Distribution and the macOS App Store profile configured in `deploy.yml` |
+| `mise run calculator:notarize 2 1.0.0` | Notarized macOS app ZIP for direct distribution | Developer ID Application identity with its private key and the matching Developer ID profile |
 
-For the installer, put the macOS signing assets in the match `Notary` collection and set
-`CALCULATOR_NOTARY_PROFILE` in the fixture's `.env` to the installed profile's **name**.
-The profile must match the Calculator bundle ID and team. The API key must be able to submit
-to Apple's notary service. Inside the fixture directory the equivalent command is
-`mise run pkg 2 1.0.0`.
+For direct distribution, put the macOS signing assets in the match `Notary` collection.
+The Developer ID provisioning profile must be named
+`AppStore fr.intech-consulting.calculator.notarize` and match the Calculator bundle ID
+and team. The API key must be able to submit to Apple's notary service. Inside the
+fixture directory the equivalent command is `mise run notarize 2 1.0.0`. The original
+`calculator:pkg` and `pkg` task names still produce the same app ZIP.
 
-The installer task builds a separate hardened Release archive, packages the app for
-`/Applications`, submits the signed package and waits for acceptance. It staples and
-validates the ticket before reporting success. The package and `notary.json` stay under
-`Fixtures/Xcode/Calculator/.deploy/pkg.*/`. This task does not upload to TestFlight.
+The task generates a hardened Release project from `notary.yml` and runs
+`executor deploy notarize xcode` with `exports-option/macos/notarize.plist`.
+Executor archives and exports the release, waits for Apple to accept it, staples the
+ticket to the app and creates a versioned ZIP in `Fixtures/Xcode/Calculator/.deploy/macOS.*/`.
+The signed export stays in that directory's `exports/` folder.
 
 The Calculator deployment sets `ITSAppUsesNonExemptEncryption` to false for the current
 local arithmetic app. Reassess the declaration if the app or its dependencies change.

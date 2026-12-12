@@ -64,12 +64,13 @@ fi
 '''
 
 [tasks."deploy:run"]
-description = "Archive, export and upload Calculator to TestFlight with an existing signing keychain"
+description = "Deploy Calculator to TestFlight or notarize a macOS release with installed signing assets"
 usage = '''
 arg "<build_number>"
 arg "<marketing_version>"
 flag "--platform <platform>" default="iOS"
 flag "--export-options-plist <plist>" required=#true
+flag "--notarize" help="Notarize a Developer ID macOS release"
 flag "--keychain <keychain>" default="executor-deploy-test-integration"
 '''
 run = '''
@@ -90,16 +91,26 @@ plist="${usage_export_options_plist:?Provide --export-options-plist}"
 mkdir -p .deploy
 stage="$(mktemp -d "$PWD/.deploy/${usage_platform}.XXXXXXXX")"
 echo "Deployment directory: $stage"
-cp -R project.yml deploy.yml CalculatorApp CalculatorKit CalculatorKitTests DeployAssets.xcassets "$stage/"
+cp -R project.yml deploy.yml notary.yml CalculatorApp CalculatorKit CalculatorKitTests DeployAssets.xcassets "$stage/"
 cd "$stage"
-xcodegen generate --spec deploy.yml
-"$executor" deploy run "${usage_build_number}" "${usage_marketing_version}" \
+if [[ "${usage_notarize:-false}" == true ]]; then
+    [[ "$usage_platform" == macOS ]] || { echo "Notarization requires macOS" >&2; exit 1; }
+    xcodegen generate --spec notary.yml
+    command=("$executor" deploy notarize xcode)
+else
+    xcodegen generate --spec deploy.yml
+    command=("$executor" deploy run --keychain "$usage_keychain")
+fi
+# Keep the stage private while allowing all users to read installed macOS signatures.
+if [[ "$usage_platform" == macOS ]]; then
+    umask 022
+fi
+"${command[@]}" "${usage_build_number}" "${usage_marketing_version}" \
     --scheme CalculatorApp \
     --platform "${usage_platform}" \
     --archive-path "$stage/archives" \
     --export-archive-path "$stage/exports" \
-    --export-options-plist "$plist" \
-    --keychain "${usage_keychain}"
+    --export-options-plist "$plist"
 '''
 
 [tasks."deploy:platform"]
@@ -112,10 +123,17 @@ arg "<marketing_version>"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-case "$usage_platform" in
+platform="$usage_platform"
+type=AppStore
+case "$platform" in
     iOS) plist=exports-option/ios/export_options.plist ;;
     macOS) plist=exports-option/macos/export_options.plist ;;
-    *) echo "Expected iOS or macOS" >&2; exit 1 ;;
+    pkg)
+        platform=macOS
+        type=Notary
+        plist=exports-option/macos/notarize.plist
+        ;;
+    *) echo "Expected iOS, macOS or pkg" >&2; exit 1 ;;
 esac
 keychain="executor-calculator-$(uuidgen)"
 KEYCHAIN_PASSWORD="$(uuidgen)"
@@ -128,9 +146,14 @@ cleanup() {
     exit "$status"
 }
 trap cleanup EXIT
-mise run match --type AppStore --platform "$usage_platform" --keychain "$keychain"
+mise run match --type "$type" --platform "$platform" --keychain "$keychain"
+if [[ "$type" == Notary ]]; then
+    signing=(--notarize)
+else
+    signing=(--keychain "$keychain")
+fi
 mise run deploy:run "$usage_build_number" "$usage_marketing_version" \
-    --platform "$usage_platform" --export-options-plist "$plist" --keychain "$keychain"
+    --platform "$platform" --export-options-plist "$plist" "${signing[@]}"
 '''
 
 [tasks."deploy:ios"]
@@ -150,12 +173,13 @@ arg "<marketing_version>"
 run = 'mise run deploy:platform macOS "${usage_build_number}" "${usage_marketing_version}"'
 
 [tasks.pkg]
-description = "Create a Developer ID installer, notarize it and staple the ticket"
+alias = "notarize"
+description = "Notarize the Developer ID app, staple its ticket and create a ZIP"
 usage = '''
 arg "<build_number>"
 arg "<marketing_version>"
 '''
-run = 'bash package-macos.sh "{{vars.executor}}" "${usage_build_number}" "${usage_marketing_version}"'
+run = 'mise run deploy:platform pkg "${usage_build_number}" "${usage_marketing_version}"'
 
 [tasks.deploy]
 description = "Deploy the iOS then the macOS app to TestFlight"
