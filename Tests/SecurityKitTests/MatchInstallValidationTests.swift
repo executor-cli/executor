@@ -9,6 +9,7 @@ struct MatchInstallValidationTests {
         case missingP12
         case wrongPassword
         case invalidCMS
+        case invalidUUID
         case expired
         case wrongTeam
         case wrongBundle
@@ -22,7 +23,8 @@ struct MatchInstallValidationTests {
         let root = AbsolutePath.temporary.appending(component: UUID().uuidString)
         let destination = root.appending(component: "installed")
         let path = root.appending(component: "fixture.mobileprovision")
-        let installed = destination.appending(component: path.basename)
+        let uuid = UUID().uuidString
+        let installed = destination.appending(component: uuid + ".mobileprovision")
         try FileManager.default.createDirectory(at: destination.path, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root.path) }
         try Data("new".utf8).write(to: path.path)
@@ -47,7 +49,7 @@ struct MatchInstallValidationTests {
         openssl.signingCertificateResult = scenario == .wrongPassword
             ? .failure(.invalidSigningAsset("a.p12")) : .success(cert)
         let profile = ProvisioningProfile(
-            path: path, uuid: "fixture", name: "profile",
+            path: path, uuid: scenario == .invalidUUID ? "../invalid" : uuid, name: "profile",
             teamIdentifier: scenario == .wrongTeam ? "OTHER" : "TEAM",
             applicationIdentifier: scenario == .wrongBundle ? "TEAM.other" : "TEAM.com.example.app",
             expirationDate: scenario == .expired ? .distantPast : .distantFuture,

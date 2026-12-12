@@ -61,6 +61,7 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
             let assets = try await fetchSigningAssets(request, into: staging)
             let expected = try await inspectCertificates(assets.certificates, password: resolvedP12Password)
             let profiles = try await decodeProfiles(assets.profiles)
+            let batch = try ProfileInstallation(profiles)
             try validateProfiles(profiles, certificates: expected, appName: appName, shared: shared)
 
             if let name = keychainArgs.keychain {
@@ -81,7 +82,7 @@ struct MatchOrchestratorDefault: OrchestratorMatch {
             try validateProfiles(
                 profiles, certificates: valid.intersection(expected), appName: appName, shared: shared
             )
-            let profilesReport = try installProfiles(profiles)
+            let profilesReport = try installProfiles(batch)
             await printReports(certsReport: certsReport, profilesReport: profilesReport)
         } catch {
             logger.error(
@@ -196,9 +197,9 @@ extension MatchOrchestratorDefault {
         return signing
     }
 
-    private func installProfiles(_ profiles: [ProvisioningProfile]) throws -> MatchInstalledProfiles {
+    private func installProfiles(_ batch: ProfileInstallation) throws -> MatchInstalledProfiles {
         logger.debug(for: Self.self, message: "[match-install] installing validated profiles")
-        let report = try matchService.installProfiles(files: profiles.map(\.path))
+        let report = try matchService.installProfiles(batch: batch)
         logger.debug(for: Self.self, message: "[match-install] installed validated profiles")
         return report
     }

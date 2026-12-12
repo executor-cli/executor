@@ -25,7 +25,8 @@ public protocol MatchServices: Sendable {
     ) async throws -> MatchInstalledCertificates
 
     /// Install a previously validated batch without fetching a second copy.
-    func installProfiles(files: [AbsolutePath]) throws -> MatchInstalledProfiles
+    func installProfiles(batch: ProfileInstallation) throws -> MatchInstalledProfiles
+    func restoreProfiles(installationID: UUID) throws
     func installCertificates(
         files: [AbsolutePath],
         keychain: String?,
