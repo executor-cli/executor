@@ -14,6 +14,6 @@ struct LipoServiceDefault: LipoService {
         parameters: [String],
         verbose: Bool = false
     ) async throws -> String {
-        try await CommandRunner.output(of: .init("/usr/bin/lipo", arguments: parameters), verbose: verbose)
+        try await CommandRunner.output(of: .init("/usr/bin/lipo", arguments: parameters))
     }
 }

@@ -383,23 +383,36 @@ final class SwiftBuildExecutableRunnerDefaultTests: XCTestCase {
 
     // MARK: - Verbose Mode
 
-    func test_verbose_printsAdditionalInformation() async throws {
-        // GIVEN
+    func test_verbose_logsOnlyStepNames() async throws {
         configureHappyPath()
-        let sut = makeSUT(verbose: true)
-        let options = makeDefaultOptions()
+        let options = makeDefaultOptions(scheme: "secret-scheme", tag: "secret-tag")
+        try await makeSUT(verbose: true).build(options: options)
 
-        // WHEN
-        try await sut.build(options: options)
+        XCTAssertEqual(printerMock.printReceivedInvocations, [
+            "[swift-export] Starting clean export directory",
+            "[swift-export] Finished clean export directory",
+            "[swift-export] Starting build executable",
+            "[swift-export] Finished build executable",
+            "[swift-export] Starting stage binaries",
+            "[swift-export] Finished stage binaries",
+            "[swift-export] Starting package executable",
+            "[swift-export] Finished package executable"
+        ])
+    }
 
-        // THEN - More print statements in verbose mode
-        XCTAssertTrue(printerMock.printCallsCount > 0)
+    func test_failure_logsOnlyTheFailedStep() async {
+        configureHappyPath()
+        archiveServiceMock.archiveThrowableError = NSError(domain: "secret-error", code: 1)
+        let options = makeDefaultOptions(scheme: "secret-scheme")
+        let runner = makeSUT(verbose: true)
 
-        // Check for verbose-specific messages
-        let hasVerboseMessages = printerMock.printReceivedInvocations.contains { message in
-            message.contains("copyFiles") || message.contains("Starting to notarize")
+        await assertThrowsAsync { try await runner.build(options: options) } errorHandler: { error in
+            XCTAssertEqual((error as NSError).domain, "secret-error")
         }
-        XCTAssertTrue(hasVerboseMessages)
+
+        let messages = printerMock.printReceivedInvocations
+        XCTAssertEqual(messages.last, "[swift-export] Failed package executable")
+        XCTAssertFalse(messages.joined().contains("secret"))
     }
 
     func test_verbose_passedToSwiftReleaseUseCase() async throws {

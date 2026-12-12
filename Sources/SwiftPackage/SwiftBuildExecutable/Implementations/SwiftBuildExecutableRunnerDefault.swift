@@ -2,6 +2,7 @@ import ArchiveKit
 import CommandLineKit
 @preconcurrency import ExecutorCore
 import Foundation
+import LoggingKitWrapper
 
 struct SwiftBuildExecutableRunnerDefault: SwiftCliBuildRunner.Runner, Sendable {
     private let swiftReleaseUseCase: any SwiftReleaseUseCase
@@ -10,6 +11,7 @@ struct SwiftBuildExecutableRunnerDefault: SwiftCliBuildRunner.Runner, Sendable {
     private let verbose: Bool
     private let defaultBundleID: String
     private let archiveService: any ArchiveService
+    private let logger: (any LoggerWrapper)?
     private let printer: any Printer
 
     init(
@@ -19,8 +21,10 @@ struct SwiftBuildExecutableRunnerDefault: SwiftCliBuildRunner.Runner, Sendable {
         defaultBundleID: String,
         currentDirectory: AbsolutePath = .currentWorkingDirectory,
         fileManager: FileManagerProtocol = FileManager.default,
-        verbose: Bool
+        verbose: Bool,
+        logger: (any LoggerWrapper)? = nil
     ) {
+        self.logger = logger
         self.swiftReleaseUseCase = swiftReleaseUseCase
         self.defaultBundleID = defaultBundleID
         self.currentDirectory = currentDirectory
@@ -33,53 +37,39 @@ struct SwiftBuildExecutableRunnerDefault: SwiftCliBuildRunner.Runner, Sendable {
     func build(options: SwiftCliBuildRunner.Options) async throws {
         let exportPath = options.exportArchivePath
 
-        if verbose {
-            printer.print("Starting to notarize the app...")
-            printer.print("app: \(options.scheme) for tag: \(options.tag)")
-            printer.print("at archive path: \(exportPath.pathString)")
-            printer.print(
-                "export for: \(options.archs.joined(separator: ", ")), on: \(options.platform)"
-            )
-        }
+        var log = ExportLog(logger: logger, printer: printer, verbose: verbose)
+        do {
+            log.start("clean export directory")
+            try cleanArchive(exportArchivePath: exportPath)
+            log.finish()
 
-        // TODO: maybe need to clean at the end of the job after upload the executor.pkg
-        try cleanArchive(exportArchivePath: exportPath, verbose: verbose)
+            for arch in options.archs {
+                // Linux exports an existing build.
+                if options.platform == .darwin {
+                    log.start("build executable")
+                    try await swiftReleaseUseCase.release(
+                        arch: arch,
+                        scheme: options.scheme,
+                        verbose: verbose
+                    )
+                    log.finish()
+                }
 
-        for arch in options.archs {
-            // Actually the swift build does not working inside `CommandLineKit`,
-            // the command block the execution of the script.
-            // So we need to build the app separately and then create the package.
-            if options.platform == .darwin {
-                try await build(
-                    arch: arch,
-                    scheme: options.scheme,
-                    exportArchivePath: exportPath
+                log.start("stage binaries")
+                let pkgroot = exportPath.appending(component: "pkgroot")
+                try await createContainerFolder(arch: arch, scheme: options.scheme, pkgrootContainer: pkgroot)
+                log.finish()
+
+                log.start("package executable")
+                let name = fileName(arch: arch, platform: options.platform, scheme: options.scheme)
+                try await archiveService.archive(
+                    pkgroot, into: exportPath, named: name + "." + archiveService.extensionName
                 )
+                log.finish()
             }
-
-            let pkgroot = exportPath.appending(component: "pkgroot")
-
-            try await createContainerFolder(
-                arch: arch,
-                scheme: options.scheme,
-                pkgrootContainer: pkgroot,
-                verbose: verbose
-            )
-
-            var finalTarGz = fileName(
-                arch: arch, platform: options.platform, scheme: options.scheme
-            )
-            finalTarGz += "." + archiveService.extensionName
-
-            let destinationPath =
-                exportPath
-                    .appending(component: finalTarGz)
-
-            try await zipSources(
-                pkgroot: pkgroot,
-                destination: destinationPath,
-                verbose: verbose
-            )
+        } catch {
+            log.failure()
+            throw error
         }
     }
 
@@ -95,48 +85,10 @@ struct SwiftBuildExecutableRunnerDefault: SwiftCliBuildRunner.Runner, Sendable {
         }
     }
 
-    private func zipSources(
-        pkgroot: AbsolutePath,
-        destination: AbsolutePath,
-        verbose: Bool
-    ) async throws {
-        try await archiveService.archive(
-            pkgroot,
-            into: destination.parentDirectory,
-            named: destination.basename
-        )
-    }
-
-    private func cleanArchive(
-        exportArchivePath: AbsolutePath,
-        verbose: Bool
-    ) throws {
-        printer.print("Starting to clean the archive...")
-        defer {
-            printer.print("Stoped to clean the archive...")
+    private func cleanArchive(exportArchivePath: AbsolutePath) throws {
+        if fileManager.isDirectory(at: exportArchivePath.path) {
+            try fileManager.removeItem(at: exportArchivePath.path)
         }
-        guard fileManager.isDirectory(at: exportArchivePath.path) else {
-            if verbose {
-                printer.print("archive is clean: \(exportArchivePath.pathString)")
-            }
-            return
-        }
-
-        try fileManager.removeItem(at: exportArchivePath.path)
-    }
-
-    private func build(
-        arch: String,
-        scheme: String,
-        exportArchivePath: AbsolutePath
-    ) async throws {
-        printer.print("Staring build for \(arch)")
-        try await swiftReleaseUseCase.release(
-            arch: arch,
-            scheme: scheme,
-            verbose: verbose
-        )
-        printer.print("Ending build for \(arch)")
     }
 
     /// Move all binaries inside one folder to be able to package it
@@ -144,16 +96,14 @@ struct SwiftBuildExecutableRunnerDefault: SwiftCliBuildRunner.Runner, Sendable {
     /// - Parameters:
     ///   - scheme: The scheme
     ///   - pkgrootContainer: The pkgContainer root
-    ///   - verbose: The verbose mode
     private func createContainerFolder(
         arch: String,
         scheme: String,
-        pkgrootContainer: AbsolutePath,
-        verbose: Bool
+        pkgrootContainer: AbsolutePath
     ) async throws {
-        try removePkgroot(at: pkgrootContainer, verbose: verbose)
+        try cleanArchive(exportArchivePath: pkgrootContainer)
 
-        try createPkgroot(at: pkgrootContainer, forScheme: scheme, verbose: verbose)
+        try createPkgroot(at: pkgrootContainer, forScheme: scheme)
 
         let copyFiles = try await findBinariesPath(
             arch: arch,
@@ -170,32 +120,7 @@ struct SwiftBuildExecutableRunnerDefault: SwiftCliBuildRunner.Runner, Sendable {
         }
     }
 
-    private func removePkgroot(
-        at pkgroot: AbsolutePath,
-        verbose: Bool
-    ) throws {
-        guard fileManager.isDirectory(at: pkgroot.path) else {
-            if verbose {
-                printer.print("pkgroot folder: \(pkgroot.pathString) is not exist.")
-            }
-            return
-        }
-
-        if verbose {
-            printer.print("Remove folder: \(pkgroot.pathString)")
-        }
-
-        try fileManager.removeItem(at: pkgroot.path)
-    }
-
-    private func createPkgroot(
-        at pkgroot: AbsolutePath,
-        forScheme scheme: String,
-        verbose: Bool
-    ) throws {
-        if verbose {
-            printer.print("Create folder: \(pkgroot.pathString)")
-        }
+    private func createPkgroot(at pkgroot: AbsolutePath, forScheme scheme: String) throws {
         let executablePath = pkgroot.appending(component: scheme)
 
         try fileManager.createDirectory(
@@ -205,9 +130,6 @@ struct SwiftBuildExecutableRunnerDefault: SwiftCliBuildRunner.Runner, Sendable {
         )
 
         if fileManager.fileExists(atPath: executablePath.pathString) {
-            if verbose {
-                printer.print("Remove executable: \(executablePath.pathString)")
-            }
             try fileManager.removeItem(at: executablePath.path)
         }
     }
@@ -231,11 +153,6 @@ struct SwiftBuildExecutableRunnerDefault: SwiftCliBuildRunner.Runner, Sendable {
             + executorPathBuildPath
             .glob(pattern: "\(scheme)_*.resources")
 
-        if verbose {
-            printer.print("copyFiles:")
-            printer.print(copyFiles.map(\.pathString).joined(separator: "\n"))
-        }
-
         return copyFiles
     }
 }
@@ -245,6 +162,41 @@ extension SwiftBuildArch {
         switch self {
         case .arm: "arm64"
         case .x86: "amd64"
+        }
+    }
+}
+
+/// Local to one export so concurrent runs cannot mix their active steps.
+private struct ExportLog {
+    let logger: (any LoggerWrapper)?
+    let printer: any Printer
+    let verbose: Bool
+    var step: StaticString = "prepare export"
+
+    mutating func start(_ operation: StaticString) {
+        step = operation
+        progress("Starting")
+    }
+
+    func finish() {
+        progress("Finished")
+    }
+
+    func failure() {
+        if let logger {
+            logger.error(for: Self.self, message: "[swift-export] Failed \(step)")
+        } else {
+            printer.print("[swift-export] Failed \(step)")
+        }
+    }
+
+    private func progress(_ event: StaticString) {
+        if let logger {
+            if verbose {
+                logger.debug(for: Self.self, message: "[swift-export] \(event) \(step)")
+            }
+        } else {
+            printer.print("[swift-export] \(event) \(step)")
         }
     }
 }

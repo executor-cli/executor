@@ -2,7 +2,12 @@
 
 ## Overview
 
-The command line to test swift package manager project using `swift`
+Use `executor swift build`, `test` or `export executable` to build, test or package a Swift project.
+
+With `--verbose`, Executor logs step names for Swift commands and archive creation.
+Failures identify the step even without verbose mode. Diagnostics in `app.log` omit
+command arguments, paths and tool output. Swift still prints its own output and
+writes the raw `log.log` report input. Treat that file and compiler output as sensitive.
 
 ## Description
 

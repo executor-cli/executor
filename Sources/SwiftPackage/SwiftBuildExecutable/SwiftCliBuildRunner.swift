@@ -1,6 +1,7 @@
 import ArchiveKit
 import ExecutorCore
 import Foundation
+import LoggingKitWrapper
 
 /// A namespace for building Swift CLI executables for different platforms.
 ///
@@ -100,7 +101,8 @@ public enum SwiftCliBuildRunner: Sendable {
             defaultBundleID: String,
             currentDirectory: AbsolutePath = .currentWorkingDirectory,
             fileManager: FileManagerProtocol = FileManager.default,
-            verbose: Bool
+            verbose: Bool,
+            logger: (any LoggerWrapper)? = nil
         ) -> Runner {
             SwiftBuildExecutableRunnerDefault(
                 swiftReleaseUseCase: swiftReleaseUseCase,
@@ -109,7 +111,8 @@ public enum SwiftCliBuildRunner: Sendable {
                 defaultBundleID: defaultBundleID,
                 currentDirectory: currentDirectory,
                 fileManager: fileManager,
-                verbose: verbose
+                verbose: verbose,
+                logger: logger
             )
         }
 

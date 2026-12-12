@@ -16,6 +16,7 @@ struct SwiftPackageCommandsTests {
         let fixture = try Fixture("SPM/Calculator")
         let result = try fixture.executor(["swift", "build", "-Xswiftc", "-DFIXTURE_BUILD_ERROR"])
         #expect(result.status != 0)
+        #expect(fixture.contents("app.log").contains("[swift-package] Failed build"))
         #expect(
             result.output.contains("cannot convert value of type 'String' to specified type 'Int'"),
             "\(result.output)"

@@ -1,5 +1,6 @@
 import ArgumentParser
 import ExecutorCore
+import LoggingKitWrapper
 import SwiftPackage
 
 struct SwiftBuild: AsyncParsableCommand {
@@ -21,10 +22,13 @@ struct SwiftBuild: AsyncParsableCommand {
     var creationLogsPath: AbsolutePath?
 
     func run() async throws {
+        let verbose = arguments.contains("--verbose")
+        let logger = try? LoggerWrapperFactory.makeLoggerKitForCLI(for: "swift-build", verbose: verbose)
         try await SwiftPackage.build(
             parameters: arguments,
             creationLogsPath: creationLogsPath,
-            verbose: arguments.contains(where: { $0 == "--verbose" })
+            verbose: verbose,
+            logger: logger
         )
     }
 }
