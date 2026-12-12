@@ -5,20 +5,17 @@ struct CodeCoverageCodecov: CodeCoverageService {
     private let currentDirectory: AbsolutePath
     private let ignoreFilenameRegex: String
     private let codecovJsonPath: AbsolutePath
-    private let verbose: Bool
     private let coverageCalculator: any CoverageCalculator
 
     init(
         currentDirectory: AbsolutePath,
         codecovJsonPath: AbsolutePath,
         ignoreFilenameRegex: String,
-        verbose: Bool = false,
         coverageCalculator: any CoverageCalculator
     ) {
         self.currentDirectory = currentDirectory
         self.ignoreFilenameRegex = ignoreFilenameRegex
         self.codecovJsonPath = codecovJsonPath
-        self.verbose = verbose
         self.coverageCalculator = coverageCalculator
     }
 
@@ -30,15 +27,6 @@ struct CodeCoverageCodecov: CodeCoverageService {
         guard let coverageFirst = coverage.data.first else { return 0.0 }
 
         let files = coverageFirst.filteringFiles(excludedFromSearchWithPattern: ignoreFilenameRegex).files
-
-        if verbose {
-            files.forEach {
-                print(
-                    $0.filename,
-                    "coverage: \($0.summary.percent), line: \($0.summary.count)"
-                )
-            }
-        }
 
         return try coverageCalculator.calculate(files: files)
     }

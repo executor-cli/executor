@@ -2,6 +2,8 @@
 
 How `executor coverage swift` is wired internally, with step-by-step flow diagrams.
 
+Use `--verbose` to trace artifact discovery, analysis and formatting on stderr. The command appends step names to `app.log` when writable. File paths and tool arguments stay out of diagnostics, and stdout carries the formatted coverage value.
+
 ## Overview
 
 The `executor coverage swift` subcommand reports a single coverage percentage for a Swift Package Manager project. It supports three backends, chosen with `--type`:

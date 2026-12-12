@@ -11,7 +11,7 @@ public enum CommandRunnerServiceFactory {
     /// `DestinationSimulator` protocol.
     public static func make(verbose: Bool = false) -> any CommandRunnerService {
 #if os(macOS)
-        CommandRunnerServiceXcrun(verbose: verbose)
+        CommandRunnerServiceXcrun()
 #else
         CommandRunnerServiceLinux()
 #endif
