@@ -766,19 +766,28 @@ touching keychain / signing / match / notarization **must** log every step.
 
 ---
 
-## xcodebuild / docc output
+## xcodebuild / docc output — one decorator chain
 
-Every xcodebuild and docc call goes through
-`XcodeBuildOutputFactory.make(settings:formatting:).run(command, verbose:)` (`Sources/XcodeBuild/XcodeBuildOutput/`).
-Never build `CommandShellDataHandler`s for them by hand.
+Every xcodebuild and docc call runs through `CommandRunner.stream(_:output:)` with an
+`XcodeBuildOutputFactory.make(settings:formatting:)` output (`Sources/XcodeBuild/CommandShellOutput/`). Never
+build `CommandShellDataHandler`s for them by hand.
 
-- `CommandShellDataHandlerLines` hands whole lines to `XcodeBuildOutputPrinter`, which logs each raw line, keeps
-  the errors and warnings (`XcodeBuildDiagnostic`, read from the raw line: xcbeautify's parser is not public),
-  formats with xcbeautify and prints a summary at the end. A failure throws `XcodeBuildOutputError` (short,
-  points to the summary and the log) instead of dumping stderr.
-- CLI: `--renderer auto|terminal|github-actions`, `--quiet`, `--log-path` (`XcodeBuildOutputOptions`). Colors only
-  on a terminal without `NO_COLOR`.
-- User-visible output is checked in `Tests/IntegrationTests/XcodeBuildOutputTests.swift`.
+```
+stdout/stderr → LineBufferingHandler (whole lines) ─┬→ RawLogSink      (one log, both streams in order)
+                                                    ├→ DiagnosticsCollector (errors, warnings, test failures)
+                                                    ├→ QuietFilter → XcbeautifyFormatter → ConsolePrinter
+                                                    └→ SummaryPrinter  (at the end)
+```
+
+- Each step is an `OutputLineHandler` doing one job; `OutputLinePipeline` serializes both streams, so steps need no
+  locks. A new behavior is a new step in the factory, not a flag in an existing step.
+- Diagnostics are read from the raw lines (`XcodeBuildDiagnostic.parse`), never from xcbeautify output: xcbeautify
+  drops lines and its parser is not public.
+- A failed run throws `XcodeBuildFailure` (short, points to the summary and the log), not the stderr dump.
+- CLI: `--renderer auto|terminal|github-actions|teamcity|azure-devops`, `--quiet`, `--quieter`, `--log-path`
+  (`XcodeBuildOutputOptions`). Colors on terminals and GitLab CI unless `NO_COLOR` is set.
+- Tests: unit tests use the logs recorded in `Tests/XcodeBuildTests/Resources/XcodebuildLogs`; user-visible output
+  is checked in `Tests/IntegrationTests/XcodeBuildOutputTests.swift`.
 
 ---
 

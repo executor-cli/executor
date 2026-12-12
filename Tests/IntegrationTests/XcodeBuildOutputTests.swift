@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 
-/// How `executor xcodebuild` prints and logs (`Sources/XcodeBuild/XcodeBuildOutput`), on the Xcode fixture.
+/// How `executor xcodebuild` prints and logs (`Sources/XcodeBuild/CommandShellOutput`), on the Xcode fixture.
 @Suite(.enabled(if: Integration.isEnabled), .serialized)
 struct XcodeBuildOutputTests {
     private static let buildError = "OTHER_SWIFT_FLAGS=$(inherited) -DFIXTURE_BUILD_ERROR -DFIXTURE_WARNING"
@@ -37,11 +37,24 @@ struct XcodeBuildOutputTests {
         let result = try build(fixture)
 
         #expect(result.status != 0)
-        #expect(result.output.contains("── 1 error(s), 1 warning(s)"), "\(result.output)")
-        #expect(result.output.contains("✖ "), "\(result.output)")
-        #expect(result.output.contains("Arithmetic.swift:21:30: \(Self.errorMessage)"), "\(result.output)")
-        #expect(result.output.contains("xcodebuild exited with 65: 1 error(s)"), "\(result.output)")
-        #expect(!result.output.contains("\u{1B}["), "ANSI escape codes in a non-terminal output")
+        #expect(
+            result.output.contains("── BUILD FAILED · 1 error · 0 test failures · 1 warning"),
+            "\(result.output)"
+        )
+        #expect(
+            result.output.contains("CalculatorKit/Arithmetic.swift:21:30: \(Self.errorMessage)"),
+            "\(result.output)"
+        )
+        #expect(
+            result.output.contains("xcodebuild exited with 65 (BUILD FAILED): 1 error(s)"),
+            "\(result.output)"
+        )
+        #expect(
+            !result.output.contains("Command exited with status"),
+            "stderr dumped again:\n\(result.output)"
+        )
+        // The source line under the error is shown, not the first lines of the snippet.
+        #expect(result.output.contains("let fixtureBuildError: Int = \"not an int\""), "\(result.output)")
     }
 
     @Test
@@ -52,7 +65,15 @@ struct XcodeBuildOutputTests {
             environment: ["GITHUB_ACTIONS": "true", "GITLAB_CI": nil, "NO_COLOR": nil]
         )
         #expect(result.output.contains("::error file="), "\(result.output)")
+        #expect(result.output.contains(",line=21,col=30::"), "\(result.output)")
         #expect(result.output.contains("::warning file="), "\(result.output)")
+    }
+
+    @Test
+    func pipedOutputHasNoColors() throws {
+        let fixture = try Fixture("Xcode/Calculator")
+        let result = try build(fixture)
+        #expect(!result.output.contains("\u{1B}["), "ANSI escape codes in a non-terminal output")
     }
 
     @Test
@@ -64,7 +85,10 @@ struct XcodeBuildOutputTests {
         )
         #expect(result.output.contains("\u{1B}["), "GitLab job logs render ANSI colors")
         #expect(!result.output.contains("::error file="), "\(result.output)")
-        #expect(result.output.contains("── 1 error(s), 1 warning(s)"), "\(result.output)")
+        #expect(
+            result.output.contains("── BUILD FAILED · 1 error · 0 test failures · 1 warning"),
+            "\(result.output)"
+        )
     }
 
     @Test
@@ -80,6 +104,19 @@ struct XcodeBuildOutputTests {
     }
 
     @Test
+    func quieterKeepsOnlyTheError() throws {
+        let fixture = try Fixture("Xcode/Calculator")
+        let full = try build(fixture)
+        let quieter = try build(fixture, options: ["--quieter"])
+        #expect(quieter.output.contains(Self.errorMessage), "\(quieter.output)")
+        #expect(!quieter.output.contains("Compiling"), "\(quieter.output)")
+        #expect(
+            quieter.output.count < full.output.count / 2,
+            "quieter: \(quieter.output.count), full: \(full.output.count)"
+        )
+    }
+
+    @Test
     func logIsReplacedByEachRunAndKeepsTheRawOutput() throws {
         let fixture = try Fixture("Xcode/Calculator")
         _ = try build(fixture, options: ["--log-path", "logs/build.log"])
@@ -90,6 +127,7 @@ struct XcodeBuildOutputTests {
         let success = try build(fixture, options: ["--log-path", "logs/build.log"], buildSettings: [])
         #expect(success.status == 0, "\(success.output)")
         #expect(!fixture.contents("logs/build.log").contains(Self.errorMessage))
+        #expect(fixture.contents("logs/build.log").contains("** BUILD SUCCEEDED **"))
     }
 }
 #endif

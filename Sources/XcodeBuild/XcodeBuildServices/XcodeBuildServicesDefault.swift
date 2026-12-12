@@ -30,8 +30,9 @@ struct XcodeBuildServicesDefault: XcodeBuildServices {
 
         let commandArguments = try configurator.build()
 
-        try await XcodeBuildOutputFactory.make(settings: parameters.output).run(
+        try await CommandRunner.stream(
             .init("/usr/bin/xcrun", arguments: commandArguments),
+            output: XcodeBuildOutputFactory.make(settings: parameters.output),
             verbose: verbose
         )
     }

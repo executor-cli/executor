@@ -6,14 +6,18 @@ import XcodeBuild
 struct XcodeBuildOutputOptions: ParsableArguments {
     @Option(
         help: """
-        auto (GitHub Actions annotations when detected, terminal otherwise), terminal, github-actions. \
+        How the output is printed: auto (GitHub Actions, Azure DevOps or TeamCity annotations when detected, \
+        the terminal otherwise), terminal, github-actions, teamcity, azure-devops. \
         Colors on a terminal and on GitLab CI, never with NO_COLOR.
         """
     )
     var renderer: XcodeBuildOutputSettings.Renderer = .auto
 
-    @Flag(help: "Print only errors, warnings and test results (the log keeps everything).")
+    @Flag(help: "Print only warnings, errors and test failures (the full output stays in the log).")
     var quiet: Bool = false
+
+    @Flag(help: "Print only errors and test failures (the full output stays in the log).")
+    var quieter: Bool = false
 
     @Option(
         help: "The unformatted log of stdout and stderr, replaced on each run (default: ./xcbuild.log).",
@@ -23,7 +27,11 @@ struct XcodeBuildOutputOptions: ParsableArguments {
     var logPath: AbsolutePath?
 
     var settings: XcodeBuildOutputSettings {
-        XcodeBuildOutputSettings(renderer: renderer, quiet: quiet, logPath: logPath)
+        XcodeBuildOutputSettings(
+            renderer: renderer,
+            verbosity: quieter ? .errors : quiet ? .warningsAndErrors : .all,
+            logPath: logPath
+        )
     }
 }
 

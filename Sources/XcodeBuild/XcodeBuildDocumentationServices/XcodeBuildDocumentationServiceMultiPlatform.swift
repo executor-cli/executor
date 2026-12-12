@@ -26,12 +26,13 @@ struct XcodeBuildDocumentationServiceMultiPlatform: XcodeBuildDocumentationServi
 
             let commandArgumentsBuild = try configuratorBuild.build()
 
-            try await XcodeBuildOutputFactory.make(settings: parameters.output).run(
+            try await CommandRunner.stream(
                 .init(
                     "/usr/bin/xcrun",
                     arguments: commandArgumentsBuild,
                     environment: configuratorBuild.environments
                 ),
+                output: XcodeBuildOutputFactory.make(settings: parameters.output),
                 verbose: verbose
             )
 
@@ -50,8 +51,9 @@ struct XcodeBuildDocumentationServiceMultiPlatform: XcodeBuildDocumentationServi
 
             let commandArguments = try configurator.build()
 
-            try await XcodeBuildOutputFactory.make(settings: parameters.output).run(
+            try await CommandRunner.stream(
                 .init("/usr/bin/xcrun", arguments: commandArguments),
+                output: XcodeBuildOutputFactory.make(settings: parameters.output),
                 verbose: verbose
             )
         }
@@ -105,11 +107,11 @@ struct XcodeBuildDocumentationServiceMultiPlatform: XcodeBuildDocumentationServi
             .setHostingBasePath(using: documentationParameters, doccarchive: doccarchive)
             .enableExperimentalExternalLinkSupport()
             .build()
-        try await XcodeBuildOutputFactory.make(settings: documentationParameters.output, formatting: false)
-            .run(
-                .init(doccPath, arguments: arguments),
-                verbose: verbose
-            )
+        try await CommandRunner.stream(
+            .init(doccPath, arguments: arguments),
+            output: XcodeBuildOutputFactory.make(settings: documentationParameters.output, formatting: false),
+            verbose: verbose
+        )
     }
 
     func generateDocumentation(
@@ -131,11 +133,11 @@ struct XcodeBuildDocumentationServiceMultiPlatform: XcodeBuildDocumentationServi
             .allowArbitraryCatalogDirectories()
             .enableExperimentalExternalLinkSupport()
             .build()
-        try await XcodeBuildOutputFactory.make(settings: documentationParameters.output, formatting: false)
-            .run(
-                .init(doccPath, arguments: arguments),
-                verbose: verbose
-            )
+        try await CommandRunner.stream(
+            .init(doccPath, arguments: arguments),
+            output: XcodeBuildOutputFactory.make(settings: documentationParameters.output, formatting: false),
+            verbose: verbose
+        )
 
         let content = GenerateIndexFileConfiguratorFactory.make(using: .stencil)
             .generateIndexForDocumentation(

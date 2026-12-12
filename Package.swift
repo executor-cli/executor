@@ -230,7 +230,8 @@ let package = Package(
                 .target(name: "SwiftPackageDescription")
             ],
             resources: [
-                .copy("Resources/Fixtures/iOS-application-2.zip")
+                .copy("Resources/Fixtures/iOS-application-2.zip"),
+                .copy("Resources/XcodebuildLogs")
             ],
             swiftSettings: [
                 .swiftLanguageMode(.v5)

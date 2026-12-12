@@ -30,8 +30,9 @@ struct XcodeBuildServicesExportArchive: XcodeBuildServices {
         }
 
         for arguments in exportCommandArguments {
-            try await XcodeBuildOutputFactory.make(settings: parameters.output, formatting: false).run(
+            try await CommandRunner.stream(
                 .init("/usr/bin/xcrun", arguments: arguments),
+                output: XcodeBuildOutputFactory.make(settings: parameters.output, formatting: false),
                 verbose: verbose
             )
         }

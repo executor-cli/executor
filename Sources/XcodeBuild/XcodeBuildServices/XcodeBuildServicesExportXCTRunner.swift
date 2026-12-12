@@ -26,8 +26,9 @@ struct XcodeBuildServicesExportXCTRunner: XcodeBuildServices {
 
         let arguments = try exportConfigurator.build()
 
-        try await XcodeBuildOutputFactory.make(settings: parameters.output).run(
+        try await CommandRunner.stream(
             .init("/usr/bin/xcrun", arguments: arguments),
+            output: XcodeBuildOutputFactory.make(settings: parameters.output),
             verbose: verbose
         )
     }
