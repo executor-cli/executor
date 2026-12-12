@@ -4,6 +4,8 @@ Set up encrypted S3 signing assets, archive with a disposable keychain, and uplo
 
 ## Overview
 
+If your encrypted signing files live in Git, follow <doc:match-git> for the signing step. The Makefile below uses S3.
+
 Use the Makefile at the end of this guide from the app's project root. **`deploy-ios` uploads to App Store Connect.** Run `audit-signing` first to check S3 selection and decryption without installing anything.
 
 This example covers one app bundle ID and one Apple team. For extensions, arrange compatible profiles for every target separately. The install command below selects only the named app.
