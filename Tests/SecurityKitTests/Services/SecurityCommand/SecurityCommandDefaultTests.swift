@@ -1,3 +1,4 @@
+import CommandLineKit
 import ExecutorCore
 import Foundation
 import Testing
@@ -86,23 +87,25 @@ struct SecurityCommandDefaultTests {
         #expect(fileManager.pathForCLINames == ["security"])
     }
 
-    // MARK: - Real `/usr/bin/security` integration
+    @Test(arguments: ["", "/tmp/Build.keychain-db\n/tmp/Personal.keychain-db"])
+    func keychainOutputDoesNotRequireHostKeychains(_ output: String) async throws {
+        let files = FileManagerStub()
+        files.pathForCLIReturnValue = "/bin/echo"
+        let sut = SecurityCommandDefault(fileManager: files)
+        #expect(try await sut.runSecurityReturnString(using: [output]) == output)
+        let lines = output.split(separator: "\n").map(String.init)
+        #expect(try await sut.runSecurityReturnStrings(using: [output]) == lines)
+    }
 
-    @Test(
-        "given_real_security_binary_when_runSecurityReturnString_list_keychains_then_returns_non_empty_output"
-    )
-    func runSecurityReturnString_listKeychains_returnsOutput() async throws {
-#if !os(Linux)
-        // GIVEN
-        let sut = SecurityCommandDefault(verbose: false)
-
-        // WHEN — list-keychains is read-only and always prints at least the login
-        // keychain on a standard macOS host.
-        let output = try await sut.runSecurityReturnString(using: ["list-keychains", "-d", "user"])
-
-        // THEN
-        #expect(!output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-#endif
+    @Test
+    func preferenceQueriesRejectAmbiguousSuccess() {
+        let diagnostic = CommandResult(exitCode: 0, stderr: Data("SecKeychainGetPath failed".utf8))
+        let invalidUTF8 = CommandResult(exitCode: 0, stdout: Data([0xFF]))
+        for result in [diagnostic, invalidUTF8] {
+            #expect(throws: SecurityError.invalidKeychainSearchList) {
+                try KeychainPreference.validateOutput(result)
+            }
+        }
     }
 
     @Test("given_real_security_binary_when_runSecurity_list_keychains_then_does_not_throw")
@@ -113,22 +116,6 @@ struct SecurityCommandDefaultTests {
 
         // WHEN / THEN — Void-returning variant must complete cleanly for a benign query.
         try await sut.runSecurity(using: ["list-keychains", "-d", "user"])
-#endif
-    }
-
-    @Test(
-        "given_real_security_binary_when_runSecurityReturnStrings_list_keychains_then_returns_non_empty_array"
-    )
-    func runSecurityReturnStrings_listKeychains_returnsArray() async throws {
-#if !os(Linux)
-        // GIVEN
-        let sut = SecurityCommandDefault(verbose: false)
-
-        // WHEN
-        let lines = try await sut.runSecurityReturnStrings(using: ["list-keychains", "-d", "user"])
-
-        // THEN
-        #expect(!lines.isEmpty)
 #endif
     }
 }

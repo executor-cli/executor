@@ -1,3 +1,4 @@
+import CommandLineKit
 import ExecutorCore
 import Foundation
 import Path
@@ -220,6 +221,119 @@ struct KeychainServicesDefaultTests {
             ["default-keychain", "-d", "user"], ["login-keychain"]
         ])
         #expect(command.runSecurityReturnStringsUsingCallsCount == 0)
+    }
+
+    @Test
+    func missingPreferencesAllowDedicatedKeychainDeletion() async throws {
+        let command = SecurityCommandMock()
+        let files = FileManagerStub()
+        files.fileExistsAtPathReturnValue = true
+        let sut = makeSUT(securityCommand: command, fileManager: files)
+        command.runSecurityReturnStringUsingClosure = { args in
+            switch args.first {
+            case "default-keychain":
+                let message = "security: SecKeychainCopyDomainDefault user: A default keychain could not be found."
+                throw CommandError.nonZeroExit(.init(exitCode: 1, stderr: Data(message.utf8)))
+            case "login-keychain":
+                throw CommandError.nonZeroExit(.init(
+                    exitCode: 1,
+                    stderr: Data(
+                        "security: SecKeychainCopyLogin: The specified keychain could not be found.\n"
+                            .utf8
+                    )
+                ))
+            default: return ""
+            }
+        }
+
+        try await sut.deleteKeychain(name: "Build")
+        #expect(command.runSecurityReturnStringUsingReceivedInvocations.last == [
+            "delete-keychain", sut.keychainPath(name: "Build").pathString
+        ])
+    }
+
+    @Test(arguments: ["login-keychain", "default-keychain"])
+    func configuredKeychainIsProtectedWhenOtherIsAbsent(_ configured: String) async throws {
+        let command = SecurityCommandMock()
+        let sut = makeSUT(securityCommand: command)
+        let target = sut.keychainPath(name: "Custom")
+        command.runSecurityReturnStringUsingClosure = { args in
+            args.first == configured ? target.pathString : "  <NULL>\n"
+        }
+        await #expect(throws: SecurityError.cannotDeleteDefaultKeychain(name: "Custom")) {
+            try await sut.deleteKeychain(name: "Custom")
+        }
+        #expect(command.runSecurityReturnStringsUsingCallsCount == 0)
+    }
+
+    @Test(arguments: [
+        "security: SecKeychainCopyLogin: User interaction is not allowed.",
+        "security: SecKeychainCopyLogin: -25294\nPermission denied",
+        "security: SecKeychainCopyDomainDefault user: -25307",
+        ""
+    ])
+    func unknownLoginFailureBlocksDeletion(_ diagnostic: String) async throws {
+        let command = SecurityCommandMock()
+        let sut = makeSUT(securityCommand: command)
+        command.runSecurityReturnStringUsingClosure = { args in
+            if args.first == "login-keychain" {
+                throw CommandError.nonZeroExit(.init(exitCode: 1, stderr: Data(diagnostic.utf8)))
+            }
+            return ""
+        }
+        await #expect(throws: CommandError.self) { try await sut.deleteKeychain(name: "Build") }
+        #expect(command.runSecurityReturnStringsUsingCallsCount == 0)
+    }
+
+    @Test
+    func malformedDefaultBlocksDeletion() async throws {
+        let command = SecurityCommandMock()
+        command.runSecurityReturnStringUsingReturnValue = "relative.keychain-db"
+        let sut = makeSUT(securityCommand: command)
+        await #expect(throws: SecurityError.invalidKeychainSearchList) {
+            try await sut.deleteKeychain(name: "Build")
+        }
+        #expect(command.runSecurityReturnStringUsingCallsCount == 1)
+    }
+
+    @Test(arguments: ["", "  <NULL>\n"])
+    func emptyPreferencesStillFailRequiredLookups(_ output: String) async throws {
+        let command = SecurityCommandMock()
+        command.runSecurityReturnStringUsingReturnValue = output
+        let sut = makeSUT(securityCommand: command)
+        await #expect(throws: SecurityError.invalidKeychainSearchList) {
+            try await sut.defaultKeychain(keychainDomain: .user, specifiedKeychains: nil, folder: nil)
+        }
+        await #expect(throws: SecurityError.invalidKeychainSearchList) { try await sut.loginKeychain() }
+    }
+
+    @Test
+    func signingWithoutLoginUsesDedicatedKeychain() async throws {
+        let command = SecurityCommandMock()
+        let files = FileManagerStub()
+        files.fileExistsAtPathReturnValue = true
+        let parser = SecurityIdentitiesUseCaseMock()
+        parser.parseIdentitiesFromReturnValue = IdentityListing(valid: [Identity(
+            index: 1,
+            hash: "A",
+            name: "test"
+        )])
+        let sut = makeSUT(securityCommand: command, identitiesUseCase: parser, fileManager: files)
+        let target = sut.keychainPath(name: "Build")
+        command.runSecurityReturnStringsUsingReturnValue = [target.pathString]
+        command.runSecurityReturnStringUsingClosure = { args in
+            if args.first == "login-keychain" {
+                let diagnostic = Data("security: SecKeychainCopyLogin: -25294".utf8)
+                throw CommandError.nonZeroExit(.init(exitCode: 1, stderr: diagnostic))
+            }
+            return ""
+        }
+        var ran = false
+        try await sut.withSigningKeychain(name: "Build", password: "fixture") { path in
+            #expect(path == target)
+            ran = true
+        }
+        #expect(ran)
     }
 
     @Test(arguments: [true, false])

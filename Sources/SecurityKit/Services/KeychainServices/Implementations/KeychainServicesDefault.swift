@@ -227,6 +227,21 @@ struct KeychainServicesDefault: KeychainServices, Sendable {
         return try BuildKeychain.parse(output)
     }
 
+    func configuredLoginKeychain() async throws -> AbsolutePath? {
+        try await configuredKeychain(.login)
+    }
+
+    func configuredUserDefaultKeychain() async throws -> AbsolutePath? {
+        try await configuredKeychain(.userDefault)
+    }
+
+    private func configuredKeychain(_ preference: KeychainPreference) async throws -> AbsolutePath? {
+        logger.debug(for: Self.self, message: "[keychain] checking \(preference) preference")
+        let path = try await preference.read(using: securityCommand)
+        logger.debug(for: Self.self, message: "[keychain] \(preference) configured: \(path != nil)")
+        return path
+    }
+
     func setDefaultKeychain(name: String, domain: KeychainDomain) async throws {
         let keychainPath = keychainsDirectory.appending(
             component: formatKeychain(name: name)
