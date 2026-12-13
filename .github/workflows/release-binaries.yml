@@ -37,27 +37,26 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@v2
+      - uses: actions/setup-node@v6
         if: ${{ !inputs.package_existing }}
         with:
-          install_args: github:executor-cli/executor
+          node-version: '24.21.0'
+          package-manager-cache: false
+
+      - name: Install release tooling
+        if: ${{ !inputs.package_existing }}
+        run: npm ci --ignore-scripts --engine-strict
 
       - name: Preview the semantic release
-        if: ${{ !inputs.package_existing }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          "$(mise which executor)" release package --dry-run --write-change-log --current-directory . |
-            tee "$RUNNER_TEMP/preview"
+        if: inputs.dry_run && !inputs.package_existing
+        run: node .github/scripts/release.mjs --dry-run
 
-      - name: Open a release PR or publish the reviewed version
+      - name: Open a version PR or publish the reviewed version
         id: publish
         if: ${{ !inputs.dry_run && !inputs.package_existing && github.ref == 'refs/heads/main' }}
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-        run: bash Scripts/release-pr.sh "$RUNNER_TEMP/preview"
+        run: node .github/scripts/release.mjs --publish
 
       - id: existing
         if: inputs.package_existing && !inputs.dry_run

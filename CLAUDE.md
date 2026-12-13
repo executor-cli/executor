@@ -159,7 +159,7 @@ executor/
 ├── Package.swift                          # Swift Package Manager manifest
 ├── Dockerfile                             # Docker container build
 ├── .github/workflows/                     # GitHub Actions (ci, release-binaries, pages)
-├── releaserc.yml + bumpversion.sh         # Release configuration
+├── .github/scripts/                      # Release tooling and CI helpers
 ├── mise.toml                              # Toolchain + every task (build, test, lint, release)
 ├── Package.resolved                       # Locked dependency versions
 ├── .editorconfig                          # Editor configuration
@@ -459,13 +459,13 @@ uploaded. A known bug is marked `withKnownIssue("#<issue>: …")` instead of bei
 
 ### GitHub Actions (`.github/workflows/`)
 
-All workflows call the reusable workflows of `amine2233/ci-shared`, which only set up runners and run
+Build and test workflows call the reusable workflows of `amine2233/ci-shared`, which only set up runners and run
 the mise tasks above (keep the task names stable: `test`, `test-coverage`, `lint`, `build-release`,
 `release`, `build_documentations`, `check_merge_request_title`).
 
 1. **`ci.yml`** — on push / pull request to `main`: tests on macOS and Linux, `lint` on pull requests.
-2. **`release-binaries.yml`** — manual (`workflow_dispatch`, dry run by default): runs `mise run release`
-   (semantic-release from conventional commits, driven by `releaserc.yml` + `bumpversion.sh`), attaches
+2. **`release-binaries.yml`** — manual (`workflow_dispatch`, dry run by default): uses semantic-release via
+   `.github/scripts/release.mjs` to propose a version PR and then publish from `main`. It attaches
    `executor-<target>.tar.gz` (binary + `executor_XcodeBuild` bundle) for darwin-amd64/arm64 and
    linux-x86_64/arm64 from its own matrix, then publishes the
    multi-arch image `ghcr.io/executor-cli/executor:<version>` (+ `<major>.<minor>`, `<major>`, `latest`).
@@ -491,7 +491,7 @@ Not wired into CI — they exercise real macOS keychains / S3 and are run by han
 mise run check_match_s3_fetch [--bundle-id …] [--type …]  # `security match install remote-storage` end-to-end against a throwaway keychain (requires AWS_* + ENCRYPTION_SECRET + P12_PASSWORD)
 ```
 
-The scripts live in `Scripts/check_*.sh`. Each script is idempotent and safe to re-run.
+The scripts live in `.github/scripts/check_*.sh`. Each script is idempotent and safe to re-run.
 
 ## Deployment and Release Process
 

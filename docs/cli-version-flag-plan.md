@@ -14,7 +14,7 @@ The top-level `version` command has been removed. Change scripts to use `executo
 
 ## Release checks
 
-The root ArgumentParser configuration reads `ExecutorVersion.version`. Keep the constant in `Sources/executor/Version/Version.swift` so `bumpversion.sh` can stamp the binary. The release workflow checks the packaged executable against the release tag via `EXECUTOR_EXPECTED_VERSION`. Run the following checks locally from the repository root.
+The root ArgumentParser configuration reads `ExecutorVersion.version`. Keep the constant in `Sources/executor/Version/Version.swift` so `.github/scripts/bumpversion.sh` can stamp the binary. The release workflow checks the packaged executable against the release tag via `EXECUTOR_EXPECTED_VERSION`. Run the following checks locally from the repository root.
 
 ```bash
 set -euo pipefail

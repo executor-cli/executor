@@ -161,20 +161,21 @@ listed by fingerprint in `.gitleaksignore`.
 
 ## CI Checks & Release
 
-The `check-ci` and `release` commands live in [ci-release](https://github.com/executor-cli/semantic-release-cli), with the same names and options.
-
-Releases follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:` → minor, `fix:` / `perf:` →
-patch, `!` → major), configured by `releaserc.yml` and `bumpversion.sh`:
+[semantic-release](https://github.com/semantic-release/semantic-release) uses
+Conventional Commits to calculate the next version. A `feat:` increments the minor
+version, a `fix:` or `perf:` increments the patch version and `!` or
+`BREAKING CHANGE` increments the major version. The local task installs the
+locked Node dependencies and previews the current commit without publishing.
 
 ```bash
-mise run release --dry-run --write-change-log   # preview the next version and changelog
+mise run release --dry-run
 ```
 
 Run **Release Binaries** on `main` to preview a release. To publish, disable
 `dry_run` and leave `package_existing` off. If the version needs a bump, CI uses
 `RELEASE_TOKEN` to push a `chore/bump-<version>` branch and open a PR. Review and
 merge that PR, then dispatch again with the same settings. When the version
-and changelog already match the preview, CI tags the tested commit, publishes
+and changelog already match the preview, semantic-release tags the tested commit, publishes
 the release and builds the binaries and images. Merging alone never publishes.
 The token needs repository contents and pull request write permissions.
 

@@ -9,7 +9,7 @@
 swift = "6.4.3"
 # Formatter and linters (format, check_code, check_documentation, lint).
 "github:executor-cli/assay-cli" = "1.1.6"
-# Last released executor: release, check_merge_request_title, test-coverage, build_documentations.
+# Pinned executor: check_merge_request_title, test-coverage, build_documentations.
 # 0.28.5 ships no linux-arm64 archive: skip it there (that runner only runs build-release).
 "github:executor-cli/executor" = { version = "0.28.5", os = ["macos", "linux/x64"] }
 # Secret scanning (check_secrets).
@@ -21,7 +21,7 @@ INSTALL_DIR = "{{ env.HOME }}/.local/bin"
 BIN_NAME = "executor"
 _.path = ["{{ env.HOME }}/.local/bin"]
 # Ubuntu 26.04 runners lack libxml2.so.2, needed by the 24.04 Swift toolchain and executor.
-_.source = "Scripts/linux-compat-libs.sh"
+_.source = ".github/scripts/linux-compat-libs.sh"
 
 [tasks.build]
 description = "Build the release binary"
@@ -61,38 +61,14 @@ ls "$DIST_DIR"
 '''
 
 [tasks.release]
-description = "Run semantic-release. Use --dry-run to preview without publishing."
+description = "Preview the next version and notes with semantic-release"
+tools = { node = "24.21.0" }
 usage = '''
-flag "-d --dry-run" help="Preview the release without publishing (no tag, no commit, no GitHub Release)"
-flag "--write-change-log" help="Enable writing a changelog"
-flag "--skip-ci/--no-skip-ci" help="Skip CI (default: --skip-ci)" default="true"
-flag "--verbose" help="Enable verbose mode"
+flag "-d --dry-run" help="Preview only. Publishing requires Release Binaries on main."
 '''
 run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-
-dry_run_opt=""
-if [[ "${usage_dry_run:-}" == "true" ]]; then
-    dry_run_opt="--dry-run"
-fi
-
-enable_changelog_opt=""
-if [[ "${usage_write_change_log:-}" == "true" ]]; then
-    enable_changelog_opt="--write-change-log"
-fi
-
-enable_verbose_opt=""
-if [[ "${usage_verbose:-}" == "true" ]]; then
-    enable_verbose_opt="--verbose"
-fi
-
-skip_ci_opt="--skip-ci"
-if [[ "${usage_skip_ci:-}" == "false" ]]; then
-    skip_ci_opt="--no-skip-ci"
-fi
-
-executor release package $dry_run_opt $enable_changelog_opt $enable_verbose_opt $skip_ci_opt --current-directory .
+npm ci --ignore-scripts --engine-strict
+node .github/scripts/release.mjs --dry-run
 '''
 
 [tasks.test]
@@ -319,7 +295,7 @@ usage = '''
 flag "--bundle-id <bundle-id>" help="Remote bundle id" default="markpages" env="REMOTE_BUNDLE_ID"
 flag "--type <type>" help="Profile type" default="Development" env="TYPE"
 '''
-run = './Scripts/check_match_s3_fetch.sh --bundle-id "${usage_bundle_id?}" --type "${usage_type?}"'
+run = './.github/scripts/check_match_s3_fetch.sh --bundle-id "${usage_bundle_id?}" --type "${usage_type?}"'
 
 # --- Git worktrees (siblings under ../executor-worktrees/) ---
 

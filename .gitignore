@@ -28,3 +28,4 @@ app-*.log
 .match-s3-fetch-output/
 /factory/jobs/
 /.worktrees/
+/node_modules/
