@@ -131,8 +131,16 @@ enum AltoolRunner {
         verbose: Bool
     ) async throws {
         let command = try await altoolCommand(arguments, environment: environment, verbose: verbose)
-        echo(command, hiding: secrets, verbose: verbose)
-        _ = try await CommandRunner.run(command, outputHandler: .default)
+        // Wait for the exit status before printing. Streaming raw chunks can expose credentials
+        // or print a generic failure before the associated stderr diagnostic.
+        let result = try await run(command, secrets: secrets, verbose: verbose)
+        let output = DeploymentDiagnostic.redacted(
+            String(decoding: result.stdout, as: UTF8.self),
+            secrets: secrets
+        )
+        if !output.isEmpty {
+            print(output)
+        }
     }
 
     static func decode<Model: Decodable & Sendable>(
@@ -142,8 +150,7 @@ enum AltoolRunner {
         verbose: Bool
     ) async throws -> Model {
         let command = try await altoolCommand(arguments, verbose: verbose)
-        echo(command, hiding: secrets, verbose: verbose)
-        let result = try await CommandRunner.run(command)
+        let result = try await run(command, secrets: secrets, verbose: verbose)
         return try CommandOutputHandlerCodable(type: type).handleOutput(result.stdout)
     }
 
@@ -163,12 +170,20 @@ enum AltoolRunner {
         )
     }
 
-    private static func echo(_ command: CommandRunner.Command, hiding secrets: [String], verbose: Bool) {
-        guard verbose else { return }
-
-        let line = secrets
-            .filter { !$0.isEmpty }
-            .reduce(command.commandLine) { $0.replacingOccurrences(of: $1, with: "***") }
-        print(line)
+    private static func run(
+        _ command: CommandRunner.Command,
+        secrets: [String],
+        verbose: Bool
+    ) async throws -> CommandResult {
+        if verbose {
+            print(DeploymentDiagnostic.redacted(command.commandLine, secrets: secrets))
+        }
+        do {
+            return try await CommandRunner.run(command)
+        } catch let CommandError.nonZeroExit(result) {
+            throw AltoolFailure(status: "exit \(result.exitCode)", result: result, secrets: secrets)
+        } catch let CommandError.uncaughtSignal(signal, result) {
+            throw AltoolFailure(status: "signal \(signal)", result: result, secrets: secrets)
+        }
     }
 }

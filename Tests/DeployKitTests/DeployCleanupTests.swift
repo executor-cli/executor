@@ -1,3 +1,5 @@
+import CommandLineKit
+import CommandLineKitTesting
 import DestinationDevices
 import ExecutorCore
 import Foundation
@@ -20,9 +22,15 @@ struct DeployCleanupTests {
             lock.withLock { messages.append(entry.message) }
         }
 
-        var output: String {
-            lock.withLock { messages.joined(separator: "\n") }
+        func output(for component: String) -> String {
+            lock.withLock { messages.filter { $0.hasPrefix("[\(component)]") }.joined(separator: "\n") }
         }
+    }
+
+    // SwiftLog permits a single process-wide bootstrap. Separate concurrent tests by component.
+    private static let destination = RecordingDestination()
+    private static let logger = Result {
+        try LoggerWrapperFactory.makeLoggerKit(for: "deploy-test", destinations: [destination])
     }
 
     enum Failure: Error, CaseIterable {
@@ -120,6 +128,51 @@ struct DeployCleanupTests {
     }
 
     @Test
+    func validationFailureReportsBothStreamsBeforeCleanupAndSkipsUpload() async throws {
+        let root = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root.path, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root.path) }
+        try Data(json.utf8).write(to: root.appending(component: "fastlane.json").path)
+        try Data().write(to: root.appending(component: "Example.ipa").path)
+        let token = AppleAPITokenOperationFactory.make(directory: root)
+        let logger = try Self.logger.get()
+        let tools = Tools(failure: .none)
+        let service = DeployKitFactory.makeDeploy(
+            deployOperation: ITuneTransporterFactory.make(), appleAPITokenOperation: token,
+            archiveServices: tools, exportArchiveServices: tools, version: tools, logger: logger
+        )
+        let options = DeployServiceParameters(
+            buildNumber: "1062", tag: "1.14.0", scheme: "Example", platform: .iOS,
+            archivePath: root, exportArchivePath: root, exportOptionsPlist: nil,
+            sentryProjectId: nil, enableClining: false
+        )
+        let runner = CommandLineRunnerStub(results: [
+            .init(exitCode: 0, stdout: Data("/tools/altool\n".utf8)),
+            .init(
+                exitCode: 65,
+                stdout: Data("Failed to validate package. FIXTURE".utf8),
+                stderr: Data("ERROR ITMS-90000: Example rejection, key=fixture".utf8)
+            )
+        ])
+        await CommandRunner.$current.withValue(runner) {
+            await #expect(throws: AltoolFailure.self) { try await service.deploy(options: options) }
+        }
+        let commands = await runner.commands
+        try #require(commands.count == 2)
+        #expect(commands[1].arguments.first == "--validate-app")
+        let log = Self.destination.output(for: "deploy")
+        #expect(log.contains("Failed App Store validation"))
+        #expect(log.contains("altool exit 65"))
+        #expect(log.contains("stderr: ERROR ITMS-90000: Example rejection"))
+        #expect(log.contains("stdout: Failed to validate package."))
+        #expect(!log.contains("FIXTURE"))
+        #expect(!log.contains("key=fixture"))
+        let failure = try #require(log.range(of: "altool exit 65"))
+        #expect(log[failure.upperBound...].contains("Finished temporary Apple credential cleanup"))
+        #expect(!FileManager.default.fileExists(atPath: token.directory.pathString))
+    }
+
+    @Test
     func cleanupDoesNotRereadJSON() throws {
         let root = AbsolutePath.temporary.appending(component: UUID().uuidString)
         try FileManager.default.createDirectory(at: root.path, withIntermediateDirectories: false)
@@ -152,9 +205,7 @@ struct DeployCleanupTests {
         let root = AbsolutePath.temporary.appending(component: UUID().uuidString)
         try FileManager.default.createDirectory(at: root.path, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: root.path) }
-        let destination = RecordingDestination()
-        let logger = try LoggerWrapperFactory.makeLoggerKit(for: "deploy-test", destinations: [destination])
-        defer { AppLoggerDefault.shared.removeDestination(id: destination.id) }
+        let logger = try Self.logger.get()
         let tools = Tools(failure: .none)
         let token = AppleAPITokenOperationMock(directory: root)
         token.loadFastlaneAPITokenReturnValue = FastlaneAPITokenJSONModel(
@@ -191,7 +242,7 @@ struct DeployCleanupTests {
             }
             #expect(!stapler.stapleExportFileVerboseCalled)
         }
-        let failed = destination.output
+        let failed = Self.destination.output(for: "notarize-xcode")
         #expect(failed.contains("[notarize-xcode] Starting xcodebuild archive"))
         #expect(failed.contains("Finished xcodebuild export"))
         #expect(failed.contains("Failed notarytool submit"))
@@ -210,7 +261,7 @@ struct DeployCleanupTests {
         #expect(stapler.stapleExportFileVerboseCallsCount == 1)
         #expect(archives.archiveReceivedInvocations.last?.named == "App-1.0-(123).zip")
         #expect(tool.submitExportFileXcodeAuthForceReceivedInvocations.last?.filePath.basename == "App.zip")
-        let success = destination.output
+        let success = Self.destination.output(for: "notarize-xcode")
         #expect(success.contains("Notarization submission returned Accepted"))
         #expect(success.contains("Finished stapling"))
         #expect(success.contains("Completed App 1.0 (123)"))
