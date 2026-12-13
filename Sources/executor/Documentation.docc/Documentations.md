@@ -17,6 +17,7 @@ Start with <doc:get-started> to install executor and run your first commands.
 
 - <doc:get-started>
 - <doc:deploy-ios>
+- <doc:deploy-notarize-spm>
 - <doc:cli-reference>
 
 ### Command Lines

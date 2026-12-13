@@ -29,8 +29,8 @@ since release creation and dSYM upload happen after the application upload.
 
 ## macOS notarization
 
-Use `executor deploy notarize xcode` for a macOS app or installer. Use
-`executor deploy notarize spm --deploy-type pkg` for a Swift package installer.
+Use `executor deploy notarize xcode` for a macOS app or installer. For a Swift package installer,
+follow <doc:deploy-notarize-spm> to set up signing, submit a package and verify the embedded executable.
 Both wait for Apple's response and log the submission ID and status. Only `Accepted`
 proceeds to stapling and ticket validation. The Swift package installer also runs
 `spctl --assess`. The SPM `zip` option packages a signed executable without submitting it to Apple.
