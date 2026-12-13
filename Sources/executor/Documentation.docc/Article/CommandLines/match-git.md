@@ -2,6 +2,11 @@
 
 Fetch encrypted signing files from a private HTTPS branch and check the selection before installing anything on macOS.
 
+## Choose a starting point
+
+- To try Match without AWS credentials, a remote repository or a signing identity, start with <doc:git-match-fixture>.
+- To use an existing private repository, follow the steps below. Run `executor security match install git --help` to confirm your binary includes the Git source.
+
 ## Prepare the repository
 
 Keep the same paths and encrypted bytes you use for S3. Put the Apple team ID at the repository root. For example, an iOS App Store build using the default `optimized` layout needs these paths.
@@ -74,12 +79,35 @@ executor security match install git com.example.calculator \
 
 Each invocation fetches the branch again. If it changed after the audit, repeat the dry run before installing. A Git failure stops the command. To use S3 again, choose `remote-storage` as described in <doc:match-install>.
 
-## Test with synthetic files
+## Use Git with Calculator
 
-From `Fixtures/Git/Match`, run `mise run smoke` to exercise local Git selection and decryption without a remote or signing credentials. Run `mise run seed` to inspect the generated signing repository in `.signing`. The `release/signing` branch contains encrypted placeholders for two teams and two apps.
+Build the current release binary from the Executor repository root. The Calculator tasks use that binary.
 
-To check a private HTTPS branch, run `mise run setup`, fill in the ignored `.env` file and run `mise run audit`. The audit fails if no certificates or no profiles match. The synthetic files are suitable only for dry runs.
+```bash
+mise run build
+cd Fixtures/Xcode/Calculator
+test -e .env || (umask 077 && cp .env.dist .env)
+```
 
-## Try the Calculator fixture
+Set these values in Calculator's ignored `.env`, replacing the sample team and repository. Supply `MATCH_GIT_ACCESS_TOKEN`, `ENCRYPTION_SECRET`, `KEYCHAIN_PASSWORD` and `P12_PASSWORD` separately through the environment or the same private file. The Calculator task uses the bundle ID `fr.intech-consulting.calculator`.
 
-Build Executor with `mise run build` at the repository root. In `Fixtures/Xcode/Calculator`, set `MATCH_SOURCE=git` and `MATCH_GIT_TEAM_ID` in the fixture environment alongside the Git settings and secrets above. Audit with the fixture bundle ID `fr.intech-consulting.calculator` and your team ID, then run `mise run match --type AppStore --platform iOS` to install. The fixture passes the team ID to Executor. When calling Executor directly, always supply `--team-id`.
+```text
+MATCH_SOURCE=git
+MATCH_GIT_TEAM_ID=TEAM123456
+MATCH_GIT_URL=https://git.example.com/mobile/signing.git
+MATCH_GIT_BRANCH=release/signing
+```
+
+From the fixture directory, load the mise environment for a dry run. Verify that the report lists the expected private key archive and Calculator profile before running the install command.
+
+```bash
+mise exec -- bash -c '../../../.build/release/executor security match install git fr.intech-consulting.calculator --team-id "$MATCH_GIT_TEAM_ID" --type AppStore --platform iOS --dry-run'
+```
+
+With real signing files, run `mise run match --type AppStore --platform iOS --keychain calculator-build`. This recreates the named build keychain. Set `MATCH_SOURCE=remote-storage` to switch the fixture back to S3.
+
+## Topics
+
+### Practice with a test repository
+
+- <doc:git-match-fixture>
