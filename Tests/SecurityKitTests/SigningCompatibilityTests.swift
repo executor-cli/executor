@@ -123,9 +123,37 @@ struct SigningCompatibilityTests {
         }
     }
 
+    @Test(arguments: [MatchCertType.development, .appstore])
+    func appAndExtensionProfilesPassTogether(_ type: MatchCertType) throws {
+        let profiles = try [
+            "com.example.app", "com.example.app.share",
+            "com.example.app.safari-extension", "com.example.app.watch.widget"
+        ].map {
+            try makeProfile(certificates: [certA], app: $0, distribution: type == .appstore)
+        }
+        try SigningCompatibility.check(
+            profiles: profiles, signingCertificates: [certA], bundleIdentifier: "com.example.app",
+            teamIdentifier: "TEAM", type: type, now: now
+        )
+    }
+
     @Test
-    func wrongBundleWithSameCertificateFails() throws {
-        let profile = try makeProfile(certificates: [certA], app: "com.example.other")
+    func extensionStillRequiresMatchingCertificate() throws {
+        let profile = try makeProfile(certificates: [certB], app: "com.example.app.share")
+        #expect(throws: SecurityError.provisioningProfileCertificateMismatch(
+            name: profile.name, path: profile.path.pathString
+        )) {
+            try check(profile, certificates: [certA])
+        }
+    }
+
+    @Test(arguments: [
+        "com.example.other", "com.example.application.share", "com.example.app-share",
+        "com.example.app.", "com.example.app..share", "com.example.app.share.",
+        "com.example.app.share.*", "com.example.app.share/other"
+    ])
+    func wrongBundleWithSameCertificateFails(_ app: String) throws {
+        let profile = try makeProfile(certificates: [certA], app: app)
         #expect(throws: SecurityError.invalidProfile(
             name: profile.name,
             reason: "Expected bundle com.example.app."
