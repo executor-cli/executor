@@ -49,6 +49,8 @@ import ExecutorCore
 
 ## Links & Documentation
 
+- [Deploy with mise](Sources/executor/Documentation.docc/Article/deploy-mise.md) covers signing audits, TestFlight uploads and macOS notarization. Copy the [example tasks](docs/examples/mise-deploy) into your project.
+
 - [Manual Parsing and Testing | Documentation](https://apple.github.io/swift-argument-parser/documentation/argumentparser/manualparsing/)
 
 ## Prerequisites
