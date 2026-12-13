@@ -22,27 +22,14 @@ Use `--verbose` for step-by-step terminal output. Check the first failed step an
 credential cleanup error. The prefixes `[deploy]`, `[notarize-xcode]`, `[notarize-pkg]` and
 `[package-zip]` identify the workflow.
 
+When App Store validation fails, check `Failed App Store validation` in the terminal or `app.log`.
+Executor reports the `altool` exit code and redacted stderr and stdout before cleanup. Long streams
+are abbreviated with `[…]`. A failed validation stops the upload.
+
 Sentry is optional. Omit `--sentry-project-id` to skip it entirely. If a project is specified
 and `sentry-cli` is missing, Executor logs an informational message and continues.
 An installed CLI that fails still reports an error. Check App Store Connect before retrying,
 since release creation and dSYM upload happen after the application upload.
-
-### Diagnose an App Store validation failure
-
-If export succeeds and validation fails, look for `Failed App Store validation` in the terminal or
-`app.log`. Executor reports the `altool` exit status and labels each nonempty output stream.
-For example, a failed validation can produce this diagnostic even without `--verbose`.
-
-```text
-[deploy] Failed App Store validation of Example.ipa — altool exit 65
-stderr: ERROR ITMS-90000: Example rejection
-stdout: Failed to validate package.
-```
-
-The example code and message are illustrative. Look for Apple's actual error before the credential
-and keychain cleanup messages. A failed validation stops the upload. Executor redacts credentials
-before displaying output and marks truncated excerpts. If the tool returns no diagnostic text,
-the log still includes its exit status. Elapsed time alone cannot establish a timeout.
 
 ## macOS notarization
 

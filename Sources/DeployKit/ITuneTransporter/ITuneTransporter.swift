@@ -124,6 +124,10 @@ extension ITuneTransporter where Self == ITuneTransporterDefault {
 
 /// Runs `altool`, resolved through `xcrun -f altool`, with the credentials hidden from the verbose echo.
 enum AltoolRunner {
+    private struct ValidationFailure: LocalizedError {
+        let errorDescription: String?
+    }
+
     static func stream(
         _ arguments: [String],
         environment: [String: String] = [:],
@@ -131,15 +135,32 @@ enum AltoolRunner {
         verbose: Bool
     ) async throws {
         let command = try await altoolCommand(arguments, environment: environment, verbose: verbose)
-        // Wait for the exit status before printing. Streaming raw chunks can expose credentials
-        // or print a generic failure before the associated stderr diagnostic.
-        let result = try await run(command, secrets: secrets, verbose: verbose)
-        let output = DeploymentDiagnostic.redacted(
-            String(decoding: result.stdout, as: UTF8.self),
-            secrets: secrets
-        )
-        if !output.isEmpty {
-            print(output)
+        echo(command, hiding: secrets, verbose: verbose)
+        guard arguments.first == "--validate-app" else {
+            _ = try await CommandRunner.run(command, outputHandler: .default)
+            return
+        }
+
+        // Redact complete streams before printing or truncating validation output.
+        func clean(_ data: Data) -> String {
+            DeploymentDiagnostic.redacted(String(decoding: data, as: UTF8.self), secrets: secrets)
+        }
+        do {
+            let result = try await CommandRunner.run(command)
+            let output = clean(result.stdout)
+            if !output.isEmpty {
+                print(output)
+            }
+        } catch let CommandError.nonZeroExit(result) {
+            var message = "altool exit \(result.exitCode)"
+            for (label, data) in [("stderr", result.stderr), ("stdout", result.stdout)] {
+                let text = clean(data)
+                guard !text.isEmpty else { continue }
+
+                let detail = text.count > 1_950 ? "\(text.prefix(975))\n[…]\n\(text.suffix(975))" : text
+                message += "\n\(label): \(detail)"
+            }
+            throw ValidationFailure(errorDescription: message)
         }
     }
 
@@ -150,7 +171,8 @@ enum AltoolRunner {
         verbose: Bool
     ) async throws -> Model {
         let command = try await altoolCommand(arguments, verbose: verbose)
-        let result = try await run(command, secrets: secrets, verbose: verbose)
+        echo(command, hiding: secrets, verbose: verbose)
+        let result = try await CommandRunner.run(command)
         return try CommandOutputHandlerCodable(type: type).handleOutput(result.stdout)
     }
 
@@ -170,20 +192,12 @@ enum AltoolRunner {
         )
     }
 
-    private static func run(
-        _ command: CommandRunner.Command,
-        secrets: [String],
-        verbose: Bool
-    ) async throws -> CommandResult {
-        if verbose {
-            print(DeploymentDiagnostic.redacted(command.commandLine, secrets: secrets))
-        }
-        do {
-            return try await CommandRunner.run(command)
-        } catch let CommandError.nonZeroExit(result) {
-            throw AltoolFailure(status: "exit \(result.exitCode)", result: result, secrets: secrets)
-        } catch let CommandError.uncaughtSignal(signal, result) {
-            throw AltoolFailure(status: "signal \(signal)", result: result, secrets: secrets)
-        }
+    private static func echo(_ command: CommandRunner.Command, hiding secrets: [String], verbose: Bool) {
+        guard verbose else { return }
+
+        let line = secrets
+            .filter { !$0.isEmpty }
+            .reduce(command.commandLine) { $0.replacingOccurrences(of: $1, with: "***") }
+        print(line)
     }
 }
