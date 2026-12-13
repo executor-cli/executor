@@ -32,6 +32,20 @@ enum SigningCompatibility {
         }
     }
 
+    /// Match installs the app and its extensions together. An extension profile
+    /// still cannot sign the host app, so keep this rule local to installation.
+    private static func isExtension(_ identifier: String, of bundleIdentifier: String) -> Bool {
+        let prefix = bundleIdentifier + "."
+        guard !bundleIdentifier.isEmpty, identifier.hasPrefix(prefix) else { return false }
+
+        let suffix = identifier.dropFirst(prefix.count)
+        return suffix.split(separator: ".", omittingEmptySubsequences: false).allSatisfy { component in
+            !component.isEmpty && component.allSatisfy {
+                $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-")
+            }
+        }
+    }
+
     static func checkMetadata(
         profiles: [ProvisioningProfile],
         bundleIdentifier: String,
@@ -50,7 +64,8 @@ enum SigningCompatibility {
                     path: profile.path.pathString
                 )
             }
-            guard profile.matches(bundleID: bundleIdentifier) else {
+            guard profile.matches(bundleID: bundleIdentifier) ||
+                isExtension(profile.bundleIdentifier, of: bundleIdentifier) else {
                 throw SecurityError.invalidProfile(
                     name: profile.name,
                     reason: "Expected bundle \(bundleIdentifier)."
