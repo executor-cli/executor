@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/executor-cli/executor/compare/1.0.2...1.1.0) (2026-12-13)
+
+### Features
+
+* **deploy:** select the App Store transporter and make validation opt-in ([#77](https://github.com/executor-cli/executor/issues/77)) ([3ae5d4b](https://github.com/executor-cli/executor/commit/3ae5d4b3af4fae655377886158e8f772d787684e))
+
 ## [1.0.2](https://github.com/executor-cli/executor/compare/1.0.1...1.0.2) (2026-12-13)
 
 ### Bug Fixes
