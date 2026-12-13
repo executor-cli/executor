@@ -4,7 +4,8 @@ import XcodeBuild
 
 struct DeployServiceDefault: XcodeDeployment {
     let component = "deploy"
-    let deployOperation: any ITuneTransporter
+    let shouldValidate: Bool
+    let deployOperation: any AppTransporter
     let appleAPITokenOperation: any AppleAPITokenOperation
     let archiveServices: any XcodeBuildServices
     let exportArchiveServices: any XcodeBuildServices
@@ -17,31 +18,15 @@ struct DeployServiceDefault: XcodeDeployment {
         try await archiveAndExport(options, log: log)
         let auth = try loadCredentials(appleAPITokenOperation, log: log)
         let file = try exportedFile(options, recursive: false, log: log)
-        try await validate(file, options: options, auth: auth, log: log)
-        try await upload(file, options: options, auth: auth, log: log)
-        try await publishToSentry(options, log: log)
-    }
-
-    private func validate(
-        _ file: AbsolutePath, options: DeployServiceParameters, auth: XcodeAuth, log: DeploymentLog?
-    ) async throws {
-        log?.start("App Store validation of \(file)")
-        try await deployOperation.altoolValidateApp(
-            file: file,
-            platform: options.platform,
-            auth: auth,
-            buildNumber: options.buildNumber,
-            marketingVersion: options.tag
-        )
-        log?.finish()
-    }
-
-    private func upload(
-        _ file: AbsolutePath, options: DeployServiceParameters, auth: XcodeAuth, log: DeploymentLog?
-    ) async throws {
+        if shouldValidate {
+            log?.start("App Store validation of \(file)")
+            try await deployOperation.validate(file: file, auth: auth, options: options)
+            log?.finish()
+        }
         log?.start("App Store upload of \(file)")
-        try await deployOperation.altoolUploadApp(file: file, platform: options.platform, auth: auth)
+        try await deployOperation.upload(file: file, auth: auth, options: options)
         log?.finish()
         log?.info("App Store upload completed for \(file.basename)")
+        try await publishToSentry(options, log: log)
     }
 }

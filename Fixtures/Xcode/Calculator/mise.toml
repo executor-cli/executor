@@ -5,7 +5,7 @@
 _.file = ".env"
 
 [vars]
-executor = "../../../.build/release/executor"
+executor = '{{ env.EXECUTOR_BIN | default(value="../../../.build/release/executor") }}'
 
 [tasks.generate]
 description = "Regenerate Calculator.xcodeproj from project.yml"
@@ -84,7 +84,8 @@ if [[ -z "${FASTLANE_API_TOKEN_JSON:-}" ]]; then
     export FASTLANE_API_TOKEN_JSON
 fi
 
-executor="$PWD/{{vars.executor}}"
+executor="{{vars.executor}}"
+[[ "$executor" = /* ]] || executor="$PWD/$executor"
 plist="${usage_export_options_plist:?Provide --export-options-plist}"
 [[ "$plist" = /* ]] || plist="$PWD/$plist"
 # agvtool edits the project in place. Keep each run and its artifacts separate.
@@ -100,6 +101,12 @@ if [[ "${usage_notarize:-false}" == true ]]; then
 else
     xcodegen generate --spec deploy.yml
     command=("$executor" deploy run --keychain "$usage_keychain")
+    if [[ -n "${EXECUTOR_TRANSPORTER:-}" ]]; then
+        command+=(--transporter "$EXECUTOR_TRANSPORTER")
+    fi
+    if [[ "${EXECUTOR_VALIDATE:-false}" == true ]]; then
+        command+=(--validate)
+    fi
 fi
 # Keep the stage private while allowing all users to read installed macOS signatures.
 if [[ "$usage_platform" == macOS ]]; then

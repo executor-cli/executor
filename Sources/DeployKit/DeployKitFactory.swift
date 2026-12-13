@@ -76,7 +76,8 @@ public enum DeployKitFactory: Sendable {
     }
 
     public static func makeDeploy(
-        deployOperation: any ITuneTransporter,
+        deployOperation: any AppTransporter,
+        validate: Bool = false,
         appleAPITokenOperation: any AppleAPITokenOperation,
         archiveServices: any XcodeBuildServices,
         exportArchiveServices: any XcodeBuildServices,
@@ -86,6 +87,7 @@ public enum DeployKitFactory: Sendable {
         verbose: Bool = false
     ) -> any DeployService {
         DeployServiceDefault(
+            shouldValidate: validate,
             deployOperation: deployOperation,
             appleAPITokenOperation: appleAPITokenOperation,
             archiveServices: archiveServices,

@@ -11,9 +11,42 @@ It will:
 - Set the marketing version
 - Archive the project into xcarchive file
 - Export the archive into ipa or pkg file
-- Upload the archive to the App Store using altool
+- Upload the exported app to App Store Connect
 - Create a new release on Sentry if the `--sentry-project-id` option is set
 - Upload the dsyms to Sentry if the `--sentry-project-id` option is set
+
+## Choose the uploader
+
+By default, `executor deploy run` uploads directly with `altool`. Add `--validate` to check
+the exported package first. A failed check stops the upload. Apple still checks submissions
+during upload and processing, even when you skip the separate check.
+
+| Options | Commands in order |
+| --- | --- |
+| None | `altool --upload-app` |
+| `--validate` | `altool --validate-app`, then `altool --upload-app` |
+| `--transporter itms` | `iTMSTransporter -m upload` |
+| `--transporter itms --validate` | `iTMSTransporter -m verify`, then `iTMSTransporter -m upload` |
+
+For `itms`, install [Transporter](https://apps.apple.com/app/id1450874784) on the Mac
+running the build. Check `xcrun iTMSTransporter -help` before deploying. Both uploaders use
+the same App Store Connect credentials. Executor makes the temporary key available in
+`private_keys` for the duration of the Transporter command.
+
+```bash
+executor deploy run 42 1.0.0 --scheme CalculatorApp --platform iOS \
+  --export-options-plist exports-option/ios/export_options.plist --transporter itms --validate
+```
+
+With the Calculator fixture configured, run these from `Fixtures/Xcode/Calculator`.
+Each command submits a real build to TestFlight. Choose four unused build numbers.
+
+```bash
+mise run deploy:ios 41 1.0.0
+EXECUTOR_VALIDATE=true mise run deploy:ios 42 1.0.0
+EXECUTOR_TRANSPORTER=itms mise run deploy:ios 43 1.0.0
+EXECUTOR_TRANSPORTER=itms EXECUTOR_VALIDATE=true mise run deploy:ios 44 1.0.0
+```
 
 ## Deployment logs
 
@@ -60,7 +93,7 @@ Example of `fastlane.json` file:
 ## Description
 
 ```bash
-USAGE: executor deploy run <build-number> <tag> --scheme <scheme> [--platform <platform>] [--archive-path <archive-path>] [--export-archive-path <export-archive-path>] [--export-options-plist <export-options-plist>] [--keychain <name>] [--sentry-project-id <sentry-project-id>] [--sentry-organization-id <sentry-organization-id>] [--sentry-auth-token <sentry-auth-token>] [--verbose]
+USAGE: executor deploy run [--transporter <transporter>] [--validate] <build-number> <tag> --scheme <scheme> [--platform <platform>] [--archive-path <archive-path>] [--export-archive-path <export-archive-path>] [--export-options-plist <export-options-plist>] [--keychain <name>] [--sentry-project-id <sentry-project-id>] [--sentry-organization-id <sentry-organization-id>] [--sentry-auth-token <sentry-auth-token>] [--verbose]
 
 ARGUMENTS:
   <build-number>          The build number to deploy. This value is used to display the version on the Apple Connect
@@ -80,6 +113,8 @@ THE SENTRY OPTIONS:
                           is available.
 
 OPTIONS:
+  --transporter <transporter>  Choose altool (default) or itms.
+  --validate              Validate before uploading.
   --scheme <scheme>       The scheme.
                           You can use this cli to know what is your scheme `xcodebuild -list -json`.
   --platform <platform>   The devices type, default is iOS.

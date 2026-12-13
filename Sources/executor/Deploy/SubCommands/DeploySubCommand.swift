@@ -129,7 +129,18 @@ enum Deploy {
         var archs: [SwiftBuildArch] = [.arm, .x86]
     }
 
+    enum Transporter: String, CaseIterable, ExpressibleByArgument {
+        case altool
+        case itms
+    }
+
     struct Run: LoggedDeployCommand {
+        @Option(help: "Upload using altool or iTMSTransporter (itms).")
+        var transporter: Transporter = .altool
+
+        @Flag(help: "Validate before uploading. Stop if validation fails.")
+        var validate = false
+
         @Argument(
             help: "The build number to deploy. This value is used to display the version on the Apple Connect"
         )
@@ -179,19 +190,14 @@ enum Deploy {
                 )
             }
 
-            let deployOperation: any ITuneTransporter = switch appleAPI.credentialsSource {
-            case .fastlane:
-                ITuneTransporterFactory.make(
-                    verbose: options.verbose
-                )
-            case .appleDeveloperAPI:
-                ITuneTransporterFactory.makeAppleDeveloperAPI(
-                    verbose: options.verbose
-                )
+            let deployOperation: any AppTransporter = switch transporter {
+            case .altool: ITuneTransporterFactory.make(verbose: options.verbose)
+            case .itms: ITMSTransporter()
             }
 
             let factory = try await DeployKitFactory.makeDeploy(
                 deployOperation: deployOperation,
+                validate: validate,
                 appleAPITokenOperation: appleAPITokenOperation,
                 archiveServices: XcodeBuildServicesFactory.makeXcodeCommandForArchive(
                     signingKeychainPath: signingKeychainPath

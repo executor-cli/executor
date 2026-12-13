@@ -35,7 +35,7 @@ public enum ITuneTransporterFactory: Sendable {
 
 /// A protocol defining operations for interacting with Apple's transport tools (`altool`)
 /// to upload applications and hosted content to App Store Connect.
-public protocol ITuneTransporter: Sendable {
+public protocol ITuneTransporter: AppTransporter {
     /// Uploads an application binary to App Store Connect using the specified credentials and platform.
     ///
     /// - Parameters:

@@ -14,7 +14,7 @@ This example covers one app bundle ID and one Apple team. For extensions, arrang
 - Put `executor` on PATH. From the Executor checkout you can run `swift build -c release` and add `$(swift build -c release --show-bin-path)` to PATH. Check `executor deploy run --help`. Install the AWS CLI on the machine that publishes assets.
 - Export your Apple Distribution identity **including its private key** as `distribution.p12`. Keep the export password. A `.cer` alone cannot sign. If you have the matching certificate, save it as `distribution.cer`.
 - Download an unexpired App Store provisioning profile for the app, team and distribution certificate. Save it as `app.mobileprovision`. Keep the originals in a private directory outside the checkout.
-- In Xcode, configure Release signing for the same team, bundle ID and profile. Save the `ExportOptions.plist` from a successful local App Store Connect export. Use local export, since Executor validates and uploads the IPA separately. For manual signing, check `teamID` and the `provisioningProfiles` mapping from each bundle ID to its profile name.
+- In Xcode, configure Release signing for the same team, bundle ID and profile. Save the `ExportOptions.plist` from a successful local App Store Connect export. Use local export, since Executor uploads the IPA separately. For manual signing, check `teamID` and the `provisioningProfiles` mapping from each bundle ID to its profile name.
 
 ## 2. Create a private signing bucket
 
@@ -155,7 +155,7 @@ make -f Makefile.deploy deploy-ios BUILD=342 VERSION=1.4.0 \
   SCHEME="Example" EXPORT_OPTIONS_PLIST="$PWD/ExportOptions.plist"
 ```
 
-The recipe generates a unique keychain name, installs the assets, and passes the JSON through `FASTLANE_API_TOKEN_JSON` only to `executor deploy run`. That command archives, exports, validates and uploads. Executor appends `<scheme>_iOS` under each output root in `build/executor-<UUID>/`. Keep artifacts private.
+The recipe generates a unique keychain name, installs the assets, and passes the JSON through `FASTLANE_API_TOKEN_JSON` only to `executor deploy run`. That command archives, exports and uploads. Add `--validate` for a separate check before upload. See <doc:deploy-run> for both uploaders. Executor appends `<scheme>_iOS` under each output root in `build/executor-<UUID>/`. Keep artifacts private.
 
 **Optional Sentry.** Add `SENTRY_PROJECT_ID=my-project` to the make invocation and inject `SENTRY_ORGANIZATION` and `SENTRY_AUTH_TOKEN`. With no project, Executor skips Sentry silently. With a project and no `sentry-cli`, Executor logs an INFO message to the terminal and `app.log` and continues. Installed CLI errors still fail the job. A release or dSYM failure can occur after Apple accepted the upload, so check App Store Connect before retrying.
 
