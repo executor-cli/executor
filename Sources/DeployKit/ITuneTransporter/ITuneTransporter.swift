@@ -12,12 +12,14 @@ public enum ITuneTransporterFactory: Sendable {
     ///
     /// - Parameter verbose: A Boolean value indicating whether the operation should output verbose logs.
     /// Defaults to `false`.
+    /// - Parameter validationRetries: Extra attempts for transient preflight failures.
     /// - Returns: An object conforming to `AltToolOperation`.
     public static func make(
         directory: AbsolutePath = .currentWorkingDirectory,
-        verbose: Bool = false
+        verbose: Bool = false,
+        validationRetries: UInt = 0
     ) -> any ITuneTransporter {
-        ITuneTransporterDefault(directory: directory, verbose: verbose)
+        ITuneTransporterDefault(directory: directory, verbose: verbose, validationRetries: validationRetries)
     }
 
     /// Creates a new instance of `AltToolOperation` that use `AppleDeveloperAPI`.
@@ -126,13 +128,28 @@ extension ITuneTransporter where Self == ITuneTransporterDefault {
 enum AltoolRunner {
     private struct ValidationFailure: LocalizedError {
         let errorDescription: String?
+        let isTransient: Bool
+
+        static func transient(_ output: String) -> Bool {
+            let text = output.lowercased()
+            let rejection = ["itms-", "invalid signature", "missing launch screen", "iris-code : 90870"]
+            guard !rejection.contains(where: { text.contains($0) }) else { return false }
+
+            return [
+                "timed out", "connection reset", "network connection was lost",
+                "nsurlerrordomain code=-1001", "nsurlerrordomain code=-1005",
+                "request timeout", "connection timeout", "gateway timeout", "service unavailable",
+                "bad gateway", "http 502", "http 503", "http 504"
+            ].contains { text.contains($0) }
+        }
     }
 
     static func stream(
         _ arguments: [String],
         environment: [String: String] = [:],
         secrets: [String],
-        verbose: Bool
+        verbose: Bool,
+        validationRetries: UInt = 0
     ) async throws {
         let command = try await altoolCommand(arguments, environment: environment, verbose: verbose)
         echo(command, hiding: secrets, verbose: verbose)
@@ -141,7 +158,25 @@ enum AltoolRunner {
             return
         }
 
-        // Redact complete streams before printing or truncating validation output.
+        var retries: UInt = 0
+        while true {
+            try Task.checkCancellation()
+            do {
+                return try await validate(command, secrets: secrets)
+            } catch let failure as ValidationFailure
+                where retries < validationRetries && failure.isTransient {
+                let delay = UInt64(1) << min(retries, 5)
+                retries += 1
+                print(
+                    "Transient altool validation failure. Retry \(retries)/\(validationRetries) in \(delay)s."
+                )
+                try await Task.sleep(nanoseconds: delay * 1_000_000_000)
+            }
+        }
+    }
+
+    private static func validate(_ command: CommandRunner.Command, secrets: [String]) async throws {
+        /// Redact complete streams before printing or truncating validation output.
         func clean(_ data: Data) -> String {
             DeploymentDiagnostic.redacted(String(decoding: data, as: UTF8.self), secrets: secrets)
         }
@@ -153,14 +188,18 @@ enum AltoolRunner {
             }
         } catch let CommandError.nonZeroExit(result) {
             var message = "altool exit \(result.exitCode)"
-            for (label, data) in [("stderr", result.stderr), ("stdout", result.stdout)] {
-                let text = clean(data)
+            let stderr = clean(result.stderr)
+            let stdout = clean(result.stdout)
+            for (label, text) in [("stderr", stderr), ("stdout", stdout)] {
                 guard !text.isEmpty else { continue }
 
                 let detail = text.count > 1_950 ? "\(text.prefix(975))\n[…]\n\(text.suffix(975))" : text
                 message += "\n\(label): \(detail)"
             }
-            throw ValidationFailure(errorDescription: message)
+            throw ValidationFailure(
+                errorDescription: message,
+                isTransient: ValidationFailure.transient(stderr + "\n" + stdout)
+            )
         }
     }
 

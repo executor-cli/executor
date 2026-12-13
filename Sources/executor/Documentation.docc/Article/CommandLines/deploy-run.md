@@ -56,6 +56,16 @@ EXECUTOR_TRANSPORTER=itms mise run deploy:ios 43 1.0.0
 EXECUTOR_TRANSPORTER=itms EXECUTOR_VALIDATE=true mise run deploy:ios 44 1.0.0
 ```
 
+## Retry transient validation failures
+
+Use `--validate --validation-retries 3` for up to four validation attempts with either uploader.
+Executor waits 1, 2 and 4 seconds before retrying. For larger counts, the delay doubles up
+to 32 seconds. The default is zero retries. A positive count requires `--validate`.
+
+Executor retries recognized timeouts, dropped connections and temporary service errors.
+A generic validation failure or an App Store package rejection stops deployment.
+Retries reuse the exported file, leave each request’s timeout unchanged and never repeat an upload.
+
 ## Deployment logs
 
 Executor writes deployment progress and errors to the terminal and `app.log` in the working directory.
@@ -101,7 +111,7 @@ Example of `fastlane.json` file:
 ## Description
 
 ```bash
-USAGE: executor deploy run [--transporter <transporter>] [--validate] <build-number> <tag> --scheme <scheme> [--platform <platform>] [--archive-path <archive-path>] [--export-archive-path <export-archive-path>] [--export-options-plist <export-options-plist>] [--keychain <name>] [--sentry-project-id <sentry-project-id>] [--sentry-organization-id <sentry-organization-id>] [--sentry-auth-token <sentry-auth-token>] [--verbose]
+USAGE: executor deploy run [--transporter <transporter>] [--validate] [--validation-retries <count>] <build-number> <tag> --scheme <scheme> [--platform <platform>] [--archive-path <archive-path>] [--export-archive-path <export-archive-path>] [--export-options-plist <export-options-plist>] [--keychain <name>] [--sentry-project-id <sentry-project-id>] [--sentry-organization-id <sentry-organization-id>] [--sentry-auth-token <sentry-auth-token>] [--verbose]
 
 ARGUMENTS:
   <build-number>          The build number to deploy. This value is used to display the version on the Apple Connect
@@ -123,6 +133,7 @@ THE SENTRY OPTIONS:
 OPTIONS:
   --transporter <transporter>  Choose altool (default) or itms.
   --validate              Validate with altool before uploading.
+  --validation-retries <count>  Additional attempts for transient validation failures (default 0).
   --scheme <scheme>       The scheme.
                           You can use this cli to know what is your scheme `xcodebuild -list -json`.
   --platform <platform>   The devices type, default is iOS.
