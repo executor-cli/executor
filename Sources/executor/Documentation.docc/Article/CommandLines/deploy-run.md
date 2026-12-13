@@ -22,6 +22,10 @@ Use `--verbose` for step-by-step terminal output. Check the first failed step an
 credential cleanup error. The prefixes `[deploy]`, `[notarize-xcode]`, `[notarize-pkg]` and
 `[package-zip]` identify the workflow.
 
+When App Store validation fails, check `Failed App Store validation` in the terminal or `app.log`.
+Executor reports the `altool` exit code and redacted stderr and stdout before cleanup. Long streams
+are abbreviated with `[…]`. A failed validation stops the upload.
+
 Sentry is optional. Omit `--sentry-project-id` to skip it entirely. If a project is specified
 and `sentry-cli` is missing, Executor logs an informational message and continues.
 An installed CLI that fails still reports an error. Check App Store Connect before retrying,

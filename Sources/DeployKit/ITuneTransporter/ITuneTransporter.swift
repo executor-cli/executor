@@ -124,6 +124,10 @@ extension ITuneTransporter where Self == ITuneTransporterDefault {
 
 /// Runs `altool`, resolved through `xcrun -f altool`, with the credentials hidden from the verbose echo.
 enum AltoolRunner {
+    private struct ValidationFailure: LocalizedError {
+        let errorDescription: String?
+    }
+
     static func stream(
         _ arguments: [String],
         environment: [String: String] = [:],
@@ -132,7 +136,32 @@ enum AltoolRunner {
     ) async throws {
         let command = try await altoolCommand(arguments, environment: environment, verbose: verbose)
         echo(command, hiding: secrets, verbose: verbose)
-        _ = try await CommandRunner.run(command, outputHandler: .default)
+        guard arguments.first == "--validate-app" else {
+            _ = try await CommandRunner.run(command, outputHandler: .default)
+            return
+        }
+
+        // Redact complete streams before printing or truncating validation output.
+        func clean(_ data: Data) -> String {
+            DeploymentDiagnostic.redacted(String(decoding: data, as: UTF8.self), secrets: secrets)
+        }
+        do {
+            let result = try await CommandRunner.run(command)
+            let output = clean(result.stdout)
+            if !output.isEmpty {
+                print(output)
+            }
+        } catch let CommandError.nonZeroExit(result) {
+            var message = "altool exit \(result.exitCode)"
+            for (label, data) in [("stderr", result.stderr), ("stdout", result.stdout)] {
+                let text = clean(data)
+                guard !text.isEmpty else { continue }
+
+                let detail = text.count > 1_950 ? "\(text.prefix(975))\n[…]\n\(text.suffix(975))" : text
+                message += "\n\(label): \(detail)"
+            }
+            throw ValidationFailure(errorDescription: message)
+        }
     }
 
     static func decode<Model: Decodable & Sendable>(

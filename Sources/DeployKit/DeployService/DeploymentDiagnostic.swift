@@ -26,11 +26,18 @@ package enum DeploymentDiagnostic {
             description = String(describing: error)
         }
 
+        return String(redacted(description, secrets: secrets).suffix(4_096))
+    }
+
+    /// Redact complete streams before limiting their length so secrets cannot straddle a cut.
+    static func redacted(_ description: String, secrets: [String]) -> String {
         let environment = ProcessInfo.processInfo.environment
         let sensitive = [
             "SENTRY_AUTH_TOKEN", "FASTLANE_API_TOKEN_JSON", "KEYCHAIN_PASSWORD",
             "P12_PASSWORD", "KEY_PASSWORD", "ENCRYPTION_SECRET", "AWS_SECRET_ACCESS_KEY",
-            "APP_STORE_CONNECT_API_KEY_KEY", "APP_STORE_CONNECT_PRIVATE_KEY"
+            "APP_STORE_CONNECT_API_KEY_KEY", "APP_STORE_CONNECT_PRIVATE_KEY",
+            "APP_STORE_CONNECT_API_KEY_KEY_ID", "APP_STORE_CONNECT_API_KEY_ISSUER_ID",
+            "APP_STORE_CONNECT_KEY_ID", "APP_STORE_CONNECT_ISSUER_ID"
         ]
         let values = secrets + sensitive.compactMap { environment[$0] }
         var text = description
@@ -41,12 +48,12 @@ package enum DeploymentDiagnostic {
             #"(?s)-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|$)"#,
             #"(?i)(?:--(?:auth-token|auth-string|apiKey|apiIssuer|key-id|issuer|"# +
                 #"password|keychain-password|p12-password)|authorization:|bearer)"# +
-                #"[=\s]+(?:bearer\s+)?(?:"[^"]*"|'[^']*'|\S+)"#,
-            #"(?i)"(?:key|private_key|token|password)"\s*:\s*"(?:\\.|[^"\\])*""#
+                #"[=\s]+(?:(?:bearer|basic)\s+)?(?:"[^"]*"|'[^']*'|\S+)"#,
+            #"(?i)"(?:key|private_key|token|access_token|authorization|password)"\s*:\s*"(?:\\.|[^"\\])*""#
         ]
         for pattern in rules {
             text = text.replacingOccurrences(of: pattern, with: "***", options: .regularExpression)
         }
-        return String(text.trimmingCharacters(in: .whitespacesAndNewlines).suffix(4_096))
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
