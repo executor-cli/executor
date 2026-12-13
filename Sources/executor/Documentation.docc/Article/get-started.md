@@ -90,8 +90,8 @@ mise run docker_build           # build the executor:develop image
 Releases follow [Conventional Commits](https://www.conventionalcommits.org): `feat:` bumps the minor
 version, `fix:` and `perf:` the patch version, and `!` or `BREAKING CHANGE` the major version.
 Run **Release Binaries** on `main` with `dry_run` enabled to preview the next version.
-Disable it to prepare the version and changelog in a pull request. After merging,
-dispatch again on `main` to publish the tested commit, binaries and Docker image.
+Disable it to commit the version and changelog directly to `main` and publish the
+release. Binaries and Docker images are built from the tagged release commit.
 
 ```bash
 mise run release --dry-run   # local preview

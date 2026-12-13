@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { prepare as prepareChangelog } from '@semantic-release/changelog';
 import semanticRelease from 'semantic-release';
 
 const { GITHUB_ACTIONS, GITHUB_REF, GITHUB_SHA, GITHUB_REPOSITORY, GITHUB_OUTPUT, GH_TOKEN } = process.env;
@@ -37,50 +36,47 @@ async function preview() {
 async function publish() {
   if (GITHUB_ACTIONS !== 'true' || GITHUB_REF !== 'refs/heads/main' || git('rev-parse', 'HEAD') !== GITHUB_SHA ||
       !GITHUB_REPOSITORY || !GITHUB_OUTPUT || !GH_TOKEN) {
-    throw new Error('Publishing requires a tested main commit and RELEASE_TOKEN in GitHub Actions.');
+    throw new Error('Publishing requires the selected main commit and RELEASE_TOKEN in GitHub Actions.');
   }
 
-  const result = await preview();
-  if (!result?.nextRelease) return;
-  const { lastRelease, nextRelease } = result;
-  const { version, type, gitHead } = nextRelease;
   execFileSync('gh', ['auth', 'setup-git']);
-  if (gitHead !== GITHUB_SHA || git('ls-remote', 'origin', 'refs/heads/main').split('\t')[0] !== GITHUB_SHA) {
-    throw new Error('main moved during testing. Dispatch again.');
+  if (git('ls-remote', 'origin', 'refs/heads/main').split('\t')[0] !== GITHUB_SHA) {
+    throw new Error('main moved after dispatch. Dispatch again.');
   }
 
-  const swift = readFileSync('Sources/executor/Version/Version.swift', 'utf8');
-  const current = swift.match(/^ *static let version = "([^"]+)"/m)?.[1];
-  if (current === lastRelease.version) {
-    execFileSync('bash', ['.github/scripts/bumpversion.sh', current, version, type], { stdio: 'inherit' });
-    await prepareChangelog({}, { cwd: process.cwd(), nextRelease, logger: console });
-    execFileSync('bash', ['.github/scripts/release-pr.sh', version], { stdio: 'inherit' });
-    return;
-  }
-
-  const changelog = readFileSync('CHANGELOG.md', 'utf8');
-  const heading = changelog.match(/^#+ \[([^\]]+)\]\(/)?.[1];
-  if (current !== version || heading !== version) {
-    throw new Error(`The reviewed version and changelog must match ${version}.`);
-  }
-
+  const versionFile = 'Sources/executor/Version/Version.swift';
   const published = await semanticRelease({
     ...options,
     dryRun: false,
     plugins: [
       ...options.plugins,
+      '@semantic-release/changelog',
       {
-        verifyRelease(_, context) {
-          if (context.nextRelease.version !== version || context.nextRelease.gitHead !== GITHUB_SHA) {
-            throw new Error('The release changed after preview. Dispatch again.');
+        prepare(_, { lastRelease, nextRelease }) {
+          if (nextRelease.gitHead !== GITHUB_SHA) throw new Error('Unexpected release base.');
+          execFileSync('bash', [
+            '.github/scripts/bumpversion.sh', lastRelease.version, nextRelease.version, nextRelease.type,
+          ], { stdio: 'inherit' });
+          const swift = readFileSync(versionFile, 'utf8');
+          if (!swift.includes(`static let version = "${nextRelease.version}"`)) {
+            throw new Error('Version.swift does not match the release.');
           }
         },
       },
+      ['@semantic-release/git', {
+        assets: ['README.md', 'CHANGELOG.md', versionFile],
+        message: 'chore(release): ${nextRelease.version} [skip ci]',
+      }],
       ['@semantic-release/github', { successCommentCondition: false, failCommentCondition: false, releasedLabels: false }],
     ],
   });
-  if (!published?.nextRelease) throw new Error('Release was not published.');
-  appendFileSync(GITHUB_OUTPUT, `tag=${published.nextRelease.gitTag}\n`);
+  if (!published?.nextRelease) return;
+
+  // The git plugin creates a new main commit. Package that exact commit, not the dispatch SHA.
+  const tag = published.nextRelease.gitTag;
+  const sha = git('rev-parse', `refs/tags/${tag}^{commit}`);
+  if (sha !== git('rev-parse', 'HEAD')) throw new Error('Release tag does not match HEAD.');
+  appendFileSync(GITHUB_OUTPUT, `tag=${tag}\nsha=${sha}\n`);
 }
 
 if (process.argv[2] === '--dry-run') await preview();
