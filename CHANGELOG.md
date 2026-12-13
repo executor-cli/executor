@@ -1,3 +1,10 @@
+## [1.0.2](https://github.com/executor-cli/executor/compare/1.0.1...1.0.2) (2026-12-13)
+
+### Bug Fixes
+
+* **deploy:** report altool exit status and redacted validation diagnostics ([#76](https://github.com/executor-cli/executor/issues/76)) ([3154f9d](https://github.com/executor-cli/executor/commit/3154f9d854db0d766af85202ad26441bd4734d71))
+* **match:** allow dedicated build keychains without a login or default keychain ([#75](https://github.com/executor-cli/executor/issues/75)) ([a17703d](https://github.com/executor-cli/executor/commit/a17703d4f8c60bf48bc216dc660c1cab5c95b025))
+
 ## [1.0.1](https://github.com/executor-cli/executor/compare/1.0.0...1.0.1) (2026-12-13)
 
 ### Bug Fixes
