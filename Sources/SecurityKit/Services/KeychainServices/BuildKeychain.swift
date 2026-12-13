@@ -60,10 +60,12 @@ extension KeychainServices {
 
     func validateDisposableKeychain(_ target: AbsolutePath, name: String) async throws {
         try BuildKeychain.validateDestination(target)
-        let current = try await defaultKeychain(keychainDomain: .user, specifiedKeychains: nil, folder: nil)
-        guard !BuildKeychain.samePath(target, current),
-              try await !BuildKeychain.samePath(target, loginKeychain())
-        else { throw SecurityError.cannotDeleteDefaultKeychain(name: name) }
+        if let current = try await configuredUserDefaultKeychain(), BuildKeychain.samePath(target, current) {
+            throw SecurityError.cannotDeleteDefaultKeychain(name: name)
+        }
+        if let login = try await configuredLoginKeychain(), BuildKeychain.samePath(target, login) {
+            throw SecurityError.cannotDeleteDefaultKeychain(name: name)
+        }
     }
 
     /// Edit only the target's position. Never write back the list read before a build.
@@ -98,7 +100,7 @@ extension KeychainServices {
 
         let target = keychainPath(name: name)
         try BuildKeychain.validateDestination(target)
-        guard try await !BuildKeychain.samePath(target, loginKeychain()) else {
+        if let login = try await configuredLoginKeychain(), BuildKeychain.samePath(target, login) {
             throw SecurityError.invalidBuildKeychain
         }
 

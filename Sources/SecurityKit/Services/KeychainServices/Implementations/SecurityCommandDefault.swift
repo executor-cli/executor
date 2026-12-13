@@ -34,6 +34,10 @@ struct SecurityCommandDefault: SecurityCommand {
         if verbose {
             print(command.redactedCommandLine)
         }
-        return try await CommandRunner.run(command).stdout
+        let result = try await CommandRunner.run(command)
+        if KeychainPreference.allCases.contains(where: { $0.arguments == parameters }) {
+            try KeychainPreference.validateOutput(result)
+        }
+        return result.stdout
     }
 }

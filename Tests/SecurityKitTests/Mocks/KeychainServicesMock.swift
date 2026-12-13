@@ -411,6 +411,18 @@ final class KeychainServicesMock: KeychainServices, @unchecked Sendable {
         }
     }
 
+    var hasKeychainPreferences = true
+
+    func configuredUserDefaultKeychain() throws -> AbsolutePath? {
+        guard hasKeychainPreferences else { return nil }
+
+        return try defaultKeychain(keychainDomain: .user, specifiedKeychains: nil, folder: nil)
+    }
+
+    func configuredLoginKeychain() throws -> AbsolutePath? {
+        hasKeychainPreferences ? try loginKeychain() : nil
+    }
+
     var loginKeychainReturnValue: AbsolutePath = .root
     func loginKeychain() throws -> AbsolutePath {
         loginKeychainReturnValue

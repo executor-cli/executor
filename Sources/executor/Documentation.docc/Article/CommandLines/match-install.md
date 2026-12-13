@@ -16,10 +16,18 @@ Store extension profiles alongside the host app profile. For example, when you p
 so `com.example.app2` fails validation. Match checks each profile’s team, expiration,
 and signing certificate.
 
+### Dedicated build keychains on CI
+
+For a full install, provide a unique disposable name such as `--keychain build-123`.
+Match can create and clean up this keychain even when the runner has no login or
+user default keychain. Existing personal keychains remain protected. A permission
+error or an unrecognized lookup result stops the operation before deletion.
+The standalone `certs` command still needs a default keychain when no name is supplied.
+
 ## Environment variables
 
 - `ENCRYPTION_SECRET`: The secret to encrypt the certificates and provisioning profiles
-- `KEY_PASSWORD`: The machine password to install the certificates into the keychain
+- `KEYCHAIN_PASSWORD` supplies the password for the disposable build keychain.
 - `AWS_ACCESS_KEY_ID`: The AWS access key id
 - `AWS_SECRET_ACCESS_KEY`: The AWS secret access key
 - `AWS_REGION`: The AWS region the default is `us-west-2`
@@ -139,7 +147,7 @@ Profiles installed (2):
   - match_AppStore_fr.example.app_macos.provisionprofile
     → /Users/.../Library/Developer/Xcode/UserData/Provisioning Profiles/match_AppStore_fr.example.app_macos.provisionprofile
 
-Certificates imported (1) into /Users/.../Library/Keychains/login.keychain-db:
+Certificates imported (1) into /Users/.../Library/Keychains/build.keychain-db:
   - distribution.p12
 
 Keychain now contains (2 identities):
@@ -174,30 +182,16 @@ flowchart TD
     DryRun -- yes --> DryAudit[audit profiles + certs<br/>no keychain mutation]
     DryAudit --> Done([print dry-run summary, exit])
 
-    DryRun -- no --> Resolve[resolve credentials<br/>--keychain-password ?? KEYCHAIN_PASSWORD ?? KEY_PASSWORD<br/>--p12-password ?? P12_PASSWORD]
-    Resolve --> KeychainBranch{--keychain provided?}
-
-    KeychainBranch -- no --> SkipKC[use default user keychain<br/>e.g. ~/Library/Keychains/login.keychain-db]
-    KeychainBranch -- yes --> Exists{keychain file<br/>exists on disk?}
-
-    Exists -- no --> Create[security create-keychain -p PW &lt;path&gt;]
-    Exists -- yes --> IsLogin{name == 'login'?}
-
-    IsLogin -- yes --> SkipDelete[skip delete+recreate<br/>install into existing login keychain]
-    IsLogin -- no --> Selected{in user search list?}
-
-    Selected -- yes --> Deselect[security list-keychain -d user -s &lt;list without target&gt;<br/>ensure 'login' is in the list]
-    Selected -- no --> Delete
-    Deselect --> Delete[security delete-keychain &lt;path&gt;]
+    DryRun -- no --> KeychainBranch{safe disposable name provided?}
+    KeychainBranch -- no --> Stop[stop before modifying keychains]
+    KeychainBranch -- yes --> Fetch[resolve passwords, fetch and validate signing assets]
+    Fetch --> Protected{matches configured login or default<br/>or unexpected lookup error?}
+    Protected -- yes --> Stop
+    Protected -- no --> Exists{previous build keychain exists?}
+    Exists -- yes --> Delete[delete previous build keychain and remove its search list entry]
+    Exists -- no --> Create[create dedicated build keychain]
     Delete --> Create
-
-    Create --> Fetch
-    SkipKC --> Fetch
-    SkipDelete --> Fetch
-
-    Fetch[fetch artifacts from source<br/>S3 download + decrypt OR App Store Connect API] --> InstallProf
-
-    InstallProf[move *.mobileprovision / *.provisionprofile<br/>→ ~/Library/Developer/Xcode/UserData/Provisioning Profiles/] --> Unlock
+    Create --> Unlock
 
     Unlock[security unlock-keychain -p PW &lt;keychain&gt;] --> Sort
 
@@ -205,7 +199,9 @@ flowchart TD
 
     Loop -- .cer --> ExtractCer[openssl x509 -inform DER -in cert.cer -out tmp.pem -outform PEM<br/>read CN from PEM]
     Loop -- .p12 --> ExtractP12[openssl pkcs12 -in cert.p12 -nokeys -clcerts -nodes -password pass:P12PW -out tmp.pem<br/>read CN from PEM]
-    Loop -- none --> Snapshot
+    Loop -- none --> Register[register keychain and validate signing identities]
+    Register --> InstallProf[install provisioning profiles and record recovery journal]
+    InstallProf --> Snapshot
 
     ExtractCer --> DeleteExistingCer
     ExtractP12 --> DeleteExistingP12
@@ -238,7 +234,7 @@ sequenceDiagram
     rect rgb(245, 245, 245)
     note over E: Keychain setup
     E->>KC: stat build.keychain-db (does it exist?)
-    alt exists & not 'login'
+    alt exists and safe to replace
         E->>SEC: list-keychain -d user
         SEC-->>E: current search list
         E->>SEC: list-keychain -d user -s <list without build>
@@ -308,25 +304,19 @@ P12="./certs/distribution/distribution.p12"
 PROFILE="./profiles/AppStore/myapp/match_AppStore_myapp.mobileprovision"
 ```
 
-1. **Keychain setup** — delete the previous build keychain (only if it's not `login`) and create a fresh one.
+1. **Keychain setup** — only replace a disposable keychain after checking that it is neither the login nor the user default keychain.
 
    ```bash
-   # Capture the current user search list so we don't lose other keychains
-   /usr/bin/security list-keychain -d user
-
-   # Remove the build keychain from the search list (paste back everything except the build path)
-   /usr/bin/security list-keychain -d user -s \
-       "$HOME/Library/Keychains/login.keychain-db"
-       # ... add other paths from the previous output, omit the build keychain
-
-   # Destroy the previous build keychain
-   /usr/bin/security delete-keychain "$KEYCHAIN_PATH"
+   # If a previous build keychain exists, let Executor validate and clean it up.
+   if [ -f "$KEYCHAIN_PATH" ]; then
+       executor security keychain delete build
+   fi
 
    # Create a fresh one
    /usr/bin/security create-keychain -p "$KEYCHAIN_PW" "$KEYCHAIN_PATH"
    ```
 
-   Skip this whole block when `--keychain` is omitted (the install lands in the user default keychain, typically login) **or** when the name is `login` (executor refuses to delete it).
+   A full install rejects an omitted keychain name or the reserved name `login`.
 
 2. **Fetch artifacts** — this is the source-specific step, outside `security`/`openssl`:
    - `remote-storage`: `aws s3 cp s3://<bucket>/<key> .` then decrypt each file with the project's encryption helper using `$ENCRYPTION_SECRET`.
@@ -411,10 +401,10 @@ PROFILE="./profiles/AppStore/myapp/match_AppStore_myapp.mobileprovision"
    build by prepending it to the user search list and setting the partition list:
 
    ```bash
-   # Prepend build keychain to the search list (so codesign finds the identity)
-   /usr/bin/security list-keychain -d user -s \
-       "$KEYCHAIN_PATH" \
-       "$HOME/Library/Keychains/login.keychain-db"
+   # Keep any existing user keychains after the build keychain.
+   /usr/bin/security list-keychains -d user
+   # Only for a previously empty search list:
+   /usr/bin/security list-keychains -d user -s "$KEYCHAIN_PATH"
 
    # Allow Apple tools (codesign, productsign, …) to access the private key
    # without an interactive password prompt
@@ -431,7 +421,7 @@ PROFILE="./profiles/AppStore/myapp/match_AppStore_myapp.mobileprovision"
 
 | Manual step | Source location |
 |-------------|-----------------|
-| 1 (keychain setup) | `Sources/executor/Security/SubCommands/Match/MatchInstall/MatchOrchestrator+runInstall.swift` — `setupKeychain`, `deselectAndDeleteKeychain` |
+| 1 (keychain setup) | `Sources/SecurityKit/Services/KeychainServices/BuildKeychain.swift` — `validateDisposableKeychain` |
 | 2 (fetch) | `Sources/SecurityKit/Services/MatchSource/Implementations/MatchSourceRemoteStorage.swift` / `MatchSourceAppleDeveloperAPI.swift` |
 | 3 (profile install) | `MatchServicesDefault.installProfiles` |
 | 4 (unlock) | `MatchServicesDefault.unlockTargetKeychain` |

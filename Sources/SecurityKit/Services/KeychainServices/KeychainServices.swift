@@ -121,6 +121,12 @@ public protocol KeychainServices: Sendable {
     /// Read the configured login keychain, which can differ from the user default.
     func loginKeychain() async throws -> AbsolutePath
 
+    /// The login keychain to protect, if configured on this account.
+    func configuredLoginKeychain() async throws -> AbsolutePath?
+
+    /// The user default to protect, if configured on this account.
+    func configuredUserDefaultKeychain() async throws -> AbsolutePath?
+
     func addKeychain(
         name: String,
         into domain: KeychainDomain,
@@ -128,6 +134,18 @@ public protocol KeychainServices: Sendable {
     ) async throws
 
     func listKeychains(for domain: KeychainDomain) async throws -> [String]
+}
+
+extension KeychainServices {
+    /// Preserve strict login lookup for services that cannot confirm a missing preference.
+    public func configuredLoginKeychain() async throws -> AbsolutePath? {
+        try await loginKeychain()
+    }
+
+    /// Preserve strict default lookup for services that cannot confirm a missing preference.
+    public func configuredUserDefaultKeychain() async throws -> AbsolutePath? {
+        try await defaultKeychain(keychainDomain: .user, specifiedKeychains: nil, folder: nil)
+    }
 }
 
 public enum KeychainDomain: String, Sendable {

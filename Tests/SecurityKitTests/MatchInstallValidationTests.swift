@@ -6,6 +6,7 @@ import Testing
 struct MatchInstallValidationTests {
     enum Scenario: CaseIterable {
         case success
+        case headless
         case existing
         case customDefault
         case renamedLogin
@@ -47,9 +48,13 @@ struct MatchInstallValidationTests {
             .contains(scenario)
         keychain.keychainPathReturnValue = root.appending(component: "fixture.keychain-db")
         let target = keychain.keychainPathReturnValue
-        let original = ["custom keychain", "login"].map { root.appending(component: $0 + ".keychain-db") }
-        keychain.defaultKeychainReturnValue = scenario == .customDefault ? target : original[0]
-        keychain.loginKeychainReturnValue = scenario == .renamedLogin ? target : original[1]
+        let names = scenario == .headless ? [] : ["custom keychain", "login"]
+        let original = names.map { root.appending(component: $0 + ".keychain-db") }
+        keychain.hasKeychainPreferences = scenario != .headless
+        if keychain.hasKeychainPreferences {
+            keychain.defaultKeychainReturnValue = scenario == .customDefault ? target : original[0]
+            keychain.loginKeychainReturnValue = scenario == .renamedLogin ? target : original[1]
+        }
         keychain.createKeychainReturnValue = target
         let initial = scenario == .existing ? [original[0], target, original[1]] : original
         keychain.listKeychainsForReturnValue = initial.map(\.pathString)
@@ -110,7 +115,7 @@ struct MatchInstallValidationTests {
         }
 
         switch scenario {
-        case .success, .existing:
+        case .success, .headless, .existing:
             try await run()
             #expect(keychain.setKeyPartitionListForAppleToolsCallsCount == 1)
             #expect(source.fetchProfilesCallsCount == 1)
@@ -146,15 +151,15 @@ struct MatchInstallValidationTests {
 
         #expect(keychain.setDefaultKeychainCallsCount == 0)
         let session = ProfileSession(keychain: target)
-        #expect(session.exists == [.success, .existing].contains(scenario))
+        #expect(session.exists == [.success, .headless, .existing].contains(scenario))
         #expect(source.fetchCertificatesCallsCount == 1)
         let staging = try #require(source.fetchCertificatesReceivedArguments?.directory)
         #expect(!FileManager.default.fileExists(atPath: staging.pathString))
         #expect(try Data(contentsOf: installed.path) ==
-            Data(([.success, .existing].contains(scenario) ? "new" : "original").utf8))
+            Data(([.success, .headless, .existing].contains(scenario) ? "new" : "original").utf8))
         if session.exists {
             let security = SecurityCommandMock()
-            security.runSecurityReturnStringUsingReturnValue = original[0].pathString
+            security.runSecurityReturnStringUsingReturnValue = original.first?.pathString ?? ""
             let cleanup = KeychainServicesDefault(
                 logger: logger, verbose: false, securityCommand: security,
                 keychainsDirectory: root, profilesDirectory: destination
