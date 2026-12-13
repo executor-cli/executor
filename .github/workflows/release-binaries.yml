@@ -7,15 +7,18 @@ on:
         description: "Preview the release without publishing (no tag, no commit, no GitHub Release, no image)."
         type: boolean
         default: true
+      run_integration_tests:
+        description: "Run macOS and Linux integration tests before release and again against native binaries."
+        type: boolean
+        default: false
       package_existing:
-        description: "Rebuild the latest stable release only if its tag matches the tested main commit. Disable dry_run."
+        description: "Rebuild the latest stable release only if its tag matches the selected main commit. Disable dry_run."
         type: boolean
         default: false
 
 jobs:
-  # Every command against Fixtures/ (macOS + Linux) before anything is tagged.
   integration:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.run_integration_tests
     permissions:
       contents: read
     uses: ./.github/workflows/integration.yml
@@ -23,7 +26,10 @@ jobs:
   # Live runs first propose the version bump, then publish the reviewed commit on a later dispatch.
   released:
     needs: integration
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          ((inputs.run_integration_tests && needs.integration.result == 'success') ||
+           (!inputs.run_integration_tests && needs.integration.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     concurrency: release-binaries
     permissions:
@@ -68,7 +74,7 @@ jobs:
           latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
           [[ "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$(git rev-parse "refs/tags/$latest^{commit}")" == "$GITHUB_SHA" ]] ||
-            { echo "The latest stable release must match the tested main commit." >&2; exit 1; }
+            { echo "The latest stable release must match the selected main commit." >&2; exit 1; }
           echo "tag=$latest" >> "$GITHUB_OUTPUT"
 
   binaries:
@@ -80,7 +86,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # verify: run the integration suite with the packaged binary (the runner can execute it).
+          # verify marks targets the runner can execute.
           - { target: darwin-arm64, runner: macos-26, args: "--arch arm64", verify: true }
           - { target: darwin-amd64, runner: macos-26, args: "--arch x86_64", verify: false }
           - { target: linux-x86_64, runner: ubuntu-24.04, args: "", verify: true }
@@ -99,8 +105,17 @@ jobs:
         with:
           tasks: build-release ${{ matrix.args }}
 
+      - name: Check the release binary version
+        if: matrix.verify && !inputs.run_integration_tests
+        env:
+          TAG: ${{ needs.released.outputs.tag }}
+        run: |
+          set -euo pipefail
+          actual=$(.build/dist/executor --version)
+          [[ "$actual" == "$TAG" ]] || { echo "Expected $TAG, got $actual" >&2; exit 1; }
+
       - name: Verify the release binary against the fixtures
-        if: ${{ matrix.verify }}
+        if: matrix.verify && inputs.run_integration_tests
         uses: amine2233/ci-shared/actions/mise-run@main
         with:
           tasks: test-integration

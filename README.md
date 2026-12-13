@@ -175,12 +175,19 @@ Run **Release Binaries** on `main` to preview a release. To publish, disable
 `dry_run` and leave `package_existing` off. If the version needs a bump, CI uses
 `RELEASE_TOKEN` to push a `chore/bump-<version>` branch and open a PR. Review and
 merge that PR, then dispatch again with the same settings. When the version
-and changelog already match the preview, semantic-release tags the tested commit, publishes
+and changelog already match the preview, semantic-release tags the selected commit, publishes
 the release and builds the binaries and images. Merging alone never publishes.
-The token needs repository contents and pull request write permissions.
+The token needs **Contents: write** and **Pull requests: write**. If the branch
+push succeeds but PR creation fails, use the comparison link in the job summary
+to open the PR manually.
 
-Only dispatches on `main` can publish. Binaries and images use the same commit
-that passed integration tests. To retry packaging, dispatch on `main` with
+Release integration tests are off by default. Enable `run_integration_tests`
+to run the macOS and Linux fixture suites before release and again against
+native binaries before upload. With the option off, native binaries still
+have to report the release version. Push and pull request checks are unchanged.
+
+Only dispatches on `main` can publish. Binaries and images use the selected
+`main` commit. To retry packaging, dispatch on `main` with
 `package_existing` enabled and `dry_run` disabled. The latest stable release
 tag must point to that exact commit.
 

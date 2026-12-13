@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Called only for a live release after integration tests on main.
+# Called only for a live release from main.
 set -euo pipefail
 next=$1
 [[ "$GITHUB_REF" == refs/heads/main && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
@@ -25,5 +25,14 @@ else
         commit -m "chore(release): prepare $next"
     git push origin "HEAD:refs/heads/$branch"
 fi
-gh pr create --base main --head "$branch" --title "chore(release): prepare $next" \
-    --body "Review the version and changelog. After merging, run Release Binaries on main again with dry_run disabled."
+if ! gh pr create --base main --head "$branch" --title "chore(release): prepare $next" \
+    --body "Review the version and changelog. After merging, run Release Binaries on main again with dry_run disabled."; then
+    compare="${GITHUB_SERVER_URL:-https://github.com}/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+    echo "::error::Could not open the version PR. Check RELEASE_TOKEN has Pull requests: write. Open it manually at $compare"
+    {
+        echo "### Version PR required"
+        echo "[Open the version PR for $next]($compare) from the existing branch."
+        echo "For automatic PR creation, grant RELEASE_TOKEN **Pull requests: write** on this repository."
+    } >> "$GITHUB_STEP_SUMMARY"
+    exit 1
+fi
