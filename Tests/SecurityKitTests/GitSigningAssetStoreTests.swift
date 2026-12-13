@@ -88,6 +88,73 @@ struct GitSigningAssetStoreTests {
         ])
         _ = try git.run(["-C", "origin", "checkout", "-b", "other"])
 
+        let store = try localStore(root: root, git: git)
+        #expect(try await store.keys() == [p12, profile])
+        #expect(try await store.read(p12) == bytes)
+        #expect(try !String(contentsOf: root.appendingPathComponent("askpass"), encoding: .utf8)
+            .contains("dummy"))
+        let encryption = EncryptionServiceMock()
+        let source = MatchSourceRemoteStorage(
+            storage: store, encryptionService: encryption,
+            matchRegex: MatchRegexFactory.make(regexType: .optimized),
+            password: "secret", logger: NoopLoggerWrapper(), verbose: false, teamID: "TEAM"
+        )
+        let request = MatchAssetRequest(
+            appName: "com.example.app", type: .appstore, platforms: [.iOS],
+            certificateFormats: [.cer, .p12], profileFormats: [.mobileProvision]
+        )
+        let directory = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        defer { try? manager.removeItem(at: directory.path) }
+        let files = try await source.fetchSigningAssets(request, into: directory)
+        #expect(files.certificates.count == 1)
+        #expect(files.profiles.count == 1)
+        #expect(encryption.decryptCallsCount == 2)
+    }
+
+    @Test
+    func decryptsGitFixtureFromSigningBranch() async throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try manager.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? manager.removeItem(at: root) }
+        let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let seed = Process()
+        seed.executableURL = URL(fileURLWithPath: "/bin/bash")
+        seed.arguments = [project.appendingPathComponent("Fixtures/Git/Match/seed.sh").path, "origin"]
+        seed.currentDirectoryURL = root
+        seed.environment = ["PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": root.path]
+        try seed.run()
+        seed.waitUntilExit()
+        try #require(seed.terminationStatus == 0)
+        let store = try localStore(root: root, git: GitCLI(directory: root))
+        let logger = NoopLoggerWrapper()
+        let openssl = SecurityKitFactory.makeOpenSSLService(
+            logger: logger, openSSLCommand: SecurityKitFactory.makeOpenSSLCommand(logger: logger)
+        )
+        let source = MatchSourceRemoteStorage(
+            storage: store,
+            encryptionService: EncryptionServiceFactory.make(logger: logger, openSSL: openssl),
+            matchRegex: MatchRegexFactory.make(regexType: .optimized),
+            password: "fixture-only", logger: logger, verbose: false, teamID: "TEAM"
+        )
+        let request = MatchAssetRequest(
+            appName: "com.example.app", type: .appstore, platforms: [.iOS],
+            certificateFormats: [.cer, .p12], profileFormats: [.mobileProvision]
+        )
+        let directory = try AbsolutePath(validating: root.path).appending(component: "decrypted")
+        let result = try await source.dryRunSigningAssets(request, into: directory)
+        #expect(result.certificates.matched == ["TEAM/certs/AppStore/distribution.cer", p12])
+        #expect(result.profiles.matched == [profile])
+        for report in [result.certificates, result.profiles] {
+            for (key, file) in zip(report.matched, report.localFiles) {
+                #expect(try Data(contentsOf: file.path) == Data("Synthetic \(key)\n".utf8))
+            }
+        }
+    }
+
+    private func localStore(root: URL, git: GitCLI) throws -> GitSigningAssetStore {
+        let manager = FileManager.default
         // Redirect only the synthetic HTTPS URL to the local fixture inside this test executable.
         let wrapper = root.appendingPathComponent("git-wrapper")
         let script = """
@@ -109,30 +176,10 @@ struct GitSigningAssetStoreTests {
         try manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: wrapper.path)
         let lookup = CLILookupStub()
         lookup.pathForCLIReturnValue = wrapper.path
-        let store = try GitSigningAssetStore(
+        return try GitSigningAssetStore(
             git: GitCLI(directory: root, fileManager: lookup), repository: repository,
             branch: "release/signing", teamID: "TEAM", accessToken: "dummy"
         )
-        #expect(try await store.keys() == [p12, profile])
-        #expect(try await store.read(p12) == bytes)
-        #expect(try !String(contentsOf: root.appendingPathComponent("askpass"), encoding: .utf8)
-            .contains("dummy"))
-        let encryption = EncryptionServiceMock()
-        let source = MatchSourceRemoteStorage(
-            storage: store, encryptionService: encryption,
-            matchRegex: MatchRegexFactory.make(regexType: .optimized),
-            password: "secret", logger: NoopLoggerWrapper(), verbose: false, teamID: "TEAM"
-        )
-        let request = MatchAssetRequest(
-            appName: "com.example.app", type: .appstore, platforms: [.iOS],
-            certificateFormats: [.cer, .p12], profileFormats: [.mobileProvision]
-        )
-        let directory = AbsolutePath.temporary.appending(component: UUID().uuidString)
-        defer { try? manager.removeItem(at: directory.path) }
-        let files = try await source.fetchSigningAssets(request, into: directory)
-        #expect(files.certificates.count == 1)
-        #expect(files.profiles.count == 1)
-        #expect(encryption.decryptCallsCount == 2)
     }
 }
 #endif

@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.dist
+mise.local.toml
+.mise.local.toml
+.build/
+.signing/
+*.log
+*.p12
+*.cer
+*.pem
+*.p8
+*.mobileprovision
+*.provisionprofile
+*.keychain*

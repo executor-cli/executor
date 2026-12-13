@@ -74,6 +74,12 @@ executor security match install git com.example.calculator \
 
 Each invocation fetches the branch again. If it changed after the audit, repeat the dry run before installing. A Git failure stops the command. To use S3 again, choose `remote-storage` as described in <doc:match-install>.
 
+## Test with synthetic files
+
+From `Fixtures/Git/Match`, run `mise run smoke` to exercise local Git selection and decryption without a remote or signing credentials. Run `mise run seed` to inspect the generated signing repository in `.signing`. The `release/signing` branch contains encrypted placeholders for two teams and two apps.
+
+To check a private HTTPS branch, run `mise run setup`, fill in the ignored `.env` file and run `mise run audit`. The audit fails if no certificates or no profiles match. The synthetic files are suitable only for dry runs.
+
 ## Try the Calculator fixture
 
 Build Executor with `mise run build` at the repository root. In `Fixtures/Xcode/Calculator`, set `MATCH_SOURCE=git` and `MATCH_GIT_TEAM_ID` in the fixture environment alongside the Git settings and secrets above. Audit with the fixture bundle ID `fr.intech-consulting.calculator` and your team ID, then run `mise run match --type AppStore --platform iOS` to install. The fixture passes the team ID to Executor. When calling Executor directly, always supply `--team-id`.
