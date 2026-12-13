@@ -1,0 +1,63 @@
+[tools]
+"github:executor-cli/executor" = "1.0.0"
+
+[env]
+_.file = { path = ".env.deploy", optional = true }
+
+[tasks."deploy:check"]
+description = "Check local tooling without signing or uploading"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+executor --version
+xcodebuild -version
+xcrun --find notarytool
+executor security match install remote-storage --help >/dev/null
+executor deploy run --help >/dev/null
+executor deploy notarize xcode --help >/dev/null
+executor deploy notarize spm --help >/dev/null
+'''
+
+[tasks."signing:audit"]
+description = "Fetch and decrypt matching S3 files without installing or uploading"
+usage = '''
+arg "<target>" {
+    choices "ios" "macos" "notary"
+}
+'''
+run = 'bash scripts/executor-deploy.sh audit "$usage_target"'
+
+[tasks."deploy:ios"]
+description = "Archive and upload an iOS build to App Store Connect"
+usage = '''
+arg "<build>"
+arg "<version>"
+'''
+run = 'bash scripts/executor-deploy.sh deploy ios "$usage_build" "$usage_version"'
+
+[tasks."deploy:macos"]
+description = "Archive and upload a macOS build to App Store Connect"
+usage = '''
+arg "<build>"
+arg "<version>"
+'''
+run = 'bash scripts/executor-deploy.sh deploy macos "$usage_build" "$usage_version"'
+
+[tasks."deploy:notarize"]
+description = "Submit a Developer ID macOS app to Apple and create a stapled app ZIP"
+usage = '''
+arg "<build>"
+arg "<version>"
+'''
+run = 'bash scripts/executor-deploy.sh deploy notary "$usage_build" "$usage_version"'
+
+[tasks."deploy:cli"]
+description = "Submit a signed SwiftPM installer using existing Developer ID identities"
+usage = '''
+arg "<build>"
+arg "<version>"
+arg "<arch>" {
+    choices "arm64" "x86_64"
+}
+'''
+run = 'bash scripts/executor-deploy.sh deploy cli "$usage_build" "$usage_version" "$usage_arch"'

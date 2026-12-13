@@ -19,6 +19,10 @@ Start with <doc:get-started> to install executor and run your first commands.
 - <doc:deploy-ios>
 - <doc:cli-reference>
 
+### Deployment examples
+
+- <doc:deploy-mise>
+
 ### Command Lines
 
 - <doc:deploy-run>

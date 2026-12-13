@@ -1,0 +1,10 @@
+.env.deploy
+.executor-deploy/
+app.log
+app-*.log
+log_*.log
+AuthKey_*.p8
+*.p12
+*.mobileprovision
+*.provisionprofile
+/*-*-(*).zip
