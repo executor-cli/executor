@@ -8,7 +8,10 @@ struct ITuneTransporterDefault: ITuneTransporter, Sendable {
     private let directory: AbsolutePath
     private let verbose: Bool
 
-    init(directory: AbsolutePath, verbose: Bool) {
+    private let validationRetries: UInt
+
+    init(directory: AbsolutePath, verbose: Bool, validationRetries: UInt = 0) {
+        self.validationRetries = validationRetries
         self.directory = directory
         self.verbose = verbose
     }
@@ -51,7 +54,8 @@ struct ITuneTransporterDefault: ITuneTransporter, Sendable {
             ],
             environment: ["API_PRIVATE_KEYS_DIR": auth.appleAPITokenDirectory.pathString],
             secrets: secrets(of: auth),
-            verbose: verbose
+            verbose: verbose,
+            validationRetries: validationRetries
         )
     }
 

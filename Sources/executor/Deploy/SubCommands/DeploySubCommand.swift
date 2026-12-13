@@ -129,7 +129,30 @@ enum Deploy {
         var archs: [SwiftBuildArch] = [.arm, .x86]
     }
 
+    enum Transporter: String, CaseIterable, ExpressibleByArgument {
+        case altool
+        case itms
+    }
+
     struct Run: LoggedDeployCommand {
+        @Option(help: "Upload using altool or iTMSTransporter (itms).")
+        var transporter: Transporter = .altool
+
+        @Flag(
+            name: .customLong("validate"),
+            help: "Validate with altool before uploading. Stop if validation fails."
+        )
+        var shouldValidate = false
+
+        @Option(help: "Additional attempts for transient validation failures. Requires --validate.")
+        var validationRetries: UInt = 0
+
+        func validate() throws {
+            if validationRetries > 0, !shouldValidate {
+                throw ValidationError("--validation-retries requires --validate.")
+            }
+        }
+
         @Argument(
             help: "The build number to deploy. This value is used to display the version on the Apple Connect"
         )
@@ -179,19 +202,18 @@ enum Deploy {
                 )
             }
 
-            let deployOperation: any ITuneTransporter = switch appleAPI.credentialsSource {
-            case .fastlane:
-                ITuneTransporterFactory.make(
-                    verbose: options.verbose
-                )
-            case .appleDeveloperAPI:
-                ITuneTransporterFactory.makeAppleDeveloperAPI(
-                    verbose: options.verbose
-                )
+            let altool = ITuneTransporterFactory.make(
+                verbose: options.verbose,
+                validationRetries: validationRetries
+            )
+            let deployOperation: any AppTransporter = switch transporter {
+            case .altool: altool
+            case .itms: ITMSTransporter()
             }
 
             let factory = try await DeployKitFactory.makeDeploy(
                 deployOperation: deployOperation,
+                validator: shouldValidate ? altool : nil,
                 appleAPITokenOperation: appleAPITokenOperation,
                 archiveServices: XcodeBuildServicesFactory.makeXcodeCommandForArchive(
                     signingKeychainPath: signingKeychainPath

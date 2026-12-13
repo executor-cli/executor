@@ -1,3 +1,5 @@
+import CommandLineKit
+import CommandLineKitTesting
 import DestinationDevices
 import ExecutorCore
 import Foundation
@@ -87,6 +89,90 @@ struct DeployCleanupTests {
     }
 
     private let json = #"{"key_id":"FIXTURE","issuer_id":"ID","key":"fixture","duration":1200,"in_house":false}"#
+
+    enum Validation: CaseIterable {
+        case skipped
+        case accepted
+        case rejected
+    }
+
+    enum Tool: CaseIterable {
+        case altool
+        case launcher
+        case standalone
+    }
+
+    @Test(arguments: Tool.allCases, Validation.allCases)
+    func calculatorDelivery(tool: Tool, validation: Validation) async throws {
+        let itms = tool != .altool
+        let standalone = tool == .standalone ? "/tools/iTMSTransporter" : nil
+        let prefix = tool == .launcher ? ["iTMSTransporter", "-m"] : ["-m"]
+        let root = AbsolutePath.temporary.appending(component: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root.path, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root.path) }
+        try Data(json.utf8).write(to: root.appending(component: "fastlane.json").path)
+        let file = root.appending(component: "CalculatorApp.ipa")
+        if let ipa = ProcessInfo.processInfo.environment["EXECUTOR_CALCULATOR_IPA"] {
+            try FileManager.default.copyItem(atPath: ipa, toPath: file.pathString)
+        } else {
+            try Data().write(to: file.path)
+        }
+        let token = AppleAPITokenOperationFactory.make(directory: root)
+        let tools = Tools(failure: .none)
+        let transporter: any AppTransporter = itms
+            ? ITMSTransporter(executable: standalone)
+            : ITuneTransporterFactory.make()
+        let service = DeployKitFactory.makeDeploy(
+            deployOperation: transporter,
+            validator: validation == .skipped ? nil : ITuneTransporterFactory.make(),
+            appleAPITokenOperation: token,
+            archiveServices: tools, exportArchiveServices: tools, version: tools
+        )
+        let options = DeployServiceParameters(
+            buildNumber: "4", tag: "1.0.0", scheme: "CalculatorApp", platform: .iOS,
+            archivePath: root, exportArchivePath: root, exportOptionsPlist: nil,
+            sentryProjectId: nil, enableClining: false
+        )
+        let runner = CommandLineRunnerStub { command in
+            if command.arguments == ["-f", "altool"] {
+                return .init(exitCode: 0, stdout: Data("/tools/altool".utf8))
+            }
+            if itms, command.executable != "/tools/altool" {
+                let work = try #require(command.workingDirectory)
+                let key = work.appendingPathComponent("private_keys/AuthKey_FIXTURE.p8")
+                #expect(try Data(contentsOf: key) == Data("fixture".utf8))
+                #expect(command.executable == (standalone ?? "/usr/bin/xcrun"))
+                #expect(command.arguments.starts(with: prefix))
+                #expect(command.arguments.dropFirst(prefix.count + 1).elementsEqual([
+                    "-assetFile", file.pathString, "-apiKey", "FIXTURE", "-apiIssuer", "ID"
+                ]))
+            } else {
+                #expect(command.arguments.contains(file.pathString))
+            }
+            return .init(exitCode: validation == .rejected ? 1 : 0)
+        }
+        try await CommandRunner.$current.withValue(runner) {
+            if validation == .rejected {
+                await #expect(throws: (any Error).self) { try await service.deploy(options: options) }
+            } else {
+                try await service.deploy(options: options)
+            }
+        }
+        let commands = await runner.commands.filter { $0.arguments.first != "-f" }
+        let actions = commands
+            .compactMap { $0.arguments.dropFirst($0.arguments.starts(with: prefix) ? prefix.count : 0).first }
+        let check = "--validate-app"
+        let upload = itms ? "upload" : "--upload-app"
+        switch validation {
+        case .skipped: #expect(actions == [upload])
+        case .accepted: #expect(actions == [check, upload])
+        case .rejected: #expect(actions == [check])
+        }
+        for work in commands.compactMap(\.workingDirectory) {
+            #expect(!FileManager.default.fileExists(atPath: work.path))
+        }
+        #expect(!FileManager.default.fileExists(atPath: token.directory.pathString))
+    }
 
     @Test(arguments: Failure.allCases)
     func preservesInputsAndRemovesSessionFiles(_ failure: Failure) async throws {

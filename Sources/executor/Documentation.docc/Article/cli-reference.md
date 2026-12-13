@@ -3101,8 +3101,23 @@ This command will set the new marketing version for the current project.
 ### executor.deploy.run
 
 ```
-executor deploy run <build-number> <tag> --scheme=<scheme> [--platform=<platform>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--enable-clining] [--verbose] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--version] [--help]
+executor deploy run [--transporter=<transporter>] [--validate] [--validation-retries=<validation-retries>] <build-number> <tag> --scheme=<scheme> [--platform=<platform>] [--archive-path=<archive-path>] [--export-archive-path=<export-archive-path>] [--export-options-plist=<export-options-plist>] [--sentry-project-id=<sentry-project-id>] [--sentry-organization-id=<sentry-organization-id>] [--sentry-auth-token=<sentry-auth-token>] [--enable-clining] [--verbose] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--credentials-source=<credentials-source>] [--issuer-id=<issuer-id>] [--private-key-id=<private-key-id>] [--private-key=<private-key>] [--version] [--help]
 ```
+
+**--transporter=\<transporter\>:**
+
+*Upload using altool or iTMSTransporter (itms).*
+
+
+**--validate:**
+
+*Validate with altool before uploading. Stop if validation fails.*
+
+
+**--validation-retries=\<validation-retries\>:**
+
+*Additional attempts for transient validation failures. Requires --validate.*
+
 
 **build-number:**
 
