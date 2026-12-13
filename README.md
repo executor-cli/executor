@@ -170,6 +170,19 @@ patch, `!` → major), configured by `releaserc.yml` and `bumpversion.sh`:
 mise run release --dry-run --write-change-log   # preview the next version and changelog
 ```
 
+Run **Release Binaries** on `main` to preview a release. To publish, disable
+`dry_run` and leave `package_existing` off. If the version needs a bump, CI uses
+`RELEASE_TOKEN` to push a `chore/bump-<version>` branch and open a PR. Review and
+merge that PR, then dispatch again with the same settings. When the version
+and changelog already match the preview, CI tags the tested commit, publishes
+the release and builds the binaries and images. Merging alone never publishes.
+The token needs repository contents and pull request write permissions.
+
+Only dispatches on `main` can publish. Binaries and images use the same commit
+that passed integration tests. To retry packaging, dispatch on `main` with
+`package_existing` enabled and `dry_run` disabled. The latest stable release
+tag must point to that exact commit.
+
 ## Documentation Generation (DocC)
 
 ```bash
