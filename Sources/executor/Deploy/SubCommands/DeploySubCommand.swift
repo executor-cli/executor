@@ -138,7 +138,7 @@ enum Deploy {
         @Option(help: "Upload using altool or iTMSTransporter (itms).")
         var transporter: Transporter = .altool
 
-        @Flag(help: "Validate before uploading. Stop if validation fails.")
+        @Flag(help: "Validate with altool before uploading. Stop if validation fails.")
         var validate = false
 
         @Argument(
@@ -190,14 +190,15 @@ enum Deploy {
                 )
             }
 
+            let altool = ITuneTransporterFactory.make(verbose: options.verbose)
             let deployOperation: any AppTransporter = switch transporter {
-            case .altool: ITuneTransporterFactory.make(verbose: options.verbose)
+            case .altool: altool
             case .itms: ITMSTransporter()
             }
 
             let factory = try await DeployKitFactory.makeDeploy(
                 deployOperation: deployOperation,
-                validate: validate,
+                validator: validate ? altool : nil,
                 appleAPITokenOperation: appleAPITokenOperation,
                 archiveServices: XcodeBuildServicesFactory.makeXcodeCommandForArchive(
                     signingKeychainPath: signingKeychainPath

@@ -26,10 +26,18 @@ during upload and processing, even when you skip the separate check.
 | None | `altool --upload-app` |
 | `--validate` | `altool --validate-app`, then `altool --upload-app` |
 | `--transporter itms` | `iTMSTransporter -m upload` |
-| `--transporter itms --validate` | `iTMSTransporter -m verify`, then `iTMSTransporter -m upload` |
+| `--transporter itms --validate` | `altool --validate-app`, then `iTMSTransporter -m upload` |
 
-For `itms`, install [Transporter](https://apps.apple.com/app/id1450874784) on the Mac
-running the build. Check `xcrun iTMSTransporter -help` before deploying. Both uploaders use
+Transporter’s `verify` mode requires an `.itmsp` package. Executor uses `altool` for
+optional validation of exported IPA and PKG files with either uploader.
+
+For `itms`, install [Apple’s standalone Transporter CLI](https://help.apple.com/itc/transporteruserguide/en.lproj/static.html)
+on the build Mac. Executor checks `/usr/local/itms/bin/iTMSTransporter`. To use a custom
+installation, set `ITMS_TRANSPORTER_PATH` to the absolute path of the executable.
+This setting takes precedence over the standard location. Without either, Executor runs
+`xcrun iTMSTransporter`, which may require the [Transporter app](https://apps.apple.com/app/id1450874784).
+
+Both uploaders use
 the same App Store Connect credentials. Executor makes the temporary key available in
 `private_keys` for the duration of the Transporter command.
 
@@ -114,7 +122,7 @@ THE SENTRY OPTIONS:
 
 OPTIONS:
   --transporter <transporter>  Choose altool (default) or itms.
-  --validate              Validate before uploading.
+  --validate              Validate with altool before uploading.
   --scheme <scheme>       The scheme.
                           You can use this cli to know what is your scheme `xcodebuild -list -json`.
   --platform <platform>   The devices type, default is iOS.

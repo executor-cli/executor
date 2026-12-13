@@ -3111,7 +3111,7 @@ executor deploy run [--transporter=<transporter>] [--validate] <build-number> <t
 
 **--validate:**
 
-*Validate before uploading. Stop if validation fails.*
+*Validate with altool before uploading. Stop if validation fails.*
 
 
 **build-number:**

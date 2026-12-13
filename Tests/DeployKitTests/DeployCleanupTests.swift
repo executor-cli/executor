@@ -96,8 +96,17 @@ struct DeployCleanupTests {
         case rejected
     }
 
-    @Test(arguments: [false, true], Validation.allCases)
-    func calculatorDelivery(itms: Bool, validation: Validation) async throws {
+    enum Tool: CaseIterable {
+        case altool
+        case launcher
+        case standalone
+    }
+
+    @Test(arguments: Tool.allCases, Validation.allCases)
+    func calculatorDelivery(tool: Tool, validation: Validation) async throws {
+        let itms = tool != .altool
+        let standalone = tool == .standalone ? "/tools/iTMSTransporter" : nil
+        let prefix = tool == .launcher ? ["iTMSTransporter", "-m"] : ["-m"]
         let root = AbsolutePath.temporary.appending(component: UUID().uuidString)
         try FileManager.default.createDirectory(at: root.path, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: root.path) }
@@ -110,9 +119,13 @@ struct DeployCleanupTests {
         }
         let token = AppleAPITokenOperationFactory.make(directory: root)
         let tools = Tools(failure: .none)
-        let transporter: any AppTransporter = itms ? ITMSTransporter() : ITuneTransporterFactory.make()
+        let transporter: any AppTransporter = itms
+            ? ITMSTransporter(executable: standalone)
+            : ITuneTransporterFactory.make()
         let service = DeployKitFactory.makeDeploy(
-            deployOperation: transporter, validate: validation != .skipped, appleAPITokenOperation: token,
+            deployOperation: transporter,
+            validator: validation == .skipped ? nil : ITuneTransporterFactory.make(),
+            appleAPITokenOperation: token,
             archiveServices: tools, exportArchiveServices: tools, version: tools
         )
         let options = DeployServiceParameters(
@@ -124,12 +137,13 @@ struct DeployCleanupTests {
             if command.arguments == ["-f", "altool"] {
                 return .init(exitCode: 0, stdout: Data("/tools/altool".utf8))
             }
-            if itms {
+            if itms, command.executable != "/tools/altool" {
                 let work = try #require(command.workingDirectory)
                 let key = work.appendingPathComponent("private_keys/AuthKey_FIXTURE.p8")
                 #expect(try Data(contentsOf: key) == Data("fixture".utf8))
-                #expect(command.arguments.starts(with: ["iTMSTransporter", "-m"]))
-                #expect(command.arguments.dropFirst(3).elementsEqual([
+                #expect(command.executable == (standalone ?? "/usr/bin/xcrun"))
+                #expect(command.arguments.starts(with: prefix))
+                #expect(command.arguments.dropFirst(prefix.count + 1).elementsEqual([
                     "-assetFile", file.pathString, "-apiKey", "FIXTURE", "-apiIssuer", "ID"
                 ]))
             } else {
@@ -145,8 +159,9 @@ struct DeployCleanupTests {
             }
         }
         let commands = await runner.commands.filter { $0.arguments.first != "-f" }
-        let actions = commands.compactMap { $0.arguments.dropFirst(itms ? 2 : 0).first }
-        let check = itms ? "verify" : "--validate-app"
+        let actions = commands
+            .compactMap { $0.arguments.dropFirst($0.arguments.starts(with: prefix) ? prefix.count : 0).first }
+        let check = "--validate-app"
         let upload = itms ? "upload" : "--upload-app"
         switch validation {
         case .skipped: #expect(actions == [upload])

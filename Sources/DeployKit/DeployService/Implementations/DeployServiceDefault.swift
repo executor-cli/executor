@@ -4,7 +4,7 @@ import XcodeBuild
 
 struct DeployServiceDefault: XcodeDeployment {
     let component = "deploy"
-    let shouldValidate: Bool
+    let validator: (any AppValidator)?
     let deployOperation: any AppTransporter
     let appleAPITokenOperation: any AppleAPITokenOperation
     let archiveServices: any XcodeBuildServices
@@ -18,9 +18,9 @@ struct DeployServiceDefault: XcodeDeployment {
         try await archiveAndExport(options, log: log)
         let auth = try loadCredentials(appleAPITokenOperation, log: log)
         let file = try exportedFile(options, recursive: false, log: log)
-        if shouldValidate {
+        if let validator {
             log?.start("App Store validation of \(file)")
-            try await deployOperation.validate(file: file, auth: auth, options: options)
+            try await validator.validate(file: file, auth: auth, options: options)
             log?.finish()
         }
         log?.start("App Store upload of \(file)")
