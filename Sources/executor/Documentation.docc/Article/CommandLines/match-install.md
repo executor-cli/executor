@@ -10,6 +10,12 @@ It will:
 - Download the certificates and provisioning profiles from the remote storage using (minio, s3, etc.)
 - Install the certificates and provisioning profiles on the local machine using the `security` command line
 
+Store extension profiles alongside the host app profile. For example, when you pass
+`com.example.app`, Match accepts profiles for `com.example.app.share` and
+`com.example.app.safari-extension` in the same batch. The separating dot is required,
+so `com.example.app2` fails validation. Match checks each profile’s team, expiration,
+and signing certificate.
+
 ## Environment variables
 
 - `ENCRYPTION_SECRET`: The secret to encrypt the certificates and provisioning profiles
