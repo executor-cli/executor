@@ -1,3 +1,12 @@
+# [1.0.1](https://github.com/executor-cli/executor/compare/1.0.0...1.0.1) (2026-12-13)
+
+
+## Bug Fixes
+
+
+* Allow `security match install` to install app extension profiles alongside the host app profile.
+
+
 # [1.0.0](https://github.com/executor-cli/executor/compare/0.30.1...1.0.0) (2026-12-12)
 
 
