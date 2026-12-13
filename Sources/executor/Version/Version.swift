@@ -4,5 +4,5 @@
 /// Keep that exact shape. Exposed (internal) so other commands can stamp the version, e.g. in
 /// generated comment footers.
 enum ExecutorVersion: Sendable {
-    static let version = "1.0.0"
+    static let version = "1.0.1"
 }

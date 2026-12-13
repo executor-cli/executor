@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/executor-cli/executor/compare/1.0.0...1.0.1) (2026-12-13)
+
+### Bug Fixes
+
+* **match:** install app extension profiles alongside the host app ([#66](https://github.com/executor-cli/executor/issues/66)) ([86a1375](https://github.com/executor-cli/executor/commit/86a1375f9615a948bf44da68c9dac7314717b661))
+
 # [1.0.0](https://github.com/executor-cli/executor/compare/0.30.1...1.0.0) (2026-12-12)
 
 
@@ -54,5 +60,3 @@
 
 
 * ship resource bundles in release binaries and build Docker on Swift 6.4.2 ([88d2e5b](https://github.com/executor-cli/executor/commit/88d2e5b1ac1444b1fcfe5c9db65a782112c1069d))
-
-
