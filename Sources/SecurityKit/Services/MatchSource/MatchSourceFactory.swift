@@ -19,7 +19,7 @@ public enum MatchSourceFactory: Sendable {
         teamID: String? = nil
     ) -> any MatchSource {
         MatchSourceRemoteStorage(
-            s3Storage: s3Storage,
+            storage: S3SigningAssetStore(client: s3Storage),
             encryptionService: encryptionService,
             matchRegex: matchRegex,
             password: password,

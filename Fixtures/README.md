@@ -6,6 +6,7 @@ real `executor` binary against. Tests copy a fixture to a temporary directory fi
 | Fixture | Kind | What it covers |
 |---|---|---|
 | `SPM/Calculator` | Swift package: 2 libraries, `calc` executable, DocC catalog, XCTest + Swift Testing | `swift build/test/export`, `coverage swift`, `test report`, `dgraph`, `xcodebuild build/test/docc/docc-multiplatform spm` |
+| [Git/Match](Git/Match) | Encrypted signing repository | Git-only branch, team and app selection, local decryption and opt-in HTTPS audit |
 | `Xcode/Calculator` | Xcode project (XcodeGen): iOS + macOS SwiftUI app, framework with DocC, unit tests, apple-generic versioning | `xcodebuild build/test/scheme/destination/docc/archive/export-xctrunner xcode`, `test report`, `deploy version` |
 
 The suite runs every command with `--help` and checks Sentry behavior with a missing or failing CLI.
@@ -33,7 +34,7 @@ The Xcode project is generated: edit `project.yml`, then `mise run fixtures_gene
 
 On macOS with Xcode, run `mise run build` at the repository root, then
 `cd Fixtures/Xcode/Calculator` and run `mise install`. Configure a local `.env` using
-`.env.dist` as a template. Supply the S3 and signing credentials for match. If
+`.env.dist` as a template. Supply the signing credentials and configure S3 (default) or [Git over HTTPS](../docs/match-git-source-plan.md) for Match. If
 `FASTLANE_API_TOKEN_JSON` is empty, the task reads the API key from `fastlane-copy.json`
 in this directory. Keep both credential files private.
 

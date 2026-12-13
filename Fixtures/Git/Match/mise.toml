@@ -1,0 +1,46 @@
+[env]
+_.file = { path = ".env", optional = true }
+
+[tasks.setup]
+description = "Prepare the local Git settings and build the current Executor CLI"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ! -e .env ]]; then
+    (umask 077; cp -n .env.dist .env)
+fi
+cd ../../..
+swift build --product executor
+'''
+
+[tasks.seed]
+description = "Create a local Git repository with encrypted dummy files"
+run = 'bash seed.sh .signing'
+
+[tasks.smoke]
+description = "Test branch selection, file matching and decryption without remote credentials"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+unset MATCH_GIT_URL MATCH_GIT_ACCESS_TOKEN ENCRYPTION_SECRET
+cd ../../..
+swift test --filter GitSigningAssetStoreTests
+'''
+
+[tasks.audit]
+description = "Dry-run Git Match against a configured HTTPS repository"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+: "${MATCH_GIT_URL:?Set MATCH_GIT_URL}" "${MATCH_GIT_ACCESS_TOKEN:?Set MATCH_GIT_ACCESS_TOKEN}"
+: "${MATCH_GIT_TEAM_ID:?Set MATCH_GIT_TEAM_ID}" "${ENCRYPTION_SECRET:?Set ENCRYPTION_SECRET}"
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_BUCKET_NAME AWS_S3_ENDPOINT AWS_REGION
+executor="${EXECUTOR_BIN:-../../../.build/debug/executor}"
+report="$("$executor" security match install git "${MATCH_APP_ID:?Set MATCH_APP_ID}" \
+    --team-id "$MATCH_GIT_TEAM_ID" --platform iOS --type AppStore --dry-run)"
+printf '%s\n' "$report"
+if [[ "$(grep -c '^  Matched ([1-9]' <<<"$report")" != 2 ]]; then
+    echo "Expected both certificates and profiles. Check the branch, team and app ID." >&2
+    exit 1
+fi
+'''

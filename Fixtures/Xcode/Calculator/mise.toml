@@ -44,7 +44,7 @@ usage = 'arg "[keychain]" default="executor-deploy-test-integration" help="Keych
 run = '{{vars.executor}} security keychain delete "${usage_keychain}" --verbose'
 
 [tasks.match]
-description = "Install certificates and provisioning profiles from S3 using KEYCHAIN_PASSWORD or KEY_PASSWORD"
+description = "Install certificates and provisioning profiles from S3 or Git using KEYCHAIN_PASSWORD or KEY_PASSWORD"
 usage = '''
 flag "--type <type>" default="AppStore" help="AppStore, Notary or Development"
 flag "--platform <platform>" default="iOS"
@@ -57,7 +57,12 @@ unset SENTRY_AUTH_TOKEN SENTRY_ORGANIZATION SENTRY_PROJECT
 if [[ -z "${KEYCHAIN_PASSWORD:-}" ]]; then
     export KEYCHAIN_PASSWORD="${KEY_PASSWORD:-}"
 fi
-{{vars.executor}} security match install remote-storage fr.intech-consulting.calculator \
+case "${MATCH_SOURCE:-remote-storage}" in
+    remote-storage) source_args=(remote-storage) ;;
+    git) source_args=(git --team-id "${MATCH_GIT_TEAM_ID:?Set MATCH_GIT_TEAM_ID for Git Match}") ;;
+    *) echo "MATCH_SOURCE must be remote-storage or git" >&2; exit 1 ;;
+esac
+{{vars.executor}} security match install "${source_args[@]}" fr.intech-consulting.calculator \
     --type "${usage_type}" \
     --platform "${usage_platform}" \
     --keychain "${usage_keychain}"
@@ -147,6 +152,7 @@ cleanup() {
 }
 trap cleanup EXIT
 mise run match --type "$type" --platform "$platform" --keychain "$keychain"
+unset MATCH_GIT_ACCESS_TOKEN
 if [[ "$type" == Notary ]]; then
     signing=(--notarize)
 else

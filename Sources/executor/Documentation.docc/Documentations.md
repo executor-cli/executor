@@ -23,6 +23,7 @@ Start with <doc:get-started> to install executor and run your first commands.
 
 - <doc:deploy-run>
 - <doc:match-install>
+- <doc:match-git>
 - <doc:swift-cli>
 - <doc:swift-test-cli>
 - <doc:test-cli>

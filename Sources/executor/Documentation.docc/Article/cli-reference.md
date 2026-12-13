@@ -369,7 +369,7 @@ Install certificates.
 executor security match certs [--version] [--help]
 ```
 
-Pick a source: `remote-storage` (default) or `apple-developer-api`.
+Pick a source: `remote-storage` (default), `git` or `apple-developer-api`.
 
 **--version:**
 
@@ -383,7 +383,7 @@ Pick a source: `remote-storage` (default) or `apple-developer-api`.
 
 ##### executor.security.match.certs.remote-storage
 
-Install certificates from the AWS S3 backend (default).
+Install certificates from AWS S3 (default).
 
 ```
 executor security match certs remote-storage [<app-name>] [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--system-type=<system-type>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--version] [--help]
@@ -396,7 +396,7 @@ executor security match certs remote-storage [<app-name>] [--directory=<director
 
 **--directory=\<directory\>:**
 
-*The archive path. With --dry-run, fetched certificates are left here for inspection.*
+*Parent directory for fetched signing assets.*
 
 
 **--team-id=\<team-id\>:**
@@ -478,7 +478,103 @@ This password is used to install p12/private certificate into the keychain to be
 
 **--dry-run:**
 
-*Dry-run mode: fetch certificates into --directory and list every fetched file, without importing certificates into the keychain.*
+*Keep fetched files in --directory for inspection without installing.*
+
+
+**--version:**
+
+*Show the version.*
+
+
+**--help:**
+
+*Show help information.*
+
+
+
+
+##### executor.security.match.certs.git
+
+Install certificates from a Git HTTPS repository using MATCH_GIT_ACCESS_TOKEN.
+
+```
+executor security match certs git [<app-name>] [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] [--repository=<repository>] [--branch=<branch>] [--access-token-env=<access-token-env>] [--system-type=<system-type>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--version] [--help]
+```
+
+**app-name:**
+
+*Bundle identifier. Optional for remote-storage (used only when the regex includes the app name).*
+
+
+**--directory=\<directory\>:**
+
+*Parent directory for fetched signing assets.*
+
+
+**--team-id=\<team-id\>:**
+
+*The team ID name.*
+
+
+**--type=\<type\>:**
+
+*The type of certificate. Can be: appstore, adhoc, enterprise or development default: "appstore"*
+
+
+**--certificate=\<certificate\>:**
+
+*The certificate formats. default: "cer, p12"*
+
+
+**--platform=\<platform\>:**
+
+*The provisioning profile formats. default: "iOS, macOS"*
+
+
+**--repository=\<repository\>:**
+
+*HTTPS repository URL without credentials. Defaults to MATCH_GIT_URL.*
+
+
+**--branch=\<branch\>:**
+
+*Signing branch. Defaults to MATCH_GIT_BRANCH or main.*
+
+
+**--access-token-env=\<access-token-env\>:**
+
+*Name of the environment variable containing the read-only access token.*
+
+
+**--system-type=\<system-type\>:**
+
+*Use the same signing layout as the S3 source.*
+
+
+**--keychain=\<keychain\>:**
+
+*Name without extension. Full install deletes and recreates this build keychain. Login is protected. The certs command alone can use the default when omitted.*
+
+
+**--keychain-password=\<keychain-password\>:**
+
+*Full install creates the dedicated keychain with this password or KEYCHAIN_PASSWORD.*
+
+
+**--p12-password=\<p12-password\>:**
+
+*Password for p12 file. Resolution order: this flag → P12_PASSWORD.
+This password is used to install p12/private certificate into the keychain to be able to distribute an app into AppStore or Notarize the app.*
+
+
+**--verbose:**
+
+*Enable verbose logging for each step.*
+
+
+**--dry-run:**
+
+*Audit the selected files without installing. Temporary files are removed on exit.*
 
 
 **--version:**
@@ -599,7 +695,7 @@ Install provisioning profiles.
 executor security match profiles [--version] [--help]
 ```
 
-Pick a source: `remote-storage` (default) or `apple-developer-api`.
+Pick a source: `remote-storage` (default), `git` or `apple-developer-api`.
 
 **--version:**
 
@@ -613,7 +709,7 @@ Pick a source: `remote-storage` (default) or `apple-developer-api`.
 
 ##### executor.security.match.profiles.remote-storage
 
-Install provisioning profiles from the AWS S3 backend (default).
+Install provisioning profiles from AWS S3 (default).
 
 ```
 executor security match profiles remote-storage <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--system-type=<system-type>] [--verbose] [--dry-run] [--version] [--help]
@@ -626,7 +722,7 @@ executor security match profiles remote-storage <app-name> [--directory=<directo
 
 **--directory=\<directory\>:**
 
-*The archive path. With --dry-run, fetched profiles are left here for inspection.*
+*Parent directory for fetched signing assets.*
 
 
 **--team-id=\<team-id\>:**
@@ -692,7 +788,87 @@ If it's empty the cli check `AWS_BUCKET_NAME`*
 
 **--dry-run:**
 
-*Dry-run mode: fetch profiles into --directory and list every fetched file, without moving profiles into ~/Library/MobileDevice/Provisioning Profiles.*
+*Keep fetched files in --directory for inspection without installing.*
+
+
+**--version:**
+
+*Show the version.*
+
+
+**--help:**
+
+*Show help information.*
+
+
+
+
+##### executor.security.match.profiles.git
+
+Install provisioning profiles from a Git HTTPS repository using MATCH_GIT_ACCESS_TOKEN.
+
+```
+executor security match profiles git <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] [--repository=<repository>] [--branch=<branch>] [--access-token-env=<access-token-env>] [--system-type=<system-type>] [--verbose] [--dry-run] [--version] [--help]
+```
+
+**app-name:**
+
+*Bundle identifier of the app whose profiles to install.*
+
+
+**--directory=\<directory\>:**
+
+*Parent directory for fetched signing assets.*
+
+
+**--team-id=\<team-id\>:**
+
+*The team ID name.*
+
+
+**--type=\<type\>:**
+
+*The type of certificate. Can be: appstore, adhoc, enterprise or development default: "appstore"*
+
+
+**--certificate=\<certificate\>:**
+
+*The certificate formats. default: "cer, p12"*
+
+
+**--platform=\<platform\>:**
+
+*The provisioning profile formats. default: "iOS, macOS"*
+
+
+**--repository=\<repository\>:**
+
+*HTTPS repository URL without credentials. Defaults to MATCH_GIT_URL.*
+
+
+**--branch=\<branch\>:**
+
+*Signing branch. Defaults to MATCH_GIT_BRANCH or main.*
+
+
+**--access-token-env=\<access-token-env\>:**
+
+*Name of the environment variable containing the read-only access token.*
+
+
+**--system-type=\<system-type\>:**
+
+*Use the same signing layout as the S3 source.*
+
+
+**--verbose:**
+
+*Enable verbose logging for each step.*
+
+
+**--dry-run:**
+
+*Audit the selected files without installing. Temporary files are removed on exit.*
 
 
 **--version:**
@@ -797,7 +973,7 @@ Install certificates and provisioning profiles.
 executor security match install [--version] [--help]
 ```
 
-Pick a source: `remote-storage` (default) or `apple-developer-api`.
+Pick a source: `remote-storage` (default), `git` or `apple-developer-api`.
 
 **--version:**
 
@@ -811,7 +987,7 @@ Pick a source: `remote-storage` (default) or `apple-developer-api`.
 
 ##### executor.security.match.install.remote-storage
 
-Install certs + profiles from the AWS S3 backend (default).
+Install certificates and profiles from AWS S3 (default).
 
 ```
 executor security match install remote-storage <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] --endpoint=<endpoint> [--access-key-id=<access-key-id>] [--secret-key=<secret-key>] [--bucket=<bucket>] --client-timeout=<client-timeout> [--region=<region>] [--system-type=<system-type>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--version] [--help]
@@ -824,7 +1000,7 @@ executor security match install remote-storage <app-name> [--directory=<director
 
 **--directory=\<directory\>:**
 
-*The archive path. With --dry-run, fetched certificates and profiles are left here for inspection.*
+*Parent directory for fetched signing assets.*
 
 
 **--team-id=\<team-id\>:**
@@ -906,7 +1082,103 @@ This password is used to install p12/private certificate into the keychain to be
 
 **--dry-run:**
 
-*Dry-run mode: fetch certificates and profiles into --directory and list every fetched file, without importing certificates into the keychain or moving profiles into ~/Library/MobileDevice/Provisioning Profiles.*
+*Keep fetched files in --directory for inspection without installing.*
+
+
+**--version:**
+
+*Show the version.*
+
+
+**--help:**
+
+*Show help information.*
+
+
+
+
+##### executor.security.match.install.git
+
+Install certificates and profiles from a Git HTTPS repository using MATCH_GIT_ACCESS_TOKEN.
+
+```
+executor security match install git <app-name> [--directory=<directory>] [--team-id=<team-id>] [--type=<type>] [--certificate=<certificate>...] [--platform=<platform>...] [--repository=<repository>] [--branch=<branch>] [--access-token-env=<access-token-env>] [--system-type=<system-type>] [--keychain=<keychain>] [--keychain-password=<keychain-password>] [--p12-password=<p12-password>] [--verbose] [--dry-run] [--version] [--help]
+```
+
+**app-name:**
+
+*Bundle identifier of the app whose certs and profiles to install.*
+
+
+**--directory=\<directory\>:**
+
+*Parent directory for fetched signing assets.*
+
+
+**--team-id=\<team-id\>:**
+
+*The team ID name.*
+
+
+**--type=\<type\>:**
+
+*The type of certificate. Can be: appstore, adhoc, enterprise or development default: "appstore"*
+
+
+**--certificate=\<certificate\>:**
+
+*The certificate formats. default: "cer, p12"*
+
+
+**--platform=\<platform\>:**
+
+*The provisioning profile formats. default: "iOS, macOS"*
+
+
+**--repository=\<repository\>:**
+
+*HTTPS repository URL without credentials. Defaults to MATCH_GIT_URL.*
+
+
+**--branch=\<branch\>:**
+
+*Signing branch. Defaults to MATCH_GIT_BRANCH or main.*
+
+
+**--access-token-env=\<access-token-env\>:**
+
+*Name of the environment variable containing the read-only access token.*
+
+
+**--system-type=\<system-type\>:**
+
+*Use the same signing layout as the S3 source.*
+
+
+**--keychain=\<keychain\>:**
+
+*Name without extension. Full install deletes and recreates this build keychain. Login is protected. The certs command alone can use the default when omitted.*
+
+
+**--keychain-password=\<keychain-password\>:**
+
+*Full install creates the dedicated keychain with this password or KEYCHAIN_PASSWORD.*
+
+
+**--p12-password=\<p12-password\>:**
+
+*Password for p12 file. Resolution order: this flag → P12_PASSWORD.
+This password is used to install p12/private certificate into the keychain to be able to distribute an app into AppStore or Notarize the app.*
+
+
+**--verbose:**
+
+*Enable verbose logging for each step.*
+
+
+**--dry-run:**
+
+*Audit the selected files without installing. Temporary files are removed on exit.*
 
 
 **--version:**

@@ -15,7 +15,7 @@ struct SecurityCommandDefaultTests {
     func runSecurity_whenBinaryMissing_throwsPathForCLINotFound() async {
         // GIVEN
         let sut = SecurityCommandDefault(
-            fileManager: FileManagerStub(),
+            fileManager: CLILookupStub(),
             verbose: false
         )
 
@@ -35,7 +35,7 @@ struct SecurityCommandDefaultTests {
     func runSecurityReturnString_whenBinaryMissing_throwsPathForCLINotFound() async {
         // GIVEN
         let sut = SecurityCommandDefault(
-            fileManager: FileManagerStub(),
+            fileManager: CLILookupStub(),
             verbose: false
         )
 
@@ -55,7 +55,7 @@ struct SecurityCommandDefaultTests {
     func runSecurityReturnStrings_whenBinaryMissing_throwsPathForCLINotFound() async {
         // GIVEN
         let sut = SecurityCommandDefault(
-            fileManager: FileManagerStub(),
+            fileManager: CLILookupStub(),
             verbose: false
         )
 
@@ -76,7 +76,7 @@ struct SecurityCommandDefaultTests {
         // GIVEN — capture the exact name passed to pathForCLI so we lock the
         // contract: the wrapper resolves "security" specifically, not "/usr/bin/security"
         // or any hardcoded path.
-        let fileManager = FileManagerStub()
+        let fileManager = CLILookupStub()
         let sut = SecurityCommandDefault(fileManager: fileManager, verbose: false)
 
         // WHEN
@@ -131,68 +131,4 @@ struct SecurityCommandDefaultTests {
         #expect(!lines.isEmpty)
 #endif
     }
-}
-
-/// Minimal `FileManagerProtocol` stub for `SecurityCommandDefault`'s only collaborator point —
-/// `pathForCLI(withName:)`. All other members are unimplemented because the SUT never reaches
-/// them; if a future change does, the test will fail loudly via the `fatalError` rather than
-/// silently passing on stubbed defaults.
-private final class FileManagerStub: FileManagerProtocol, @unchecked Sendable {
-    private(set) var pathForCLINames: [String] = []
-    var pathForCLIReturnValue: String?
-
-    func pathForCLI(withName name: String) -> String? {
-        pathForCLINames.append(name)
-        return pathForCLIReturnValue
-    }
-
-    var currentDirectoryPath: String {
-        ""
-    }
-
-    func fileExists(atPath _: String) -> Bool {
-        false
-    }
-
-    @discardableResult
-    func createFile(
-        atPath _: String,
-        contents _: Data?,
-        attributes _: [FileAttributeKey: Any]?
-    ) -> Bool {
-        false
-    }
-
-    func removeItem(atPath _: String) throws {}
-    func removeItem(at _: URL) throws {}
-    func contents(atPath _: String) -> Data? {
-        nil
-    }
-
-    func isDirectory(at _: URL) -> Bool {
-        false
-    }
-
-    func contentsOfDirectory(
-        at _: URL,
-        includingPropertiesForKeys _: [URLResourceKey]?,
-        options _: FileManager.DirectoryEnumerationOptions
-    ) throws -> [URL] {
-        []
-    }
-
-    func createDirectory(
-        atPath _: String,
-        withIntermediateDirectories _: Bool,
-        attributes _: [FileAttributeKey: Any]?
-    ) throws {}
-
-    func createDirectory(
-        at _: URL,
-        withIntermediateDirectories _: Bool,
-        attributes _: [FileAttributeKey: Any]?
-    ) throws {}
-
-    func moveItem(atPath _: String, toPath _: String) throws {}
-    func copyItem(atPath _: String, toPath _: String) throws {}
 }

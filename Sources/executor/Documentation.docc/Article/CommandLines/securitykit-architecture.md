@@ -12,7 +12,7 @@ How `executor security match` fetches signing material from a backend and instal
 | Install (sinks)  | `MatchServices`    | Orchestrates fetch + writes profiles to `~/Library/MobileDevice/...` + imports certificates into the keychain. |
 | Keychain shell   | `KeychainServices` | Wraps every `/usr/bin/security ...` invocation (unlock, import, find, etc.). |
 
-There are two `MatchSource` backends today (`remote-storage` via AWS S3, `apple-developer-api` via App Store Connect). The install layer is backend-agnostic — once the fetch is done, the same `MatchServices` code path runs.
+The CLI offers three sources. S3 and Git share `MatchSourceRemoteStorage`, which reads encrypted files through the `SigningAssetStore` protocol. The Apple Developer API has its own `MatchSource` implementation. See <doc:match-git> for the Git workflow.
 
 Read the **Extension points** section at the bottom before adding a new backend or a new shell command.
 
@@ -35,7 +35,9 @@ flowchart LR
     Factory --> MS
     Factory --> KS
     MS --> Source
-    Source -->|"remote-storage" subcommand| RS
+    Source -->|remote-storage or git| RS
+    RS --> S3[S3SigningAssetStore]
+    RS --> Git[GitSigningAssetStore]
     Source -->|"apple-developer-api" subcommand| AD
     MS -->|install profiles| FS
     MS -->|import cert| KS
@@ -244,6 +246,10 @@ The dry-run report records the regex used, the matched/unmatched objects on the 
 
 ## Sources: where fetched files come from
 
+### `git`
+
+Executor locates Git with `searchPathForCLI(withName: "git")` and checks `git --version`. It clones one branch over HTTPS using an askpass helper. The Git store indexes regular files in the requested team’s certs and profiles directories and reads each blob by object ID. The factory removes the temporary workspace after the operation.
+
 ### `remote-storage` (default)
 
 ```mermaid
@@ -375,7 +381,7 @@ Only **one** place in the codebase mutates the user's keychain: `KeychainService
 
 - `SecurityError.notFoundMachinePassword` — install attempted with `machinePassword == nil`.
 - `SecurityError.canNotReadNameFromPEM` — cert file converted to PEM but no `commonName` extracted.
-- `SecurityError.notFoundEncryptionPassword` — missing `ENCRYPTION_SECRET` for the remote-storage backend.
+- `SecurityError.notFoundEncryptionPassword` — missing `ENCRYPTION_SECRET` for Git or S3.
 - `SecurityError.missingAppStoreConnect*` — missing App Store Connect env vars.
 - Underlying `CommandRunner` errors bubble up untranslated — callers see the raw `security` / `openssl` stderr.
 
@@ -408,7 +414,7 @@ The `keychain: String?` argument on `installCertificates` already accepts a name
 `MatchCertType` is the central enum (`Sources/SecurityKit/Services/MatchServices.swift`). Adding a case requires:
 1. Defining the App Store Connect filter string in `certificateTypes`.
 2. Updating the two `MatchRegex` implementations (`MatchRegexDefault`, `MatchRegexFastlane`) to recognize the new path segment.
-3. Smoke-testing both `remote-storage` and `apple-developer-api` source backends with the new value.
+3. Smoke-testing `remote-storage`, `git` and `apple-developer-api` source backends with the new value.
 
 ## Test seams
 
@@ -417,7 +423,7 @@ The `keychain: String?` argument on `installCertificates` already accepts a name
 - `SecurityServicesMock` (`Tests/SecurityKitTests/Mocks/SecurityServicesMock.swift`) — for the `find-identity` flow.
 - `BuildKeychainSessionTests` (`Tests/SecurityKitTests/BuildKeychainSessionTests.swift`) — covers the ephemeral-keychain orchestration: ordered create / unlock / setSearchList / setKeyPartitionList / install / body / restore / delete; failure-mode cleanup (with and without `keepOnFailure`).
 - `ExternalKeychainSessionTests` (`Tests/SecurityKitTests/ExternalKeychainSessionTests.swift`) — covers the two-step orchestration used by `deploy run --keychain`: unlock + setSearchList + setKeyPartitionList + body + restore; failure-mode still restores; never creates or deletes the keychain.
-- `Scripts/check_match_dry_run.sh` — manual pre-release smoke test that exercises both source backends against live credentials.
+- `Scripts/check_match_dry_run.sh` — manual pre-release smoke test that exercises S3 and the Apple Developer API against live credentials.
 - `Scripts/check_keychain.sh` — manual end-to-end smoke test for the keychain wrapper. Drives `executor security keychain {create,unlock,import,find,lock,delete}` against a throwaway keychain in `.keychain-smoke-output/`, with an `EXIT` trap that always deletes the test keychain. Generates a self-signed cert on the fly via `openssl`.
 
 `KeychainServicesDefault` itself still shells out for real and is not yet unit-tested in isolation — that would require either a `CommandRunner` mock seam (not currently in the codebase) or a custom test keychain in `setUp`. Today the keychain shell calls are exercised end-to-end via `Scripts/check_keychain.sh` and by the consumer tests in `MatchServicesInstallCertificatesTests`.

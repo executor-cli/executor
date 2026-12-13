@@ -201,12 +201,14 @@ public enum SecurityKitFactory: Sendable {
     ///   - logger: Logger for step-level output.
     public static func makeOrchestratorProfiles(
         source: any MatchSource,
-        logger: any LoggerWrapper
+        logger: any LoggerWrapper,
+        type: MatchCertType = .appstore
     ) -> any OrchestratorProfiles {
         OrchestratorProfilesDefault(
             source: source,
             logger: logger,
-            matchDryRunPrinter: .default
+            matchDryRunPrinter: .default,
+            type: type
         )
     }
 

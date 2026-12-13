@@ -1,19 +1,17 @@
-#  Match install command line
+# Install signing certificates and profiles
+
+Use `executor security match install` to install signing assets from S3, Git over HTTPS or the Apple Developer API.
 
 ## Overview
 
-For the S3 setup, signing workflow and Makefile, see <doc:deploy-ios>.
-
-This command line is used to install certificates and provisioning profiles from a remote storage.
-
-It will:
-- Download the certificates and provisioning profiles from the remote storage using (minio, s3, etc.)
-- Install the certificates and provisioning profiles on the local machine using the `security` command line
+Choose `git` for <doc:match-git>, `remote-storage` for the S3 workflow in <doc:deploy-ios>, or `apple-developer-api` for App Store Connect. Omitting the source selects S3.
 
 ## Environment variables
 
-- `ENCRYPTION_SECRET`: The secret to encrypt the certificates and provisioning profiles
-- `KEY_PASSWORD`: The machine password to install the certificates into the keychain
+For Git and S3, supply `ENCRYPTION_SECRET` to decrypt signing files. Full installation requires a dedicated `--keychain`, `KEYCHAIN_PASSWORD` and `P12_PASSWORD`. Match recreates the named build keychain. Use a disposable name.
+
+### S3 settings
+
 - `AWS_ACCESS_KEY_ID`: The AWS access key id
 - `AWS_SECRET_ACCESS_KEY`: The AWS secret access key
 - `AWS_REGION`: The AWS region the default is `us-west-2`
@@ -21,7 +19,7 @@ It will:
 - `AWS_S3_CLIENT_TIMEOUT`: The AWS S3 client timeout the default is `30`
 - `AWS_S3_ENDPOINT`: The AWS S3 endpoint the default is `https://s3.amazonaws.com`
 
-> Use the minio instead of the s3.
+For Git credentials, repository layout and branch options, see <doc:match-git>.
 
 ### Apple App Store Connect (GitLab CI integration)
 
@@ -48,13 +46,15 @@ The GitLab-aligned variables take precedence when both sets are present.
 
 Use it to validate credentials, bundle identifier, and network access before running the real install — useful on CI when you want to fail fast, and on a developer machine when you want to inspect what will land before mutating system state.
 
-Behavior per subcommand. Each takes a source as the first positional (`remote-storage` (default) or `apple-developer-api`); omitting it picks `remote-storage`:
+Choose the operation and source before the bundle ID.
 
-- `executor security match certs [remote-storage|apple-developer-api] <app-name> --dry-run` — fetches certificates only.
-- `executor security match profiles [remote-storage|apple-developer-api] <app-name> --dry-run` — fetches profiles only.
-- `executor security match install [remote-storage|apple-developer-api] <app-name> --dry-run` — fetches both.
+```text
+executor security match certs [remote-storage|git|apple-developer-api] <app-name> --dry-run
+executor security match profiles [remote-storage|git|apple-developer-api] <app-name> --dry-run
+executor security match install [remote-storage|git|apple-developer-api] <app-name> --dry-run
+```
 
-Fetched files are written to `--directory` (default: a fresh temporary directory) and left in place so you can inspect them. Each run prints a grouped summary to stdout:
+Git removes its temporary files after the audit. S3 and Apple Developer API dry runs leave files in `--directory` for inspection. Each run prints a grouped summary.
 
 ```
 Dry-run: no certificates were imported and no profiles were installed.
@@ -116,7 +116,7 @@ executor security match install remote-storage example \
     --directory ./.dryrun-output
 ```
 
-> A ready-to-run wrapper that exercises both sources and asserts no keychain mutation lives at `Scripts/check_match_dry_run.sh`.
+> A ready-to-run wrapper that exercises S3 and the Apple Developer API and asserts no keychain mutation lives at `Scripts/check_match_dry_run.sh`.
 
 ## Post-install summary
 
@@ -133,7 +133,7 @@ Profiles installed (2):
   - match_AppStore_fr.example.app_macos.provisionprofile
     → /Users/.../Library/Developer/Xcode/UserData/Provisioning Profiles/match_AppStore_fr.example.app_macos.provisionprofile
 
-Certificates imported (1) into /Users/.../Library/Keychains/login.keychain-db:
+Certificates imported (1) into /Users/.../Library/Keychains/build.keychain-db:
   - distribution.p12
 
 Keychain now contains (2 identities):
@@ -155,45 +155,19 @@ It prints the same identity format and accepts `--keychain-password` (with env f
 
 ## How it works under the hood — manual reproduction
 
-Everything `match install` does shells out to `/usr/bin/security` and `/usr/bin/openssl`.
-This section is the recipe for doing the exact same work by hand — useful when
-debugging a stuck CI run, validating a permissions issue, or doing a one-off
-install without the CLI.
+Match uses the Git CLI for the Git source, OpenSSL for signing material and macOS security tools for keychain operations. The diagrams summarize the workflow.
 
 ### High-level pipeline
 
 ```mermaid
 flowchart TD
-    Start([executor security match install ...]) --> DryRun{--dry-run?}
-    DryRun -- yes --> DryAudit[audit profiles + certs<br/>no keychain mutation]
-    DryAudit --> Done([print dry-run summary, exit])
-
-    DryRun -- no --> Resolve[resolve credentials<br/>--keychain-password ?? KEYCHAIN_PASSWORD ?? KEY_PASSWORD<br/>--p12-password ?? P12_PASSWORD]
-    Resolve --> KeychainBranch{--keychain provided?}
-
-    KeychainBranch -- no --> SkipKC[use default user keychain<br/>e.g. ~/Library/Keychains/login.keychain-db]
-    KeychainBranch -- yes --> Exists{keychain file<br/>exists on disk?}
-
-    Exists -- no --> Create[security create-keychain -p PW &lt;path&gt;]
-    Exists -- yes --> IsLogin{name == 'login'?}
-
-    IsLogin -- yes --> SkipDelete[skip delete+recreate<br/>install into existing login keychain]
-    IsLogin -- no --> Selected{in user search list?}
-
-    Selected -- yes --> Deselect[security list-keychain -d user -s &lt;list without target&gt;<br/>ensure 'login' is in the list]
-    Selected -- no --> Delete
-    Deselect --> Delete[security delete-keychain &lt;path&gt;]
-    Delete --> Create
-
-    Create --> Fetch
-    SkipKC --> Fetch
-    SkipDelete --> Fetch
-
-    Fetch[fetch artifacts from source<br/>S3 download + decrypt OR App Store Connect API] --> InstallProf
-
-    InstallProf[move *.mobileprovision / *.provisionprofile<br/>→ ~/Library/Developer/Xcode/UserData/Provisioning Profiles/] --> Unlock
-
-    Unlock[security unlock-keychain -p PW &lt;keychain&gt;] --> Sort
+    Start[Select source] --> Fetch[Fetch from Git, S3 or Apple Developer API]
+    Fetch --> DryRun{Dry run?}
+    DryRun -- yes --> Report[Report selection without installing]
+    DryRun -- no --> Validate[Validate identity and profiles]
+    Validate --> Create[Recreate dedicated build keychain]
+    Create --> InstallProf[Install profiles and unlock build keychain]
+    InstallProf --> Sort
 
     Sort[sort cert files: .cer first, .p12 last<br/>so .p12 identity wins the final state] --> Loop{next file?}
 
@@ -221,7 +195,7 @@ sequenceDiagram
     autonumber
     participant U as User / CI
     participant E as executor
-    participant S3 as S3 bucket / App Store Connect
+    participant S3 as Git / S3 / App Store Connect
     participant SEC as /usr/bin/security
     participant SSL as /usr/bin/openssl
     participant KC as ~/Library/Keychains
@@ -229,24 +203,10 @@ sequenceDiagram
 
     U->>E: match install [source] <bundle-id> --keychain build --keychain-password PW --p12-password P12PW
 
-    rect rgb(245, 245, 245)
-    note over E: Keychain setup
-    E->>KC: stat build.keychain-db (does it exist?)
-    alt exists & not 'login'
-        E->>SEC: list-keychain -d user
-        SEC-->>E: current search list
-        E->>SEC: list-keychain -d user -s <list without build>
-        E->>SEC: delete-keychain ~/Library/Keychains/build.keychain-db
-    end
-    E->>SEC: create-keychain -p PW ~/Library/Keychains/build.keychain-db
-    end
-
-    rect rgb(245, 245, 245)
-    note over E: Fetch
-    E->>S3: download encrypted .cer / .p12 / .mobileprovision artifacts
-    S3-->>E: encrypted blobs
-    E->>E: decrypt with ENCRYPTION_SECRET (remote-storage only)
-    end
+    E->>S3: fetch selected signing files
+    S3-->>E: signing files
+    E->>E: decrypt Git or S3 files and validate signing assets
+    E->>KC: recreate dedicated build keychain
 
     rect rgb(245, 245, 245)
     note over E: Profile install
@@ -310,7 +270,7 @@ PROFILE="./profiles/AppStore/myapp/match_AppStore_myapp.mobileprovision"
 
    # Remove the build keychain from the search list (paste back everything except the build path)
    /usr/bin/security list-keychain -d user -s \
-       "$HOME/Library/Keychains/login.keychain-db"
+       "$HOME/Library/Keychains/build.keychain-db"
        # ... add other paths from the previous output, omit the build keychain
 
    # Destroy the previous build keychain
@@ -320,9 +280,10 @@ PROFILE="./profiles/AppStore/myapp/match_AppStore_myapp.mobileprovision"
    /usr/bin/security create-keychain -p "$KEYCHAIN_PW" "$KEYCHAIN_PATH"
    ```
 
-   Skip this whole block when `--keychain` is omitted (the install lands in the user default keychain, typically login) **or** when the name is `login` (executor refuses to delete it).
+   Full installation requires a dedicated build keychain. Executor rejects the login keychain.
 
 2. **Fetch artifacts** — this is the source-specific step, outside `security`/`openssl`:
+   - For `git`, follow <doc:match-git> to fetch and decrypt a branch snapshot.
    - `remote-storage`: `aws s3 cp s3://<bucket>/<key> .` then decrypt each file with the project's encryption helper using `$ENCRYPTION_SECRET`.
    - `apple-developer-api`: HTTPS calls to App Store Connect (JWT-signed using `APP_STORE_CONNECT_*`) to download the cert + profile blobs. No shell equivalent provided here — re-use the CLI for this step.
 
@@ -408,7 +369,7 @@ PROFILE="./profiles/AppStore/myapp/match_AppStore_myapp.mobileprovision"
    # Prepend build keychain to the search list (so codesign finds the identity)
    /usr/bin/security list-keychain -d user -s \
        "$KEYCHAIN_PATH" \
-       "$HOME/Library/Keychains/login.keychain-db"
+       "$HOME/Library/Keychains/build.keychain-db"
 
    # Allow Apple tools (codesign, productsign, …) to access the private key
    # without an interactive password prompt
@@ -435,31 +396,14 @@ PROFILE="./profiles/AppStore/myapp/match_AppStore_myapp.mobileprovision"
 | 8 (snapshot) | `KeychainServicesDefault.listCertificates` |
 | 9 (make visible — deploy only) | `Sources/SecurityKit/Services/ExternalKeychainUsage/ExternalKeychainUsage.swift` |
 
-## Description
+## Command help
 
-The `install` command dispatches to one of two source-specific sub-subcommands. Use `executor help security match install` to see the full subcommand list:
+Use the source-specific help to see all available options.
 
 ```bash
-OVERVIEW: Install certificates and provisioning profiles.
-
-Pick a source: `remote-storage` (default) or `apple-developer-api`.
-
-USAGE: executor security match install <subcommand>
-
-OPTIONS:
-  -h, --help              Show help information.
-
-SUBCOMMANDS:
-  remote-storage (default)
-                          Install certs + profiles from the AWS S3 backend
-                          (default).
-  apple-developer-api     Install certs + profiles from App Store Connect.
-
-  See 'executor help security match install <subcommand>' for detailed help.
+executor security match install git --help
+executor security match install remote-storage --help
+executor security match install apple-developer-api --help
 ```
 
-The `remote-storage` leaf exposes the S3-specific flags (`--endpoint`, `--access-key-id`, `--secret-key`, `--bucket`, `--client-timeout`, `--region`, `--system-type`) plus the shared `--type`, `--team-id`, `--keychain`, `--keychain-password`, `--verbose`, `--dry-run` flags. Run `executor security match install remote-storage --help` for the full surface.
-
-The `apple-developer-api` leaf exposes the App Store Connect overrides (`--issuer-id`, `--private-key-id`, `--private-key`) plus the same shared flags. Run `executor security match install apple-developer-api --help` for the full surface.
-
-The same parent/leaf split applies to `executor security match certs` and `executor security match profiles`. `executor security match delete-profiles` is source-agnostic — no subcommand selector.
+The same source choices apply to `certs` and `profiles`. The `delete-profiles` command works locally without a source.

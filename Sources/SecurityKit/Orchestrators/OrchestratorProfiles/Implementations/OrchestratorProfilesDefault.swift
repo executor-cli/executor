@@ -2,6 +2,7 @@ import LoggingKitWrapper
 import Path
 
 struct OrchestratorProfilesDefault: OrchestratorProfiles {
+    private let type: MatchCertType
     private let source: any MatchSource
     private let logger: any LoggerWrapper
     private let matchDryRunPrinter: any MatchDryRunPrinter
@@ -9,8 +10,10 @@ struct OrchestratorProfilesDefault: OrchestratorProfiles {
     init(
         source: any MatchSource,
         logger: any LoggerWrapper,
-        matchDryRunPrinter: any MatchDryRunPrinter
+        matchDryRunPrinter: any MatchDryRunPrinter,
+        type: MatchCertType
     ) {
+        self.type = type
         self.source = source
         self.logger = logger
         self.matchDryRunPrinter = matchDryRunPrinter
@@ -26,7 +29,7 @@ struct OrchestratorProfilesDefault: OrchestratorProfiles {
         if dryRun {
             let report = try await source.dryRunProfiles(
                 appName: appName,
-                type: .appstore,
+                type: type,
                 into: directory,
                 formats: formats
             )
@@ -57,7 +60,7 @@ struct OrchestratorProfilesDefault: OrchestratorProfiles {
 
         try await matchService.installProfiles(
             appName,
-            type: .appstore,
+            type: type,
             directory: directory,
             formats: formats
         )
