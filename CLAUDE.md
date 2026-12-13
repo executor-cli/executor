@@ -465,7 +465,7 @@ the mise tasks above (keep the task names stable: `test`, `test-coverage`, `lint
 
 1. **`ci.yml`** — on push / pull request to `main`: tests on macOS and Linux, `lint` on pull requests.
 2. **`release-binaries.yml`** — manual (`workflow_dispatch`, dry run by default): uses semantic-release via
-   `.github/scripts/release.mjs` to propose a version PR and then publish from `main`. It attaches
+   `.github/scripts/release.mjs` to commit the version directly to `main` and publish the release. It attaches
    `executor-<target>.tar.gz` (binary + `executor_XcodeBuild` bundle) for darwin-amd64/arm64 and
    linux-x86_64/arm64 from its own matrix, then publishes the
    multi-arch image `ghcr.io/executor-cli/executor:<version>` (+ `<major>.<minor>`, `<major>`, `latest`).

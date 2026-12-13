@@ -172,15 +172,19 @@ mise run release --dry-run
 ```
 
 Run **Release Binaries** on `main` to preview a release. To publish, disable
-`dry_run` and leave `package_existing` off. If the version needs a bump, CI uses
-`RELEASE_TOKEN` to push a `chore/bump-<version>` branch and open a PR. Review and
-merge that PR, then dispatch again with the same settings. When the version
-and changelog already match the preview, semantic-release tags the tested commit, publishes
-the release and builds the binaries and images. Merging alone never publishes.
-The token needs repository contents and pull request write permissions.
+`dry_run` and leave `package_existing` off. If there are releasable commits,
+semantic-release updates `CHANGELOG.md`, `README.md` and `Version.swift`, pushes
+the release commit directly to `main`, tags it and publishes a GitHub release.
+The `RELEASE_TOKEN` needs **Contents: write** and its owner must be allowed to
+push directly to `main`. Merging alone never publishes.
 
-Only dispatches on `main` can publish. Binaries and images use the same commit
-that passed integration tests. To retry packaging, dispatch on `main` with
+Release integration tests are off by default. Enable `run_integration_tests`
+to run the macOS and Linux fixture suites before release and again against
+native binaries before upload. With the option off, native binaries still
+have to report the release version. Push and pull request checks are unchanged.
+
+Only dispatches on `main` can publish. Binaries and images use the exact
+commit tagged by semantic-release. To retry packaging, dispatch on `main` with
 `package_existing` enabled and `dry_run` disabled. The latest stable release
 tag must point to that exact commit.
 
