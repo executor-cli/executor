@@ -22,7 +22,7 @@
 #   AWS_BUCKET_NAME, ENCRYPTION_SECRET, P12_PASSWORD
 #
 # Usage:
-#   ./Scripts/check_match_s3_fetch.sh \
+#   ./.github/scripts/check_match_s3_fetch.sh \
 #       [--bundle-id <id>] [--type <AppStore|Development|Notary>] \
 #       [--skip-build] [--keep-keychain]
 #
@@ -59,7 +59,7 @@ done
 # their paths when --keep-keychain is in effect.
 declare -a CREATED_KEYCHAINS=()
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 # Load .envrc with auto-export so the AWS_* and ENCRYPTION_SECRET vars are

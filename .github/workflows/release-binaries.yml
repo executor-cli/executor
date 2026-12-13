@@ -8,65 +8,68 @@ on:
         type: boolean
         default: true
       package_existing:
-        description: "Package the latest published stable release from its tag after a release PR. Disable dry_run."
+        description: "Rebuild the latest stable release only if its tag matches the tested main commit. Disable dry_run."
         type: boolean
         default: false
 
 jobs:
   # Every command against Fixtures/ (macOS + Linux) before anything is tagged.
   integration:
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
     uses: ./.github/workflows/integration.yml
 
-  # ci-shared cuts the release (tag, CHANGELOG.md, GitHub release). Its own build step is disabled:
-  # it archives only the binary, while executor also needs executor_XcodeBuild.bundle / .resources.
-  release-binaries:
-    if: ${{ !inputs.package_existing }}
-    needs: integration
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: write
-    uses: amine2233/ci-shared/.github/workflows/release-binaries.yml@1.3.2
-    with:
-      binary-name: executor
-      release-runner: ubuntu-24.04
-      release-args: ${{ inputs.dry_run && '--dry-run --write-change-log' || '--write-change-log' }}
-      enable-linux: false
-      enable-macos: false
-    secrets:
-      GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-
-  # ci-shared exposes no outputs: find the tag this run released, empty when nothing was releasable
-  # (the latest release would otherwise be rebuilt, e.g. one older than the integration suite).
+  # Live runs first propose the version bump, then publish the reviewed commit on a later dispatch.
   released:
-    needs: [integration, release-binaries]
-    if: >-
-      ${{ !cancelled() && !inputs.dry_run && needs.integration.result == 'success' &&
-          (inputs.package_existing || needs.release-binaries.result == 'success') }}
+    needs: integration
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    concurrency: release-binaries
     permissions:
       contents: read
-      actions: read
     outputs:
-      tag: ${{ steps.tag.outputs.tag }}
+      tag: ${{ steps.publish.outputs.tag || steps.existing.outputs.tag }}
     steps:
-      - id: tag
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        if: ${{ !inputs.package_existing }}
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+
+      - name: Install release tooling
+        if: ${{ !inputs.package_existing }}
+        run: npm ci --ignore-scripts --engine-strict
+
+      - name: Preview the semantic release
+        if: inputs.dry_run && !inputs.package_existing
+        run: node .github/scripts/release.mjs --dry-run
+
+      - name: Open a version PR or publish the reviewed version
+        id: publish
+        if: ${{ !inputs.dry_run && !inputs.package_existing && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: node .github/scripts/release.mjs --publish
+
+      - id: existing
+        if: inputs.package_existing && !inputs.dry_run
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ "${{ inputs.package_existing }}" == true ]]; then
-            # Only the latest stable release may advance the floating container tags.
-            latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
-            [[ "$GITHUB_REF" == "refs/tags/$latest" && "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-            echo "tag=$latest" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          started=$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json createdAt -q .createdAt)
-          read -r tag created < <(gh release view --repo "$GITHUB_REPOSITORY" --json tagName,createdAt -q '"\(.tagName) \(.createdAt)"')
-          if [[ "$created" > "$started" ]]; then echo "tag=$tag" >> "$GITHUB_OUTPUT"; else echo "No release published by this run (latest: $tag)"; fi
+          # Only the latest stable release may advance the floating container tags.
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          [[ "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(git rev-parse "refs/tags/$latest^{commit}")" == "$GITHUB_SHA" ]] ||
+            { echo "The latest stable release must match the tested main commit." >&2; exit 1; }
+          echo "tag=$latest" >> "$GITHUB_OUTPUT"
 
   binaries:
     name: Build ${{ matrix.target }}
@@ -90,7 +93,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.released.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - uses: amine2233/ci-shared/actions/mise-run@main
         with:
@@ -140,7 +143,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.released.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - uses: docker/setup-buildx-action@v3
 

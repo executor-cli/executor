@@ -311,5 +311,5 @@ mise run test-integration
 mise run lint
 ```
 
-Review [the S3 smoke script](../Scripts/check_match_s3_fetch.sh#L359) before running it.
+Review [the S3 smoke script](../.github/scripts/check_match_s3_fetch.sh#L359) before running it.
 Its cleanup assumes login as the default. Update it to restore the captured state first.

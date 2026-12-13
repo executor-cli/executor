@@ -231,7 +231,7 @@ struct MatchRegexOptimizedCertsTests {
     }
 
     /// Real bucket keys we know exist after the recent S3 reorganisation (see
-    /// `Scripts/check_match_s3_fetch.sh`): `<team>/certs/<Type>/<cert-kind>.<ext>`.
+    /// `.github/scripts/check_match_s3_fetch.sh`): `<team>/certs/<Type>/<cert-kind>.<ext>`.
     static let matchCases: [OptimizedCertsMatchCase] = [
         OptimizedCertsMatchCase(
             type: .appstore,
