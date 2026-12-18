@@ -268,7 +268,7 @@ exit-status policy. A hard kill cannot run a shell trap, so support manual clean
 - [ ] **6.** Add session cleanup, integrate the Makefile and run failure-path tests.
 - [ ] **7.** Finish S3 filtering, dependency pagination and logging coverage.
 
-Follow [CLAUDE.md](../CLAUDE.md) throughout. Expose a public service protocol and
+Expose a public service protocol and
 `*Factory.make(...)`, with an internal `*Default` implementation. Inject dependencies.
 Pass `logger: any LoggerWrapper` and `verbose: Bool = false` through public orchestration.
 Use named private functions, component-prefixed debug messages before and after each
