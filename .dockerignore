@@ -8,7 +8,6 @@ DerivedData
 public
 mise.local.toml
 .envrc
-factory/jobs
 .worktrees
 Fixtures/Xcode/Calculator/.env
 Fixtures/Xcode/Calculator/.env.*
