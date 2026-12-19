@@ -113,6 +113,20 @@ arg "<marketing_version>"
 '''
 run = 'mise run pkg "${usage_build_number}" "${usage_marketing_version}"'
 
+[tasks."notary-cli:smoke"]
+description = "Build and smoke-test the SwiftPM CLI fixture without signing"
+dir = "Fixtures/SPM/NotaryCLI"
+run = "mise run smoke"
+
+[tasks."notary-cli:pkg"]
+description = "Submit the SwiftPM CLI installer to Apple and validate its ticket"
+dir = "Fixtures/SPM/NotaryCLI"
+usage = '''
+arg "<build_number>"
+arg "<version>"
+'''
+run = 'mise run notarize "$usage_build_number" "$usage_version"'
+
 [tasks.fixtures_generate]
 description = "Regenerate the Xcode fixture projects from their project.yml"
 tools = { xcodegen = "2.44.1" }

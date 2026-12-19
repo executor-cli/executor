@@ -62,12 +62,20 @@ extension SwiftPackageDeployment {
         log?.finish()
     }
 
+    /// Swift Build can share one Products/Release directory across target architectures.
+    /// Keep each slice available until lipo has read both binaries.
+    private func buildParameters(for arch: SwiftBuildArch) -> [String] {
+        guard archs.count > 1 else { return [] }
+
+        return ["--scratch-path", ".build/executor-notary/\(arch.rawValue)"]
+    }
+
     private func build(log: DeploymentLog?) async throws {
         for arch in archs {
             log?.start("Swift build for \(arch.rawValue)")
             try await swiftBuildService.build(
                 arch: arch,
-                parameters: [],
+                parameters: buildParameters(for: arch),
                 creationLogsPath: currentDirectory.appending(component: "log_\(arch).log"),
                 fileManager: fileManager,
                 verbose: verbose
@@ -87,7 +95,7 @@ extension SwiftPackageDeployment {
             log?.start("resolving build path for \(arch.rawValue)")
             let binPath = try await swiftBuildService.showBuildPath(
                 arch: arch,
-                parameters: [],
+                parameters: buildParameters(for: arch),
                 verbose: verbose
             )
             log?.finish()
@@ -248,7 +256,7 @@ extension SwiftPackageDeployment {
         if let first = archs.first {
             let executorPathBuild = try await swiftBuildService.showBuildPath(
                 arch: first,
-                parameters: [],
+                parameters: buildParameters(for: first),
                 verbose: verbose
             )
             let executorPathBuildPath = try AbsolutePath(validating: executorPathBuild)

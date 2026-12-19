@@ -29,6 +29,10 @@ untested on purpose — changing fixture code means updating expected coverage i
 
 The Xcode project is generated: edit `project.yml`, then `mise run fixtures_generate`.
 
+## Notarize a standalone CLI
+
+Use the [NotaryCLI fixture](SPM/NotaryCLI) to build a universal SwiftPM executable and check its signed, stapled installer without installing it. Run `mise run notary-cli:smoke` for the unsigned release test.
+
 ## Deploy Calculator to TestFlight
 
 On macOS with Xcode, run `mise run build` at the repository root, then

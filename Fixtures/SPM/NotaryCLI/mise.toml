@@ -1,0 +1,43 @@
+[env]
+_.file = { path = ".env", optional = true }
+
+[tasks.setup]
+description = "Prepare local settings and build Executor if needed"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ! -e .env ]]; then
+    (umask 077; cp -n .env.dist .env)
+    echo "Fill in the signing settings in .env before notarizing."
+fi
+if [[ -z "${EXECUTOR_BIN:-}" && ! -x ../../../.build/release/executor ]]; then
+    (cd ../../.. && mise run build)
+fi
+"${EXECUTOR_BIN:-../../../.build/release/executor}" --version
+'''
+
+[tasks.smoke]
+description = "Build the release CLI and check its output without signing"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+swift build -c release
+bin="$(swift build -c release --show-bin-path)/notary-hello"
+[[ "$("$bin")" == 'Hello, World!' ]]
+[[ "$("$bin" Executor)" == 'Hello, Executor!' ]]
+echo "Release smoke test passed"
+'''
+
+[tasks.notarize]
+description = "Sign the universal CLI, notarize its installer and verify the packaged binary"
+depends = ["setup", "smoke"]
+usage = '''
+arg "<build_number>"
+arg "<version>"
+'''
+run = 'python3 notarize.py "$usage_build_number" "$usage_version"'
+
+[tasks.verify]
+description = "Check an existing installer without installing it"
+usage = 'arg "<pkg>"'
+run = 'bash verify.sh "$usage_pkg"'

@@ -152,6 +152,24 @@ final class DeployServiceNotarizeSPMTests: XCTestCase {
 
     // MARK: - Build Step
 
+    func test_universalBuild_usesSeparateScratchPathsForBuildAndLookup() async throws {
+        configureHappyPath()
+        try await makeSUT(archs: [.arm, .x86]).deploy(options: makeDefaultOptions())
+
+        let builds = swiftBuildServiceMock
+            .buildArchParametersCreationLogsPathFileManagerVerboseReceivedInvocations
+        let paths = swiftBuildServiceMock.showBuildPathArchParametersVerboseReceivedInvocations
+        XCTAssertEqual(Set(builds.map(\.arch)), [.arm, .x86])
+        XCTAssertEqual(Set(paths.map(\.arch)), [.arm, .x86])
+        XCTAssertEqual(Set(builds.map(\.parameters)).count, 2)
+        for build in builds {
+            XCTAssertEqual(build.parameters.first, "--scratch-path")
+            for lookup in paths where lookup.arch == build.arch {
+                XCTAssertEqual(lookup.parameters, build.parameters)
+            }
+        }
+    }
+
     func test_build_singleArch_buildCalledOnce() async throws {
         // GIVEN
         configureHappyPath()
